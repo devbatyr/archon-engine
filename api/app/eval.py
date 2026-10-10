@@ -136,8 +136,9 @@ def evaluate_case(entities: Entities, expected: dict[str, Any]) -> dict[str, Any
     for exp_c in exp_containers:
         for c in ext_containers:
             if match_name(c.name, exp_c):
-                exp_nets = set(exp_c.get("networks", []))
-                if not exp_nets or exp_nets.intersection(set(c.networks)):
+                exp_nets = {normalize(n) for n in exp_c.get("networks", []) if normalize(n)}
+                ext_nets = {normalize(n) for n in c.networks if normalize(n)}
+                if not exp_nets or exp_nets.intersection(ext_nets):
                     matched_containers += 1
                     break
     scores["containers"] = calc_score(matched_containers, len(exp_containers), len(ext_containers))
