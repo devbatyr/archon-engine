@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class DiagramType(str, Enum):
+    system_context = "system_context"
+    container_services = "container_services"
+    data_flow_sequence = "data_flow_sequence"
+    data_model_erd = "data_model_erd"
+    deployment_runtime = "deployment_runtime"
+
+
+class DiagramStatus(str, Enum):
+    pending = "pending"
+    running = "running"
+    ready = "ready"
+    failed = "failed"
+
+
+class ProjectStatus(str, Enum):
+    created = "created"
+    extracting = "extracting"
+    generating = "generating"
+    ready = "ready"
+    partial = "partial"
+    failed = "failed"
+
+
+class VersionKind(str, Enum):
+    generate = "generate"
+    refine = "refine"
+    revert = "revert"
+
+
+# ---------------------------------------------------------------- entities
+class Actor(BaseModel):
+    name: str
+    description: str = ""
+
+
+class ExternalSystem(BaseModel):
+    name: str
+    description: str = ""
+    protocol: str = ""
+
+
+class Component(BaseModel):
+    name: str
+    kind: Literal["gateway", "service", "worker", "queue", "database", "cache", "object_storage", "other"] = "service"
+    tech: str = ""
+    description: str = ""
+
+
+class Relation(BaseModel):
+    source: str
+    target: str
+    protocol: str = ""
+    description: str = ""
+    is_async: bool = False
+
+
+class DataField(BaseModel):
+    name: str
+    type: str = "string"
+    key: Literal["", "PK", "FK", "UK"] = ""
+
+
+class DataEntity(BaseModel):
+    name: str
+    fields: list[DataField] = Field(default_factory=list)
+
+
+class DataRelation(BaseModel):
+    source: str
+    target: str
+    cardinality: Literal["1:1", "1:N", "N:1", "M:N"] = "1:N"
+    label: str = ""
+
+
+class Step(BaseModel):
+    sender: str
+    receiver: str
+    message: str
+    kind: Literal["sync", "async", "reply"] = "sync"
+
+
+class Scenario(BaseModel):
+    name: str
+    steps: list[Step] = Field(default_factory=list)
+
+
+class Container(BaseModel):
+    name: str
+    image: str = ""
+    host: str = ""
+    ports: list[str] = Field(default_factory=list, description="host:container")
+    volumes: list[str] = Field(default_factory=list)
+    networks: list[str] = Field(default_factory=list)
+    env_vars: list[str] = Field(default_factory=list, description="variable NAMES only, never values")
+
+
+class Deployment(BaseModel):
+    hosts: list[str] = Field(default_factory=list)
+    containers: list[Container] = Field(default_factory=list)
+    networks: list[str] = Field(default_factory=list)
+    volumes: list[str] = Field(default_factory=list)
+
+
+class Entities(BaseModel):
+    system_name: str = ""
+    summary: str = ""
+    actors: list[Actor] = Field(default_factory=list)
+    external_systems: list[ExternalSystem] = Field(default_factory=list)
+    components: list[Component] = Field(default_factory=list)
+    relations: list[Relation] = Field(default_factory=list)
+    data_entities: list[DataEntity] = Field(default_factory=list)
+    data_relations: list[DataRelation] = Field(default_factory=list)
+    scenarios: list[Scenario] = Field(default_factory=list)
+    deployment: Deployment = Field(default_factory=Deployment)
+    assumptions: list[str] = Field(
+        default_factory=list,
+        description="Facts that were NOT stated in the sources and were inferred",
+    )
+
+
+# ---------------------------------------------------------------- project
+class VersionRecord(BaseModel):
+    version: int
+    kind: VersionKind
+    created_at: datetime
+    instruction: str | None = None
+    parent_version: int | None = None
+    attempts: int = 1
+    sha256: str = ""
+
+
+class DiagramState(BaseModel):
+    type: DiagramType
+    status: DiagramStatus = DiagramStatus.pending
+    current_version: int | None = None
+    versions: list[VersionRecord] = Field(default_factory=list)
+    last_error: str | None = None
+    last_attempt_mmd: str | None = None
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
+class Project(BaseModel):
+    id: str
+    name: str
+    prompt: str
+    status: ProjectStatus = ProjectStatus.created
+    created_at: datetime
+    updated_at: datetime
+    error: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+    entities_extracted: bool = False
+    research_chars: int = 0
+    diagrams: dict[DiagramType, DiagramState]
+
+
+class CreateProject(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    prompt: str = Field(min_length=1, max_length=20000)
+    research_md: str = Field(min_length=1, max_length=1_000_000)
+
+
+class RefineRequest(BaseModel):
+    instruction: str = Field(min_length=1, max_length=4000)
+
+
+class RevertRequest(BaseModel):
+    version: int = Field(ge=1)
+
+
+class GenerateRequest(BaseModel):
+    types: list[DiagramType] | None = None
+    reextract: bool = False

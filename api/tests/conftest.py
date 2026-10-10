@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.llm import LLMResult
+from app.main import create_app
+from app.models import Entities
+from app.renderer_client import RenderResult
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"fake"
+
+GOOD = {
+    "flowchart LR": 'flowchart LR\n  U["User"] -->|"HTTPS"| S["System"]\n  S -->|"REST"| P["Stripe"]\n',
+    "flowchart TB": 'flowchart TB\n  subgraph A["Layer"]\n    X["Gateway"]\n  end\n  X -->|"HTTP"| Y["Service"]\n',
+    "sequenceDiagram": "sequenceDiagram\n  participant A\n  participant B\n  A->>B: hello\n  B-->>A: ok\n",
+    "erDiagram": "erDiagram\n  USERS {\n    uuid id PK\n  }\n  ORDERS {\n    uuid id PK\n  }\n  USERS ||--o{ ORDERS : \"places\"\n",
+}
+
+SAMPLE_ENTITIES = Entities.model_validate(
+    {
+        "system_name": "Shop",
+        "actors": [{"name": "Customer"}],
+        "components": [{"name": "API Gateway", "kind": "gateway"}],
+        "data_entities": [{"name": "USERS", "fields": [{"name": "id", "type": "uuid", "key": "PK"}]}],
+    }
+)
+
+
+class FakeLLM:
+    """Deterministic stand-in for Ollama. `script` overrides the next diagram answers in order."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.script: list[str] = []
+
+    async def generate(self, system, prompt, schema=None):
+        self.calls.append({"system": system, "prompt": prompt, "schema": schema})
+        if schema is not None:
+            return LLMResult(SAMPLE_ENTITIES.model_dump_json())
+        if self.script:
+            return LLMResult(self.script.pop(0))
+        header = re.search(r"exactly: (.+)", system).group(1).strip()
+        return LLMResult(GOOD[header])
+
+    async def ping(self):
+        return True, "ok"
+
+
+class FakeRenderer:
+    def __init__(self, data_dir: Path) -> None:
+        self.data_dir = data_dir
+        self.calls = 0
+
+    async def render(self, input_rel, output_rel):
+        self.calls += 1
+        code = (self.data_dir / input_rel).read_text()
+        if "BROKEN" in code:
+            return RenderResult(False, "Parse error on line 2: BROKEN")
+        (self.data_dir / output_rel).write_bytes(PNG)
+        return RenderResult(True)
+
+    async def ping(self):
+        return True, "ok"
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(data_dir=tmp_path, max_repair_attempts=2)
+
+
+@pytest.fixture
+def llm():
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(settings, llm):
+    app = create_app(settings, llm, FakeRenderer(settings.data_dir))
+    with TestClient(app) as c:  # keeps one event loop alive so background generation can finish
+        yield c
+
+
+def wait_done(client: TestClient, pid: str, timeout: float = 10.0) -> dict:
+    end = time.time() + timeout
+    while time.time() < end:
+        p = client.get(f"/projects/{pid}").json()
+        if p["status"] in ("ready", "partial", "failed"):
+            return p
+        time.sleep(0.05)
+    raise AssertionError("generation did not finish")
+
+
+def create_ready(client: TestClient) -> dict:
+    r = client.post("/projects", json={"prompt": "Shop with gateway", "research_md": "# Research\nSome text"})
+    assert r.status_code == 202
+    return wait_done(client, r.json()["id"])

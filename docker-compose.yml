@@ -1,0 +1,62 @@
+name: archon-engine
+
+x-user: &user "${UID:-1000}:${GID:-1000}"
+
+services:
+  # Render sidecar: minlag/mermaid-cli + tiny HTTP wrapper around mmdc.
+  # Communicates with the API only through the shared ./data volume (no docker.sock).
+  renderer:
+    build: ./renderer
+    user: *user
+    volumes:
+      - ./data:/data
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8081/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    user: *user
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://192.168.1.20:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-600}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
+      OLLAMA_NUM_PREDICT: ${OLLAMA_NUM_PREDICT:-4096}
+      MAX_RESEARCH_CHARS: ${MAX_RESEARCH_CHARS:-20000}
+      MAX_REPAIR_ATTEMPTS: ${MAX_REPAIR_ATTEMPTS:-2}
+      RENDERER_URL: http://renderer:8081
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:${API_PORT:-8088}:8000"
+    depends_on:
+      renderer:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # --- tooling (docker compose --profile tools ...) ---
+  cli:
+    build: ./api
+    profiles: ["tools"]
+    user: *user
+    environment:
+      ARCHON_URL: http://api:8000
+    volumes:
+      - ./samples:/samples:ro
+      - ./out:/out
+    entrypoint: ["python", "-m", "app.cli"]
+    depends_on:
+      - api
+
+  tests:
+    build: ./api
+    profiles: ["tools"]
+    user: *user
+    command: ["pytest", "-q"]
