@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
+
+import pytest
 
 from app.models import CallMetric, DiagramType, Project, DiagramState, DiagramStatus, ProjectStatus, utcnow
 from app.pipeline import Engine
@@ -278,5 +281,36 @@ def test_project_loads_legacy_call_metrics_with_extra_fields():
     assert m.completion_tokens == 200
     assert "tokens" not in CallMetric.model_fields
     assert "duration" not in CallMetric.model_fields
+
+
+def test_ollama_client_generate_timeout_records_inference_duration(settings, monkeypatch):
+    import httpx
+    from app.errors import LLMError
+    from app.llm import OllamaClient
+
+    # 1. t_start = 100.0
+    # 2. t_acquired = 100.001 (wait_s = 0.001)
+    # 3. t_inf_start = 100.001
+    # 4. ReadTimeout at 700.001 (duration_s = 600.0)
+    times = iter([100.0, 100.001, 100.001, 700.001, 700.001, 700.001])
+    monkeypatch.setattr(time, "perf_counter", lambda: next(times, 700.001))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out reading response")
+
+    transport = httpx.MockTransport(handler)
+    client = httpx.AsyncClient(transport=transport, base_url="http://test")
+    ollama = OllamaClient(settings, client=client)
+
+    with pytest.raises(LLMError) as exc_info:
+        asyncio.run(ollama.generate("system", "prompt"))
+
+    metric = exc_info.value.metric
+    assert metric is not None
+    assert metric.ok is False
+    assert metric.duration_s == 600.0
+    assert metric.wait_s <= 0.01
+    assert "timed out" in (metric.error or "").lower()
+
 
 

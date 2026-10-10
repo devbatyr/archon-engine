@@ -31,6 +31,32 @@ class LLMResult:
     load_s: float = 0.0
 
 
+def _failed_metric(
+    *,
+    wait_s: float,
+    duration_s: float,
+    error: str,
+    load_s: float = 0.0,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+    stage: str = "",
+    diagram: str | None = None,
+    attempt: int = 1,
+) -> CallMetric:
+    return CallMetric(
+        stage=stage,
+        diagram=diagram,
+        attempt=attempt,
+        duration_s=duration_s,
+        wait_s=wait_s,
+        load_s=load_s,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        ok=False,
+        error=error,
+    )
+
+
 class LLMClient(Protocol):
     async def generate(self, system: str, prompt: str, schema: dict[str, Any] | None = None) -> LLMResult: ...
 
@@ -68,6 +94,7 @@ class OllamaClient:
         t_start = time.perf_counter()
         wait_s = 0.0
         duration_s = 0.0
+        t_inf_start: float | None = None
         try:
             async with self._sem:  # serialise: the GPU is shared with other workloads
                 t_acquired = time.perf_counter()
@@ -76,20 +103,12 @@ class OllamaClient:
                 data = await self._post_with_retry(payload)
                 duration_s = round(time.perf_counter() - t_inf_start, 3)
         except Exception as e:
-            if wait_s == 0.0:
+            if t_inf_start is None:
                 wait_s = round(time.perf_counter() - t_start, 3)
-            elif duration_s == 0.0:
+                duration_s = 0.0
+            else:
                 duration_s = round(time.perf_counter() - t_inf_start, 3)
-            metric = CallMetric(
-                stage="",
-                duration_s=duration_s,
-                wait_s=wait_s,
-                load_s=0.0,
-                prompt_tokens=0,
-                completion_tokens=0,
-                ok=False,
-                error=str(e),
-            )
+            metric = _failed_metric(wait_s=wait_s, duration_s=duration_s, error=str(e))
             if isinstance(e, LLMError):
                 e.metric = metric
                 raise
@@ -109,30 +128,30 @@ class OllamaClient:
 
         if reason == "length":
             err_msg = f"model output was cut off at num_predict={self.s.num_predict}"
-            metric = CallMetric(
-                stage="",
-                duration_s=duration_s,
-                wait_s=wait_s,
-                load_s=load_s,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                ok=False,
-                error=err_msg,
+            raise LLMError(
+                err_msg,
+                metric=_failed_metric(
+                    wait_s=wait_s,
+                    duration_s=duration_s,
+                    load_s=load_s,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    error=err_msg,
+                ),
             )
-            raise LLMError(err_msg, metric=metric)
         if not text.strip():
             err_msg = "model returned an empty response"
-            metric = CallMetric(
-                stage="",
-                duration_s=duration_s,
-                wait_s=wait_s,
-                load_s=load_s,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                ok=False,
-                error=err_msg,
+            raise LLMError(
+                err_msg,
+                metric=_failed_metric(
+                    wait_s=wait_s,
+                    duration_s=duration_s,
+                    load_s=load_s,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    error=err_msg,
+                ),
             )
-            raise LLMError(err_msg, metric=metric)
         return LLMResult(
             text=text,
             prompt_tokens=prompt_tokens,
