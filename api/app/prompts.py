@@ -132,3 +132,77 @@ Rules:
 
 def extraction_prompts(user_prompt: str, research: str) -> tuple[str, str]:
     return EXTRACTION_SYSTEM, f"USER REQUEST:\n{user_prompt}\n\nRESEARCH DOCUMENT (markdown):\n{research}"
+
+
+STAGE1_SYSTEM = """You are a senior software architect.
+Analyze the user request and research document to extract system boundaries, actors, external systems, and internal components.
+Strict rules:
+1. system_name: Clear, concise name of the system (e.g. Lavka, TeamFlow, FleetPulse).
+2. actors: Human users or external operational roles who interact with the system (e.g. Customer, Courier, Tenant Admin).
+3. external_systems: External third-party platforms, APIs, or services outside system boundaries (e.g. Stripe, Auth0, Slack API, SendGrid). NEVER put internal microservices, internal workers, or internal databases here!
+4. components: ALL internal architectural components that make up the system:
+   - ingress/gateways (kind: "gateway")
+   - web frontends/SPAs (kind: "frontend")
+   - backend services/APIs (kind: "service")
+   - asynchronous background workers/consumers (kind: "worker")
+   - message brokers / event streams like Kafka, RabbitMQ, MQTT (kind: "broker" or "queue")
+   - databases like PostgreSQL, MySQL, ClickHouse, TimescaleDB, MongoDB (kind: "database")
+   - caching systems like Redis, Memcached (kind: "cache")
+   - object/file storage like MinIO, S3 (kind: "object_storage")
+   Assign accurate kinds according to technologies (e.g. PostgreSQL is ALWAYS database, RabbitMQ is ALWAYS broker/queue, Redis is ALWAYS cache/database).
+   At least 1 component must be extracted!
+5. Use the same language (e.g. Russian / English) as in the source document for names and descriptions.
+Output ONLY the JSON object conforming to the schema."""
+
+
+STAGE2_RELATIONS = """You are a senior software architect.
+Extract all relationships and communication links between the system's entities (actors, external systems, and internal components).
+Strict rules:
+1. Every relation's `source` and `target` MUST be chosen from the provided KNOWN ENTITIES list. Do NOT invent new entity names.
+2. For each link, specify the communication protocol or method (e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook).
+3. Set `is_async: true` for asynchronous/event-driven communications (queues, message brokers, webhooks, background events) and `false` for synchronous request/response (HTTP, RPC, SQL queries).
+4. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems.
+Output ONLY the JSON object conforming to the schema."""
+
+
+STAGE3_DATA = """You are a database architect.
+Extract the domain data model: database tables/entities and foreign key relations.
+Strict rules:
+1. data_entities: List all database tables/entities mentioned in the architecture with typed fields:
+   - Field types must be one word: string, int, uuid, decimal, timestamp, boolean, json.
+   - Designate keys: "PK" for Primary Key, "FK" for Foreign Key, "UK" for Unique Key, or "" for regular columns.
+2. data_relations: Define foreign key relations between tables with cardinality:
+   - Cardinality must be one of: "1:1", "1:N", "N:1", "M:N".
+   - `source` is the parent table (1), `target` is the dependent table with FK (N), or appropriate direction.
+   - Both source and target MUST match table names in data_entities.
+If no database is needed by the system, return empty lists.
+Output ONLY the JSON object conforming to the schema."""
+
+
+STAGE4_SCENARIOS = """You are a software architect.
+Extract 1-2 key end-to-end business workflows/scenarios (e.g. Order Checkout & Payment, Telemetry Processing).
+Strict rules:
+1. Each scenario consists of an ordered sequence of interaction steps.
+2. In each step:
+   - `sender` and `receiver` MUST be from the provided KNOWN ENTITIES list.
+   - `message` describes the action or call (e.g. "POST /orders", "Publish OrderCreated", "Charge payment").
+   - `kind` must be "sync" (request), "reply" (response), or "async" (event notification).
+Output ONLY the JSON object conforming to the schema."""
+
+
+STAGE5_DEPLOYMENT = """You are a DevOps and infrastructure architect.
+Extract infrastructure and runtime deployment topology:
+Strict rules:
+1. hosts: Host machine OS or environment (e.g. "Ubuntu 24.04", "Docker Host").
+2. networks: Docker network names (e.g. "public-net", "internal-net").
+3. volumes: Persistent storage volumes (e.g. "pg_data", "redis_data").
+4. containers:
+   - `name`: container name in kebab-case (e.g. "api-gateway", "postgres", "worker").
+   - `component`: MUST specify the exact name of the internal component running inside this container from the KNOWN COMPONENTS list!
+   - `ports`: Published ports in "host:container" format (e.g. ["80:80", "443:443"]).
+   - `volumes`: Volume mounts in "volume:/container/path" format (e.g. ["pg_data:/var/lib/postgresql/data"]).
+   - `networks`: List of networks the container connects to (e.g. ["public-net", "internal-net"]).
+   - `env_vars`: Configuration variable NAMES only (NEVER secrets or values!).
+Do NOT name containers after networks! Containers are services, networks are communication bridges.
+Output ONLY the JSON object conforming to the schema."""
+

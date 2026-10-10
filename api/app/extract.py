@@ -1,15 +1,41 @@
 from __future__ import annotations
 
+import copy
 import logging
-from typing import Any
+from typing import Any, TypeVar
+
+from pydantic import BaseModel
 
 from .config import Settings
 from .errors import ExtractionError, LLMError
+from .extraction_models import (
+    DataExtraction,
+    DeploymentExtraction,
+    RelationsExtraction,
+    ScenariosExtraction,
+    SystemExtraction,
+)
 from .llm import LLMClient
-from .models import CallMetric, Entities
+from .models import (
+    Actor,
+    CallMetric,
+    Component,
+    Container,
+    DataEntity,
+    DataField,
+    DataRelation,
+    Deployment,
+    Entities,
+    ExternalSystem,
+    Relation,
+    Scenario,
+    Step,
+)
 from . import prompts, sanitize
 
 log = logging.getLogger("archon.extract")
+
+T = TypeVar("T", bound=BaseModel)
 
 
 def clip_text(text: str, limit: int) -> tuple[str, bool]:
@@ -21,6 +47,75 @@ def clip_text(text: str, limit: int) -> tuple[str, bool]:
     return text[:head] + "\n\n[... middle of the document omitted ...]\n\n" + text[-tail:], True
 
 
+def make_relations_schema(known_names: list[str]) -> dict[str, Any]:
+    schema = copy.deepcopy(RelationsExtraction.model_json_schema())
+    if known_names:
+        schema["$defs"]["RelationExtraction"]["properties"]["source"]["enum"] = known_names
+        schema["$defs"]["RelationExtraction"]["properties"]["target"]["enum"] = known_names
+    return schema
+
+
+def make_scenarios_schema(known_names: list[str]) -> dict[str, Any]:
+    schema = copy.deepcopy(ScenariosExtraction.model_json_schema())
+    if known_names:
+        schema["$defs"]["StepExtraction"]["properties"]["sender"]["enum"] = known_names
+        schema["$defs"]["StepExtraction"]["properties"]["receiver"]["enum"] = known_names
+    return schema
+
+
+def make_deployment_schema(component_names: list[str]) -> dict[str, Any]:
+    schema = copy.deepcopy(DeploymentExtraction.model_json_schema())
+    if component_names:
+        schema["$defs"]["ContainerExtraction"]["properties"]["component"]["enum"] = component_names
+    return schema
+
+
+async def _call_stage(
+    llm: LLMClient,
+    settings: Settings,
+    stage_name: str,
+    system_prompt: str,
+    user_prompt: str,
+    schema: dict[str, Any],
+    model_cls: type[T],
+    metrics: list[CallMetric],
+    warnings: list[str],
+) -> T:
+    try:
+        res = await llm.generate(system_prompt, user_prompt, schema=schema)
+    except LLMError as e:
+        if getattr(e, "metric", None):
+            metric = e.metric
+            metric.stage = stage_name
+            metrics.append(metric)
+        raise ExtractionError(f"LLM generation failed during {stage_name}: {e}", metrics=metrics, warnings=warnings) from e
+
+    duration_s = getattr(res, "duration_s", 0.0)
+    metric = CallMetric(
+        stage=stage_name,
+        diagram=None,
+        attempt=1,
+        duration_s=duration_s,
+        wait_s=getattr(res, "wait_s", 0.0),
+        load_s=getattr(res, "load_s", 0.0),
+        prompt_tokens=res.prompt_tokens,
+        completion_tokens=res.completion_tokens,
+        ok=True,
+        error=None,
+    )
+    metrics.append(metric)
+
+    if res.prompt_tokens and res.prompt_tokens >= settings.num_ctx - 64:
+        warn = f"prompt for {stage_name} reached context limit (num_ctx={settings.num_ctx})"
+        if warn not in warnings:
+            warnings.append(warn)
+
+    try:
+        raw_json = sanitize.extract_json(res.text)
+        return model_cls.model_validate_json(raw_json)
+    except Exception as e:
+        raise ExtractionError(f"Failed to parse {stage_name} JSON: {e}", metrics=metrics, warnings=warnings) from e
+
 
 async def extract_entities(
     llm: LLMClient,
@@ -28,10 +123,16 @@ async def extract_entities(
     prompt: str,
     research: str,
 ) -> tuple[Entities, list[str], list[CallMetric]]:
-    """Extract architectural entities from user prompt and research document.
+    """Extract architectural entities in 5 targeted stages.
+
+    Stages:
+    1. System boundaries, actors, external systems, and components.
+    2. Inter-entity relations (endpoints constrained to known entities).
+    3. Data model (entities and foreign key relations).
+    4. End-to-end scenarios (senders and receivers constrained to known entities).
+    5. Deployment topology and containers (components constrained to known components).
 
     Returns (entities, warnings, metrics).
-    Raises ExtractionError on failure, preserving any collected metrics and warnings.
     """
     warnings: list[str] = []
     metrics: list[CallMetric] = []
@@ -40,47 +141,163 @@ async def extract_entities(
     if clipped:
         warnings.append(f"research.md was shortened to {settings.max_research_chars} chars to fit the context window")
 
-    system, user = prompts.extraction_prompts(prompt, text)
-    schema = Entities.model_json_schema()
-    last_err = ""
+    # Stage 1: System, actors, external systems, components
+    sys_prompt = f"USER REQUEST:\n{prompt}\n\nRESEARCH DOCUMENT (markdown):\n{text}"
+    sys_res = await _call_stage(
+        llm,
+        settings,
+        "extract_system",
+        prompts.STAGE1_SYSTEM,
+        sys_prompt,
+        SystemExtraction.model_json_schema(),
+        SystemExtraction,
+        metrics,
+        warnings,
+    )
 
-    for attempt in range(2):
-        u = user if attempt == 0 else f"{user}\n\nYour previous output was invalid: {last_err}\nReturn valid JSON only."
-        try:
-            res = await llm.generate(system, u, schema=schema)
-        except LLMError as e:
-            if getattr(e, "metric", None):
-                metric = e.metric
-                metric.stage = "extraction"
-                metric.attempt = attempt + 1
-                metrics.append(metric)
-            raise ExtractionError(f"LLM generation failed during extraction: {e}", metrics=metrics, warnings=warnings) from e
+    known_names = [a.name for a in sys_res.actors] + [x.name for x in sys_res.external_systems] + [c.name for c in sys_res.components]
+    names_summary = (
+        f"Actors: {', '.join(a.name for a in sys_res.actors) or 'None'}\n"
+        f"External Systems: {', '.join(x.name for x in sys_res.external_systems) or 'None'}\n"
+        f"Internal Components: {', '.join(c.name for c in sys_res.components)}"
+    )
 
-        duration_s = getattr(res, "duration_s", 0.0)
-        metric = CallMetric(
-            stage="extraction",
-            diagram=None,
-            attempt=attempt + 1,
-            duration_s=duration_s,
-            wait_s=getattr(res, "wait_s", 0.0),
-            load_s=getattr(res, "load_s", 0.0),
-            prompt_tokens=res.prompt_tokens,
-            completion_tokens=res.completion_tokens,
-            ok=True,
-            error=None,
+    # Stage 2: Relations
+    rel_prompt = (
+        f"SYSTEM: {sys_res.system_name}\n"
+        f"KNOWN ENTITIES (source/target must be from this list):\n{names_summary}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+    rel_res = await _call_stage(
+        llm,
+        settings,
+        "extract_relations",
+        prompts.STAGE2_RELATIONS,
+        rel_prompt,
+        make_relations_schema(known_names),
+        RelationsExtraction,
+        metrics,
+        warnings,
+    )
+
+    # Stage 3: Data entities and relations
+    data_prompt = (
+        f"SYSTEM: {sys_res.system_name}\n"
+        f"COMPONENTS:\n{', '.join(c.name for c in sys_res.components)}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+    try:
+        data_res = await _call_stage(
+            llm,
+            settings,
+            "extract_data",
+            prompts.STAGE3_DATA,
+            data_prompt,
+            DataExtraction.model_json_schema(),
+            DataExtraction,
+            metrics,
+            warnings,
         )
-        metrics.append(metric)
+    except Exception as e:
+        log.warning("Stage extract_data failed: %s; falling back to empty data model", e)
+        warnings.append(f"entities: data extraction skipped due to error: {e}")
+        data_res = DataExtraction(data_entities=[], data_relations=[])
 
-        if res.prompt_tokens and res.prompt_tokens >= settings.num_ctx - 64:
-            warn = f"prompt reached the context limit (num_ctx={settings.num_ctx}); Ollama may have truncated it"
-            if warn not in warnings:
-                warnings.append(warn)
+    # Stage 4: Scenarios
+    scn_prompt = (
+        f"SYSTEM: {sys_res.system_name}\n"
+        f"KNOWN ENTITIES:\n{names_summary}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+    try:
+        scn_res = await _call_stage(
+            llm,
+            settings,
+            "extract_scenarios",
+            prompts.STAGE4_SCENARIOS,
+            scn_prompt,
+            make_scenarios_schema(known_names),
+            ScenariosExtraction,
+            metrics,
+            warnings,
+        )
+    except Exception as e:
+        log.warning("Stage extract_scenarios failed: %s; falling back to empty scenarios", e)
+        warnings.append(f"entities: scenarios extraction skipped due to error: {e}")
+        scn_res = ScenariosExtraction(scenarios=[])
 
-        try:
-            entities = Entities.model_validate_json(sanitize.extract_json(res.text))
-            return entities, warnings, metrics
-        except Exception as e:
-            last_err = str(e)[:500]
-            log.warning("Extraction attempt %d failed to parse entities: %s", attempt + 1, e)
+    # Stage 5: Deployment
+    comp_names = [c.name for c in sys_res.components]
+    dep_prompt = (
+        f"SYSTEM: {sys_res.system_name}\n"
+        f"KNOWN COMPONENTS:\n{', '.join(comp_names)}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+    try:
+        dep_res = await _call_stage(
+            llm,
+            settings,
+            "extract_deployment",
+            prompts.STAGE5_DEPLOYMENT,
+            dep_prompt,
+            make_deployment_schema(comp_names),
+            DeploymentExtraction,
+            metrics,
+            warnings,
+        )
+    except Exception as e:
+        log.warning("Stage extract_deployment failed: %s; falling back to empty deployment", e)
+        warnings.append(f"entities: deployment extraction skipped due to error: {e}")
+        dep_res = DeploymentExtraction(hosts=[], containers=[], networks=[], volumes=[])
 
-    raise ExtractionError(f"could not extract entities: {last_err}", metrics=metrics, warnings=warnings)
+    entities = Entities(
+        system_name=sys_res.system_name,
+        summary=sys_res.summary,
+        actors=[Actor(name=a.name, description=a.description) for a in sys_res.actors],
+        external_systems=[ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems],
+        components=[Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components],
+        relations=[Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async) for r in rel_res.relations],
+        data_entities=[
+            DataEntity(
+                name=de.name,
+                fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields],
+            )
+            for de in data_res.data_entities
+        ],
+        data_relations=[
+            DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
+            for dr in data_res.data_relations
+        ],
+        scenarios=[
+            Scenario(
+                name=sc.name,
+                steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps],
+            )
+            for sc in scn_res.scenarios
+        ],
+        deployment=Deployment(
+            hosts=dep_res.hosts,
+            containers=[
+                Container(
+                    name=cnt.name,
+                    component=cnt.component,
+                    image=cnt.image,
+                    host=cnt.host,
+                    ports=cnt.ports,
+                    volumes=cnt.volumes,
+                    networks=cnt.networks,
+                    env_vars=cnt.env_vars,
+                )
+                for cnt in dep_res.containers
+            ],
+            networks=dep_res.networks,
+            volumes=dep_res.volumes,
+        ),
+        assumptions=sys_res.assumptions,
+    )
+
+    return entities, warnings, metrics

@@ -1,36 +1,153 @@
+from __future__ import annotations
+
 import asyncio
 import pytest
 
 from app.errors import ExtractionError
 from app.extract import extract_entities
+from app.extraction_models import (
+    ActorExtraction,
+    ComponentExtraction,
+    ContainerExtraction,
+    DataEntityExtraction,
+    DataExtraction,
+    DataFieldExtraction,
+    DeploymentExtraction,
+    ExternalSystemExtraction,
+    RelationExtraction,
+    RelationsExtraction,
+    ScenarioExtraction,
+    ScenariosExtraction,
+    StepExtraction,
+    SystemExtraction,
+)
 from app.llm import LLMResult
 from app.models import Entities
-from .conftest import SAMPLE_ENTITIES
+
+
+STAGE1_SAMPLE = SystemExtraction(
+    system_name="Lavka",
+    summary="eCommerce platform",
+    actors=[ActorExtraction(name="Customer", description="Shopper")],
+    external_systems=[ExternalSystemExtraction(name="Stripe", description="Payments", protocol="HTTPS")],
+    components=[
+        ComponentExtraction(name="API Gateway", kind="gateway", tech="Nginx", description="Reverse proxy"),
+        ComponentExtraction(name="Order Service", kind="service", tech="FastAPI", description="Orders API"),
+        ComponentExtraction(name="PostgreSQL", kind="database", tech="PostgreSQL 16", description="Database"),
+    ],
+    assumptions=["Single datacenter"],
+).model_dump_json()
+
+STAGE2_SAMPLE = RelationsExtraction(
+    relations=[
+        RelationExtraction(source="Customer", target="API Gateway", protocol="HTTPS", description="Browses", is_async=False),
+        RelationExtraction(source="API Gateway", target="Order Service", protocol="HTTP", description="Routes", is_async=False),
+        RelationExtraction(source="Order Service", target="PostgreSQL", protocol="SQL", description="Stores", is_async=False),
+    ],
+).model_dump_json()
+
+STAGE3_SAMPLE = DataExtraction(
+    data_entities=[
+        DataEntityExtraction(
+            name="orders",
+            fields=[
+                DataFieldExtraction(name="id", type="uuid", key="PK"),
+                DataFieldExtraction(name="customer_id", type="uuid", key="FK"),
+            ],
+        ),
+    ],
+    data_relations=[],
+).model_dump_json()
+
+STAGE4_SAMPLE = ScenariosExtraction(
+    scenarios=[
+        ScenarioExtraction(
+            name="Checkout",
+            steps=[
+                StepExtraction(sender="Customer", receiver="API Gateway", message="POST /checkout", kind="sync"),
+            ],
+        ),
+    ],
+).model_dump_json()
+
+STAGE5_SAMPLE = DeploymentExtraction(
+    hosts=["Ubuntu 24.04"],
+    containers=[
+        ContainerExtraction(
+            name="api-gateway",
+            component="API Gateway",
+            image="nginx:alpine",
+            host="Ubuntu 24.04",
+            ports=["80:80"],
+            volumes=[],
+            networks=["public-net"],
+            env_vars=[],
+        ),
+    ],
+    networks=["public-net"],
+    volumes=[],
+).model_dump_json()
+
+DEFAULT_STAGES = [STAGE1_SAMPLE, STAGE2_SAMPLE, STAGE3_SAMPLE, STAGE4_SAMPLE, STAGE5_SAMPLE]
 
 
 class ScriptableLLM:
     def __init__(self, script: list[str] | None = None):
-        self.script = script or []
+        self.script = list(script) if script is not None else list(DEFAULT_STAGES)
         self.calls: list[dict] = []
 
     async def generate(self, system, prompt, schema=None):
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
         if self.script:
             return LLMResult(self.script.pop(0))
-        return LLMResult(SAMPLE_ENTITIES.model_dump_json())
+        return LLMResult("{}")
 
 
-def test_extract_entities_success(settings):
+def test_staged_extract_entities_success(settings):
     llm = ScriptableLLM()
     entities, warnings, metrics = asyncio.run(
         extract_entities(llm, settings, "Create arch", "Research doc with some content")
     )
     assert isinstance(entities, Entities)
-    assert len(entities.components) == 1
-    assert len(metrics) == 1
-    assert metrics[0].stage == "extraction"
-    assert metrics[0].attempt == 1
-    assert len(warnings) == 0
+    assert entities.system_name == "Lavka"
+    assert len(entities.components) == 3
+    assert len(entities.relations) == 3
+    assert len(entities.data_entities) == 1
+    assert len(entities.scenarios) == 1
+    assert len(entities.deployment.containers) == 1
+    assert entities.deployment.containers[0].component == "API Gateway"
+
+    # All 5 stages recorded in metrics
+    assert len(metrics) == 5
+    stages = [m.stage for m in metrics]
+    assert stages == [
+        "extract_system",
+        "extract_relations",
+        "extract_data",
+        "extract_scenarios",
+        "extract_deployment",
+    ]
+    for m in metrics:
+        assert m.ok is True
+
+
+def test_staged_extract_entities_dynamic_enum_injected(settings):
+    llm = ScriptableLLM()
+    asyncio.run(extract_entities(llm, settings, "Create arch", "Research doc with some content"))
+
+    # Stage 2 call schema must have known names enum for source and target
+    stage2_schema = llm.calls[1]["schema"]
+    source_enum = stage2_schema["$defs"]["RelationExtraction"]["properties"]["source"]["enum"]
+    target_enum = stage2_schema["$defs"]["RelationExtraction"]["properties"]["target"]["enum"]
+    assert "Customer" in source_enum
+    assert "API Gateway" in source_enum
+    assert "PostgreSQL" in target_enum
+
+    # Stage 5 call schema must have component enum
+    stage5_schema = llm.calls[4]["schema"]
+    comp_enum = stage5_schema["$defs"]["ContainerExtraction"]["properties"]["component"]["enum"]
+    assert "API Gateway" in comp_enum
+    assert "Order Service" in comp_enum
 
 
 def test_extract_entities_warns_on_clipped_research(settings):
@@ -43,25 +160,11 @@ def test_extract_entities_warns_on_clipped_research(settings):
     assert any("shortened" in w for w in warnings)
 
 
-def test_extract_entities_retries_on_invalid_json(settings):
-    llm = ScriptableLLM(script=["NOT VALID JSON", SAMPLE_ENTITIES.model_dump_json()])
-
-    entities, warnings, metrics = asyncio.run(
-        extract_entities(llm, settings, "Create arch", "Short research")
-    )
-    assert isinstance(entities, Entities)
-    assert len(metrics) == 2
-    assert metrics[0].attempt == 1
-    assert metrics[1].attempt == 2
-
-
-def test_extract_entities_fails_after_two_attempts(settings):
-    llm = ScriptableLLM(script=["INVALID 1", "INVALID 2"])
-
+def test_extract_entities_fails_on_stage1_llm_failure(settings):
+    llm = ScriptableLLM(script=["INVALID_JSON"])
     with pytest.raises(ExtractionError) as exc_info:
         asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
-
-    assert len(exc_info.value.metrics) == 2
+    assert "extract_system" in str(exc_info.value)
 
 
 def test_clip_text():
@@ -78,6 +181,3 @@ def test_clip_text():
     assert text.startswith("HEAD_")
     assert text.endswith("_TAIL")
     assert "[... middle of the document omitted ...]" in text
-
-
-

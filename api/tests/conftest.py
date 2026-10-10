@@ -33,6 +33,55 @@ SAMPLE_ENTITIES = Entities.model_validate(
 )
 
 
+STAGE_MOCKS = {
+    "system_name": json.dumps({
+        "system_name": "Shop",
+        "summary": "eCommerce shop",
+        "actors": [{"name": "Customer", "description": ""}],
+        "external_systems": [{"name": "Stripe", "description": "", "protocol": ""}],
+        "components": [
+            {"name": "API Gateway", "kind": "gateway", "tech": "", "description": ""},
+            {"name": "Order Service", "kind": "service", "tech": "", "description": ""},
+            {"name": "PostgreSQL", "kind": "database", "tech": "", "description": ""},
+        ],
+        "assumptions": [],
+    }),
+    "relations": json.dumps({
+        "relations": [
+            {"source": "Customer", "target": "API Gateway", "protocol": "HTTPS", "description": "", "is_async": False},
+            {"source": "API Gateway", "target": "Order Service", "protocol": "HTTP", "description": "", "is_async": False},
+            {"source": "Order Service", "target": "PostgreSQL", "protocol": "SQL", "description": "", "is_async": False},
+        ]
+    }),
+    "data_entities": json.dumps({
+        "data_entities": [{"name": "USERS", "fields": [{"name": "id", "type": "uuid", "key": "PK"}]}],
+        "data_relations": [],
+    }),
+    "scenarios": json.dumps({
+        "scenarios": [
+            {"name": "Checkout", "steps": [{"sender": "Customer", "receiver": "API Gateway", "message": "POST", "kind": "sync"}]}
+        ]
+    }),
+    "containers": json.dumps({
+        "hosts": ["Ubuntu 24.04"],
+        "containers": [
+            {
+                "name": "gateway",
+                "component": "API Gateway",
+                "image": "nginx",
+                "host": "Ubuntu 24.04",
+                "ports": ["80:80"],
+                "volumes": [],
+                "networks": ["net"],
+                "env_vars": [],
+            }
+        ],
+        "networks": ["net"],
+        "volumes": [],
+    }),
+}
+
+
 class FakeLLM:
     """Deterministic stand-in for Ollama. `script` overrides the next diagram answers in order."""
 
@@ -43,6 +92,10 @@ class FakeLLM:
     async def generate(self, system, prompt, schema=None):
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
         if schema is not None:
+            props = schema.get("properties", {})
+            for key, mock_json in STAGE_MOCKS.items():
+                if key in props:
+                    return LLMResult(mock_json)
             return LLMResult(SAMPLE_ENTITIES.model_dump_json())
         if self.script:
             return LLMResult(self.script.pop(0))

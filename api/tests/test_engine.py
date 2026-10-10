@@ -29,8 +29,9 @@ def test_full_generation_creates_five_versioned_diagrams(client, settings, llm):
     assert (pdir / "research.md").is_file() and (pdir / "entities.json").is_file()
     assert (pdir / "diagrams" / "data_model_erd" / "v0001.png").is_file()
     assert not list((pdir / "tmp").iterdir()), "render candidates must be cleaned up"
-    # 1 extraction + 5 diagrams, strictly sequential
-    assert len(llm.calls) == 6 and llm.calls[0]["schema"] is not None
+    # 5 extraction stages + 5 diagrams, strictly sequential
+    assert len(llm.calls) == 10 and llm.calls[0]["schema"] is not None
+
 
 
 def test_container_and_context_headers_are_enforced(client):
@@ -151,13 +152,20 @@ def test_recovery_settles_interrupted_projects(settings):
 def test_llm_metrics_recorded_in_project(client, llm):
     p = create_ready(client)
     metrics = p.get("metrics", [])
-    assert len(metrics) == 6  # 1 extraction + 5 diagram generations
-    assert metrics[0]["stage"] == "extraction"
-    assert metrics[0]["diagram"] is None
-    assert metrics[0]["attempt"] == 1
-    assert "duration_s" in metrics[0] and "wait_s" in metrics[0] and metrics[0]["ok"] is True
+    assert len(metrics) == 10  # 5 extraction + 5 diagram generations
+    extraction_stages = [m["stage"] for m in metrics[:5]]
+    assert extraction_stages == [
+        "extract_system",
+        "extract_relations",
+        "extract_data",
+        "extract_scenarios",
+        "extract_deployment",
+    ]
+    assert all(m["diagram"] is None for m in metrics[:5])
+    assert all(m["attempt"] == 1 for m in metrics[:5])
+    assert all("duration_s" in m and "wait_s" in m and m["ok"] is True for m in metrics[:5])
 
-    diagram_metrics = metrics[1:]
+    diagram_metrics = metrics[5:]
     assert all(m["stage"] == "generation" for m in diagram_metrics)
     assert all(m["diagram"] is not None for m in diagram_metrics)
     assert all(m["attempt"] == 1 for m in diagram_metrics)
@@ -166,7 +174,7 @@ def test_llm_metrics_recorded_in_project(client, llm):
     llm.script = ['flowchart LR\n  U["User"] --> S["System"]\n  S --> P["Partner"]\n']
     client.post(f"/projects/{p['id']}/diagrams/system_context/refine", json={"instruction": "update"})
     updated = client.get(f"/projects/{p['id']}").json()
-    assert len(updated["metrics"]) == 7
+    assert len(updated["metrics"]) == 11
     assert updated["metrics"][-1]["stage"] == "refine"
     assert updated["metrics"][-1]["diagram"] == "system_context"
 
@@ -210,11 +218,15 @@ def test_pipeline_records_metric_on_generation_failure(settings, tmp_path):
     from app.llm import OllamaClient
     from app.pipeline import Engine
     from app.storage import ProjectStore
-    from .conftest import FakeRenderer
+    from .conftest import FakeRenderer, STAGE_MOCKS
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if b"format" in request.content:
-            return httpx.Response(200, json={"response": '{"system_name": "Test"}', "done_reason": "stop"})
+        content_str = request.content.decode("utf-8", errors="ignore")
+        if "format" in content_str:
+            for k, mock_val in STAGE_MOCKS.items():
+                if k in content_str:
+                    return httpx.Response(200, json={"response": mock_val, "done_reason": "stop"})
+            return httpx.Response(200, json={"response": STAGE_MOCKS["system_name"], "done_reason": "stop"})
         return httpx.Response(
             200,
             json={
