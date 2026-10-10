@@ -21,6 +21,7 @@ from .errors import (
 )
 from .llm import LLMClient, LLMResult
 from .models import (
+    CallMetric,
     DiagramState,
     DiagramStatus,
     DiagramType,
@@ -152,6 +153,7 @@ class Engine:
         for attempt in range(2):
             u = user if attempt == 0 else f"{user}\n\nYour previous output was invalid: {last_err}\nReturn valid JSON only."
             res = await self.llm.generate(system, u, schema=schema)
+            await self._record_call(pid, "extraction", None, attempt + 1, res)
             await self._check_ctx(pid, res)
             try:
                 entities = Entities.model_validate_json(sanitize.extract_json(res.text))
@@ -160,6 +162,26 @@ class Engine:
             except ValueError as e:  # includes pydantic.ValidationError
                 last_err = str(e)[:500]
         raise ExtractionError(f"could not extract entities: {last_err}")
+
+    async def _record_call(
+        self,
+        pid: str,
+        stage: str,
+        diagram: DiagramType | None,
+        attempt: int,
+        res: LLMResult,
+    ) -> None:
+        metric = CallMetric(
+            stage=stage,
+            diagram=diagram.value if diagram else None,
+            attempt=attempt,
+            duration=res.duration_s,
+            duration_s=res.duration_s,
+            prompt_tokens=res.prompt_tokens,
+            completion_tokens=res.completion_tokens,
+            tokens=res.prompt_tokens + res.completion_tokens,
+        )
+        await self.store.mutate(pid, lambda p: p.metrics.append(metric))
 
     async def _check_ctx(self, pid: str, res: LLMResult) -> None:
         if res.prompt_tokens and res.prompt_tokens >= self.s.num_ctx - 64:
@@ -195,7 +217,9 @@ class Engine:
         await self.store.mutate(pid, fn)
 
     # ------------------------------------------------------------ core loop
-    async def _build(self, pid: str, dtype: DiagramType, system: str, first_prompt: str) -> tuple[str, int, Path]:
+    async def _build(
+        self, pid: str, dtype: DiagramType, system: str, first_prompt: str, stage: str = "generation"
+    ) -> tuple[str, int, Path]:
         """LLM -> sanitize -> validate -> render, feeding errors back to the LLM. Returns (code, attempts, candidate png)."""
         cand_mmd, cand_png = self.store.candidate_paths(pid)
         code, error = "", "no output"
@@ -204,6 +228,8 @@ class Engine:
             for attempt in range(1, attempts + 1):
                 prompt = first_prompt if attempt == 1 else prompts.repair_prompt(dtype, code, error)
                 res = await self.llm.generate(system, prompt)
+                call_stage = stage if attempt == 1 else "repair"
+                await self._record_call(pid, call_stage, dtype, attempt, res)
                 await self._check_ctx(pid, res)
                 code = sanitize.clean(res.text, dtype)
                 problem = sanitize.validate(code, dtype)
@@ -280,7 +306,7 @@ class Engine:
             current = self.store.read_mmd(pid, dtype, cur)
             system, user = prompts.refine_prompt(dtype, current, instruction, project.prompt, entities)
             try:
-                code, attempts, png = await self._build(pid, dtype, system, user)
+                code, attempts, png = await self._build(pid, dtype, system, user, stage="refine")
             except EngineError as e:
                 await self._record_failure(pid, dtype, e)  # current version stays untouched
                 raise

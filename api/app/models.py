@@ -153,6 +153,17 @@ class DiagramState(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+class CallMetric(BaseModel):
+    stage: str
+    diagram: str | None = None
+    attempt: int = 1
+    duration: float = 0.0
+    duration_s: float = 0.0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    tokens: int = 0
+
+
 class Project(BaseModel):
     id: str
     name: str
@@ -165,6 +176,7 @@ class Project(BaseModel):
     entities_extracted: bool = False
     research_chars: int = 0
     diagrams: dict[DiagramType, DiagramState]
+    metrics: list[CallMetric] = Field(default_factory=list)
 
 
 class CreateProject(BaseModel):

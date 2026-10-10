@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -24,6 +25,7 @@ class LLMResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     done_reason: str = "stop"
+    duration_s: float = 0.0
 
 
 class LLMClient(Protocol):
@@ -60,20 +62,31 @@ class OllamaClient:
         if schema is not None:
             payload["format"] = schema
 
+        t0 = time.perf_counter()
         async with self._sem:  # serialise: the GPU is shared with other workloads
             data = await self._post_with_retry(payload)
+        duration_s = round(time.perf_counter() - t0, 3)
 
         text = data.get("response", "") or ""
         reason = data.get("done_reason", "") or ""
+        prompt_tokens = int(data.get("prompt_eval_count") or 0)
+        completion_tokens = int(data.get("eval_count") or 0)
+
+        log.info(
+            "Ollama generate: duration=%.2fs, prompt_tokens=%d, completion_tokens=%d, model=%s",
+            duration_s, prompt_tokens, completion_tokens, self.s.ollama_model,
+        )
+
         if reason == "length":
             raise LLMError(f"model output was cut off at num_predict={self.s.num_predict}")
         if not text.strip():
             raise LLMError("model returned an empty response")
         return LLMResult(
             text=text,
-            prompt_tokens=int(data.get("prompt_eval_count") or 0),
-            completion_tokens=int(data.get("eval_count") or 0),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
             done_reason=reason or "stop",
+            duration_s=duration_s,
         )
 
     async def _post_with_retry(self, payload: dict[str, Any]) -> dict[str, Any]:

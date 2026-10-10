@@ -143,3 +143,27 @@ def test_recovery_settles_interrupted_projects(settings):
     assert fixed.status == ProjectStatus.failed
     assert all(s.status == DiagramStatus.failed for s in fixed.diagrams.values())
     assert "restart" in (fixed.error or "")
+
+
+def test_llm_metrics_recorded_in_project(client, llm):
+    p = create_ready(client)
+    metrics = p.get("metrics", [])
+    assert len(metrics) == 6  # 1 extraction + 5 diagram generations
+    assert metrics[0]["stage"] == "extraction"
+    assert metrics[0]["diagram"] is None
+    assert metrics[0]["attempt"] == 1
+    assert "duration" in metrics[0] and "tokens" in metrics[0]
+
+    diagram_metrics = metrics[1:]
+    assert all(m["stage"] == "generation" for m in diagram_metrics)
+    assert all(m["diagram"] is not None for m in diagram_metrics)
+    assert all(m["attempt"] == 1 for m in diagram_metrics)
+
+    # Test refine records refine stage metric
+    llm.script = ['flowchart LR\n  U["User"] --> S["System"]\n  S --> P["Partner"]\n']
+    client.post(f"/projects/{p['id']}/diagrams/system_context/refine", json={"instruction": "update"})
+    updated = client.get(f"/projects/{p['id']}").json()
+    assert len(updated["metrics"]) == 7
+    assert updated["metrics"][-1]["stage"] == "refine"
+    assert updated["metrics"][-1]["diagram"] == "system_context"
+
