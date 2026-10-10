@@ -48,12 +48,34 @@ services:
     user: *user
     environment:
       ARCHON_URL: http://api:8000
+      OLLAMA_URL: ${OLLAMA_URL:-http://192.168.1.20:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-600}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
+      OLLAMA_NUM_PREDICT: ${OLLAMA_NUM_PREDICT:-4096}
+      MAX_RESEARCH_CHARS: ${MAX_RESEARCH_CHARS:-20000}
     volumes:
       - ./samples:/samples:ro
       - ./out:/out
+      - ./evals:/srv/evals
     entrypoint: ["python", "-m", "app.cli"]
     depends_on:
       - api
+
+  eval:
+    build: ./api
+    profiles: ["tools"]
+    user: *user
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://192.168.1.20:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-600}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
+      OLLAMA_NUM_PREDICT: ${OLLAMA_NUM_PREDICT:-4096}
+      MAX_RESEARCH_CHARS: ${MAX_RESEARCH_CHARS:-20000}
+    volumes:
+      - ./evals:/srv/evals
+    entrypoint: ["python", "-m", "app.eval"]
 
   tests:
     build: ./api

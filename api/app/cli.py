@@ -51,11 +51,22 @@ def wait(c: httpx.Client, pid: str, interval: float = 3.0) -> dict:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] in ("python", "python3"):
+        args = sys.argv[2:]
+        if args and args[0] == "-m":
+            args = args[1:]
+        if args and args[0] in ("app.eval", "eval"):
+            from . import eval as eval_mod
+            sys.argv = ["app.eval"] + args[1:]
+            eval_mod.main()
+            return
+
     ap = argparse.ArgumentParser(prog="archon", description="Archon Engine CLI")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("health")
     sub.add_parser("list")
+    s = sub.add_parser("eval"); s.add_argument("--case"); s.add_argument("--output")
     s = sub.add_parser("create"); s.add_argument("--prompt", required=True); s.add_argument("--research", required=True)
     s.add_argument("--name"); s.add_argument("--no-wait", action="store_true")
     s = sub.add_parser("status"); s.add_argument("id"); s.add_argument("--wait", action="store_true")
@@ -69,6 +80,11 @@ def main() -> None:
     s.add_argument("--type")
     s = sub.add_parser("delete"); s.add_argument("id")
     a = ap.parse_args()
+    if a.cmd == "eval":
+        from . import eval as eval_mod
+        import asyncio
+        asyncio.run(eval_mod.run_eval(case_filter=a.case, output_path=a.output))
+        return
 
     with client() as c:
         if a.cmd == "health":
