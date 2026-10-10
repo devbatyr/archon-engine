@@ -31,6 +31,7 @@ from .models import (
     Scenario,
     Step,
 )
+from .entities_check import repair_entities_deterministic, validate_entities
 from . import prompts, sanitize
 
 log = logging.getLogger("archon.extract")
@@ -80,6 +81,7 @@ async def _call_stage(
     model_cls: type[T],
     metrics: list[CallMetric],
     warnings: list[str],
+    attempt: int = 1,
 ) -> T:
     try:
         res = await llm.generate(system_prompt, user_prompt, schema=schema)
@@ -87,6 +89,7 @@ async def _call_stage(
         if getattr(e, "metric", None):
             metric = e.metric
             metric.stage = stage_name
+            metric.attempt = attempt
             metrics.append(metric)
         raise ExtractionError(f"LLM generation failed during {stage_name}: {e}", metrics=metrics, warnings=warnings) from e
 
@@ -94,7 +97,7 @@ async def _call_stage(
     metric = CallMetric(
         stage=stage_name,
         diagram=None,
-        attempt=1,
+        attempt=attempt,
         duration_s=duration_s,
         wait_s=getattr(res, "wait_s", 0.0),
         load_s=getattr(res, "load_s", 0.0),
@@ -299,5 +302,160 @@ async def extract_entities(
         ),
         assumptions=sys_res.assumptions,
     )
+
+    # Deterministic repair and integrity validation loop (Phase 1.5)
+    entities = repair_entities_deterministic(entities)
+    val_res = validate_entities(entities)
+
+    if not val_res.is_valid and settings.max_repair_attempts > 0:
+        for repair_attempt in range(1, settings.max_repair_attempts + 1):
+            stage_errors: dict[str, list[str]] = {}
+            for err in val_res.errors:
+                stage_errors.setdefault(err.stage, []).append(err.message)
+
+            if "extract_system" in stage_errors:
+                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_system"])
+                rep_sys_prompt = f"{sys_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+                try:
+                    sys_res = await _call_stage(
+                        llm,
+                        settings,
+                        "extract_system",
+                        prompts.STAGE1_SYSTEM,
+                        rep_sys_prompt,
+                        make_system_schema(),
+                        SystemExtraction,
+                        metrics,
+                        warnings,
+                        attempt=1 + repair_attempt,
+                    )
+                    entities.system_name = sys_res.system_name
+                    entities.summary = sys_res.summary
+                    entities.actors = [Actor(name=a.name, description=a.description) for a in sys_res.actors]
+                    entities.external_systems = [ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems]
+                    entities.components = [Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components]
+                    entities.assumptions = sys_res.assumptions
+                except Exception as e:
+                    log.warning("Repair extract_system attempt %d failed: %s", repair_attempt, e)
+
+            if "extract_relations" in stage_errors:
+                known_names = [a.name for a in entities.actors] + [x.name for x in entities.external_systems] + [c.name for c in entities.components]
+                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_relations"])
+                rep_rel_prompt = f"{rel_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+                try:
+                    rel_res = await _call_stage(
+                        llm,
+                        settings,
+                        "extract_relations",
+                        prompts.STAGE2_RELATIONS,
+                        rep_rel_prompt,
+                        make_relations_schema(known_names),
+                        RelationsExtraction,
+                        metrics,
+                        warnings,
+                        attempt=1 + repair_attempt,
+                    )
+                    entities.relations = [Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async) for r in rel_res.relations]
+                except Exception as e:
+                    log.warning("Repair extract_relations attempt %d failed: %s", repair_attempt, e)
+
+            if "extract_data" in stage_errors:
+                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_data"])
+                rep_data_prompt = f"{data_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+                try:
+                    data_res = await _call_stage(
+                        llm,
+                        settings,
+                        "extract_data",
+                        prompts.STAGE3_DATA,
+                        rep_data_prompt,
+                        make_data_schema(),
+                        DataExtraction,
+                        metrics,
+                        warnings,
+                        attempt=1 + repair_attempt,
+                    )
+                    entities.data_entities = [
+                        DataEntity(name=de.name, fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields])
+                        for de in data_res.data_entities
+                    ]
+                    entities.data_relations = [
+                        DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
+                        for dr in data_res.data_relations
+                    ]
+                except Exception as e:
+                    log.warning("Repair extract_data attempt %d failed: %s", repair_attempt, e)
+
+            if "extract_scenarios" in stage_errors:
+                known_names = [a.name for a in entities.actors] + [x.name for x in entities.external_systems] + [c.name for c in entities.components]
+                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_scenarios"])
+                rep_scn_prompt = f"{scn_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+                try:
+                    scn_res = await _call_stage(
+                        llm,
+                        settings,
+                        "extract_scenarios",
+                        prompts.STAGE4_SCENARIOS,
+                        rep_scn_prompt,
+                        make_scenarios_schema(known_names),
+                        ScenariosExtraction,
+                        metrics,
+                        warnings,
+                        attempt=1 + repair_attempt,
+                    )
+                    entities.scenarios = [
+                        Scenario(name=sc.name, steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps])
+                        for sc in scn_res.scenarios
+                    ]
+                except Exception as e:
+                    log.warning("Repair extract_scenarios attempt %d failed: %s", repair_attempt, e)
+
+            if "extract_deployment" in stage_errors:
+                comp_names = [c.name for c in entities.components]
+                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_deployment"])
+                rep_dep_prompt = f"{dep_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+                try:
+                    dep_res = await _call_stage(
+                        llm,
+                        settings,
+                        "extract_deployment",
+                        prompts.STAGE5_DEPLOYMENT,
+                        rep_dep_prompt,
+                        make_deployment_schema(comp_names),
+                        DeploymentExtraction,
+                        metrics,
+                        warnings,
+                        attempt=1 + repair_attempt,
+                    )
+                    entities.deployment = Deployment(
+                        hosts=dep_res.hosts,
+                        containers=[
+                            Container(
+                                name=cnt.name,
+                                component=cnt.component,
+                                image=cnt.image,
+                                host=cnt.host,
+                                ports=cnt.ports,
+                                volumes=cnt.volumes,
+                                networks=cnt.networks,
+                                env_vars=cnt.env_vars,
+                            )
+                            for cnt in dep_res.containers
+                        ],
+                        networks=dep_res.networks,
+                        volumes=dep_res.volumes,
+                    )
+                except Exception as e:
+                    log.warning("Repair extract_deployment attempt %d failed: %s", repair_attempt, e)
+
+            entities = repair_entities_deterministic(entities)
+            val_res = validate_entities(entities)
+            if val_res.is_valid:
+                break
+
+    for err in val_res.errors:
+        warnings.append(f"entities: {err.message}")
+    for warn in val_res.warnings:
+        warnings.append(f"entities: {warn.message}")
 
     return entities, warnings, metrics

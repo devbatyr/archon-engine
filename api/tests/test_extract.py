@@ -181,3 +181,47 @@ def test_clip_text():
     assert text.startswith("HEAD_")
     assert text.endswith("_TAIL")
     assert "[... middle of the document omitted ...]" in text
+
+
+def test_extract_entities_repairs_empty_relations_via_llm_loop(settings):
+    # Initial 5 stages: stage 2 returns empty relations
+    initial_script = [
+        STAGE1_SAMPLE,
+        RelationsExtraction(relations=[]).model_dump_json(),
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair call for extract_relations
+        STAGE2_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=initial_script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert len(entities.relations) == 3
+    # 5 initial + 1 repair = 6 metrics
+    assert len(metrics) == 6
+    repair_metric = metrics[-1]
+    assert repair_metric.stage == "extract_relations"
+    assert repair_metric.attempt == 2
+
+
+def test_extract_entities_unfixable_errors_recorded_in_warnings_with_prefix(settings):
+    # Both initial and repair return empty relations
+    script = [
+        STAGE1_SAMPLE,
+        RelationsExtraction(relations=[]).model_dump_json(),
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair attempt 1
+        RelationsExtraction(relations=[]).model_dump_json(),
+        # Repair attempt 2
+        RelationsExtraction(relations=[]).model_dump_json(),
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert any("entities: Mandatory section 'relations' is empty" in w for w in warnings)
+

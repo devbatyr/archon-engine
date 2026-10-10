@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.entities_check import validate_entities
+from app.entities_check import repair_entities_deterministic, validate_entities
 from app.models import (
     Actor,
     Component,
@@ -222,3 +222,69 @@ def test_data_table_fk_missing_data_relation_returns_error():
     res = validate_entities(entities)
     assert not res.is_valid
     assert any("payments" in e.message and "order_id" in e.message for e in res.errors)
+
+
+def test_deterministic_repair_corrects_component_kinds():
+    entities = make_valid_entities()
+    entities.components = [
+        Component(name="PostgreSQL", kind="service", tech="PostgreSQL 16"),
+        Component(name="RabbitMQ", kind="service", tech="RabbitMQ"),
+        Component(name="Redis", kind="service", tech="Redis"),
+        Component(name="MinIO", kind="service", tech="MinIO"),
+        Component(name="Nginx", kind="service", tech="Nginx"),
+        Component(name="React SPA", kind="service", tech="React"),
+    ]
+    repaired = repair_entities_deterministic(entities)
+    kind_map = {c.name: c.kind for c in repaired.components}
+    assert kind_map["PostgreSQL"] == "database"
+    assert kind_map["RabbitMQ"] == "broker"
+    assert kind_map["Redis"] == "cache"
+    assert kind_map["MinIO"] == "object_storage"
+    assert kind_map["Nginx"] == "gateway"
+    assert kind_map["React SPA"] == "frontend"
+
+
+def test_deterministic_repair_removes_duplicate_external_systems():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Stripe", kind="service", tech="Payments API"))
+    assert any(c.name == "Stripe" for c in entities.components)
+    repaired = repair_entities_deterministic(entities)
+    assert not any(c.name == "Stripe" for c in repaired.components)
+
+
+def test_deterministic_repair_removes_dangling_relations_and_steps():
+    entities = make_valid_entities()
+    entities.relations.append(Relation(source="Ghost", target="API Gateway"))
+    entities.scenarios[0].steps.append(Step(sender="Customer", receiver="Ghost", message="ping"))
+    repaired = repair_entities_deterministic(entities)
+    assert not any(r.source == "Ghost" for r in repaired.relations)
+    assert not any(s.receiver == "Ghost" for s in repaired.scenarios[0].steps)
+
+
+def test_deterministic_repair_assigns_missing_network_and_resolves_collision():
+    entities = make_valid_entities()
+    entities.deployment.containers.append(
+        Container(name="frontend-net", component="API Gateway", networks=[])
+    )
+    repaired = repair_entities_deterministic(entities)
+    cnt = next(c for c in repaired.deployment.containers if "frontend-net" in c.name)
+    assert cnt.name == "frontend-net-cnt"
+    assert cnt.networks == ["frontend-net"]
+
+
+def test_deterministic_repair_synthesizes_fk_data_relation():
+    entities = make_valid_entities()
+    entities.data_entities.append(
+        DataEntity(
+            name="order_items",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="order_id", type="uuid", key="FK"),
+            ],
+        )
+    )
+    repaired = repair_entities_deterministic(entities)
+    rel = next((r for r in repaired.data_relations if r.target == "order_items"), None)
+    assert rel is not None
+    assert rel.source == "orders"
+

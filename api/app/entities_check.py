@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from app.models import Entities
+from app.models import DataRelation, Entities
 
 
 @dataclass
@@ -250,3 +250,70 @@ def validate_entities(entities: Entities) -> ValidationResult:
                 )
 
     return ValidationResult(issues=issues)
+
+
+def repair_entities_deterministic(entities: Entities) -> Entities:
+    """Apply deterministic graph fixes to entities without LLM."""
+    # 1. Deduplicate external systems in components
+    ext_names_norm = {e.name.strip().lower() for e in entities.external_systems}
+    entities.components = [
+        c for c in entities.components if c.name.strip().lower() not in ext_names_norm
+    ]
+
+    # 2. Auto-correct component kind using keyword rules
+    for comp in entities.components:
+        text = f"{comp.name} {comp.tech}".strip()
+        for pattern, allowed_kinds, suggested_kind in TECH_KIND_RULES:
+            if pattern.search(text) and comp.kind not in allowed_kinds:
+                comp.kind = suggested_kind  # type: ignore[assignment]
+                break
+
+    # 3. Remove dangling relations
+    actor_names = {a.name for a in entities.actors}
+    ext_names = {e.name for e in entities.external_systems}
+    comp_names = {c.name for c in entities.components}
+    known_entities = actor_names | ext_names | comp_names
+
+    entities.relations = [
+        r for r in entities.relations
+        if r.source in known_entities and r.target in known_entities
+    ]
+
+    # 4. Remove dangling scenario steps
+    for scen in entities.scenarios:
+        scen.steps = [
+            s for s in scen.steps
+            if s.sender in known_entities and s.receiver in known_entities
+        ]
+
+    # 5. Deployment fixes
+    net_names = set(entities.deployment.networks)
+    for cnt in entities.deployment.containers:
+        if cnt.name in net_names:
+            cnt.name = f"{cnt.name}-cnt"
+        if net_names and not cnt.networks:
+            cnt.networks = [entities.deployment.networks[0]]
+
+    # 6. Remove dangling data relations
+    data_table_names = {d.name for d in entities.data_entities}
+    entities.data_relations = [
+        dr for dr in entities.data_relations
+        if dr.source in data_table_names and dr.target in data_table_names
+    ]
+
+    # 7. Synthesize missing data_relation for FK fields if target table is identifiable
+    for d in entities.data_entities:
+        fk_fields = [f.name for f in d.fields if f.key == "FK"]
+        for fk in fk_fields:
+            has_rel = any(dr.source == d.name or dr.target == d.name for dr in entities.data_relations)
+            if not has_rel:
+                base = re.sub(r"(_id|Id)$", "", fk).strip().lower()
+                for other_name in data_table_names:
+                    if other_name != d.name and other_name.lower() in {base, base + "s", base + "es"}:
+                        entities.data_relations.append(
+                            DataRelation(source=other_name, target=d.name, cardinality="1:N", label=fk)
+                        )
+                        break
+
+    return entities
+
