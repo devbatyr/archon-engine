@@ -1,0 +1,224 @@
+from __future__ import annotations
+
+from app.entities_check import validate_entities
+from app.models import (
+    Actor,
+    Component,
+    Container,
+    DataEntity,
+    DataField,
+    DataRelation,
+    Deployment,
+    Entities,
+    ExternalSystem,
+    Relation,
+    Scenario,
+    Step,
+)
+
+
+def make_valid_entities() -> Entities:
+    return Entities(
+        system_name="Shop",
+        summary="Online store",
+        actors=[Actor(name="Customer")],
+        external_systems=[ExternalSystem(name="Stripe")],
+        components=[
+            Component(name="API Gateway", kind="gateway", tech="Nginx"),
+            Component(name="Order Service", kind="service", tech="Python"),
+            Component(name="PostgreSQL", kind="database", tech="PostgreSQL 16"),
+        ],
+        relations=[
+            Relation(source="Customer", target="API Gateway"),
+            Relation(source="API Gateway", target="Order Service"),
+            Relation(source="Order Service", target="PostgreSQL"),
+            Relation(source="Order Service", target="Stripe"),
+        ],
+        data_entities=[
+            DataEntity(
+                name="orders",
+                fields=[
+                    DataField(name="id", type="uuid", key="PK"),
+                    DataField(name="customer_id", type="uuid", key="FK"),
+                ],
+            ),
+            DataEntity(name="customers", fields=[DataField(name="id", type="uuid", key="PK")]),
+        ],
+        data_relations=[
+            DataRelation(source="customers", target="orders", cardinality="1:N"),
+        ],
+        scenarios=[
+            Scenario(
+                name="Checkout",
+                steps=[
+                    Step(sender="Customer", receiver="API Gateway", message="POST /order"),
+                    Step(sender="API Gateway", receiver="Order Service", message="Forward order"),
+                ],
+            )
+        ],
+        deployment=Deployment(
+            hosts=["srv1"],
+            containers=[
+                Container(name="gateway", component="API Gateway", networks=["frontend-net"]),
+                Container(name="order-app", component="Order Service", networks=["backend-net"]),
+            ],
+            networks=["frontend-net", "backend-net"],
+            volumes=[],
+        ),
+    )
+
+
+def test_valid_entities_pass_validation():
+    entities = make_valid_entities()
+    res = validate_entities(entities)
+    assert res.is_valid
+    assert len(res.errors) == 0
+    assert len(res.warnings) == 0
+
+
+def test_mandatory_components_empty_returns_error():
+    entities = make_valid_entities()
+    entities.components = []
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("components' is empty" in e.message for e in res.errors)
+
+
+def test_mandatory_relations_empty_returns_error():
+    entities = make_valid_entities()
+    entities.relations = []
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("relations' is empty" in e.message for e in res.errors)
+
+
+def test_mandatory_actors_empty_returns_warning():
+    entities = make_valid_entities()
+    entities.actors = []
+    # adjust relations to remove Customer
+    entities.relations = [r for r in entities.relations if r.source != "Customer" and r.target != "Customer"]
+    entities.scenarios = []
+    res = validate_entities(entities)
+    assert res.is_valid  # actors empty is a warning, not an error
+    assert any("actors' is empty" in w.message for w in res.warnings)
+
+
+def test_relation_endpoints_missing_returns_error():
+    entities = make_valid_entities()
+    entities.relations.append(Relation(source="Ghost", target="API Gateway"))
+    entities.relations.append(Relation(source="API Gateway", target="Phantom"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Ghost" in e.message for e in res.errors)
+    assert any("Phantom" in e.message for e in res.errors)
+
+
+def test_scenario_step_endpoints_missing_returns_error():
+    entities = make_valid_entities()
+    entities.scenarios[0].steps.append(Step(sender="Unknown", receiver="API Gateway", message="test"))
+    entities.scenarios[0].steps.append(Step(sender="Customer", receiver="UnknownRecv", message="test"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Unknown" in e.message for e in res.errors)
+    assert any("UnknownRecv" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_database_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="User DB", kind="service", tech="PostgreSQL"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("User DB" in e.message and "database" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_broker_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Events", kind="service", tech="RabbitMQ"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Events" in e.message and "broker" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_cache_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Session Store", kind="service", tech="Redis"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Session Store" in e.message and "cache" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_object_storage_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Media Store", kind="service", tech="MinIO"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Media Store" in e.message and "object_storage" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_gateway_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Proxy", kind="service", tech="Nginx"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Proxy" in e.message and "gateway" in e.message for e in res.errors)
+
+
+def test_component_kind_keyword_frontend_mismatch():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Web App", kind="service", tech="React SPA"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Web App" in e.message and "frontend" in e.message for e in res.errors)
+
+
+def test_external_system_duplicated_in_components_returns_error():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Stripe", kind="service", tech="REST API"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("Stripe' is duplicated" in e.message for e in res.errors)
+
+
+def test_container_name_equals_network_name_returns_error():
+    entities = make_valid_entities()
+    entities.deployment.containers.append(
+        Container(name="frontend-net", component="API Gateway", networks=["frontend-net"])
+    )
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("frontend-net' collides with network" in e.message for e in res.errors)
+
+
+def test_container_missing_network_when_networks_exist_returns_error():
+    entities = make_valid_entities()
+    entities.deployment.containers.append(
+        Container(name="isolated-worker", component="Order Service", networks=[])
+    )
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("isolated-worker' has no network assigned" in e.message for e in res.errors)
+
+
+def test_data_relation_endpoints_missing_returns_error():
+    entities = make_valid_entities()
+    entities.data_relations.append(DataRelation(source="ghost_table", target="orders"))
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("ghost_table" in e.message for e in res.errors)
+
+
+def test_data_table_fk_missing_data_relation_returns_error():
+    entities = make_valid_entities()
+    entities.data_entities.append(
+        DataEntity(
+            name="payments",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="order_id", type="uuid", key="FK"),
+            ],
+        )
+    )
+    # payments is not connected in data_relations
+    res = validate_entities(entities)
+    assert not res.is_valid
+    assert any("payments" in e.message and "order_id" in e.message for e in res.errors)
