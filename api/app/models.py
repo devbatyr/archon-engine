@@ -53,9 +53,23 @@ class ExternalSystem(BaseModel):
     protocol: str = ""
 
 
+ComponentKind = Literal[
+    "gateway",
+    "frontend",
+    "service",
+    "worker",
+    "queue",
+    "broker",
+    "database",
+    "cache",
+    "object_storage",
+    "other",
+]
+
+
 class Component(BaseModel):
     name: str
-    kind: Literal["gateway", "service", "worker", "queue", "database", "cache", "object_storage", "other"] = "service"
+    kind: ComponentKind = "service"
     tech: str = ""
     description: str = ""
 
@@ -100,12 +114,14 @@ class Scenario(BaseModel):
 
 class Container(BaseModel):
     name: str
+    component: str = Field(default="", description="Name of the component executed in this container")
     image: str = ""
     host: str = ""
     ports: list[str] = Field(default_factory=list, description="host:container")
-    volumes: list[str] = Field(default_factory=list)
+    volumes: list[str] = Field(default_factory=list, description="volume:/path format")
     networks: list[str] = Field(default_factory=list)
     env_vars: list[str] = Field(default_factory=list, description="variable NAMES only, never values")
+
 
 
 class Deployment(BaseModel):

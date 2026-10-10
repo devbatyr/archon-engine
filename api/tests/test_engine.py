@@ -313,4 +313,29 @@ def test_ollama_client_generate_timeout_records_inference_duration(settings, mon
     assert "timed out" in (metric.error or "").lower()
 
 
+def test_entities_loads_legacy_json_and_supports_expanded_kinds(settings):
+    from pathlib import Path
+    from app.models import Component, Container, Entities
+
+    # Test loading actual legacy project entities.json
+    legacy_path = settings.data_dir / "projects" / "5c0f4aff6ff0" / "entities.json"
+    if legacy_path.exists():
+        entities = Entities.model_validate_json(legacy_path.read_text(encoding="utf-8"))
+        assert len(entities.components) > 0
+        for c in entities.deployment.containers:
+            assert hasattr(c, "component")
+
+    # Test new kinds
+    c_front = Component(name="Web SPA", kind="frontend")
+    c_broker = Component(name="Kafka", kind="broker")
+    assert c_front.kind == "frontend"
+    assert c_broker.kind == "broker"
+
+    # Test container.component
+    cnt = Container(name="web", component="Web SPA", volumes=["pg_data:/var/lib/postgresql/data"])
+    assert cnt.component == "Web SPA"
+    assert cnt.volumes == ["pg_data:/var/lib/postgresql/data"]
+
+
+
 
