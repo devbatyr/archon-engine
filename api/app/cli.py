@@ -56,7 +56,6 @@ def main() -> None:
 
     sub.add_parser("health")
     sub.add_parser("list")
-    s = sub.add_parser("eval"); s.add_argument("--case"); s.add_argument("--output")
     s = sub.add_parser("create"); s.add_argument("--prompt", required=True); s.add_argument("--research", required=True)
     s.add_argument("--name"); s.add_argument("--no-wait", action="store_true")
     s = sub.add_parser("status"); s.add_argument("id"); s.add_argument("--wait", action="store_true")
@@ -70,11 +69,6 @@ def main() -> None:
     s.add_argument("--type")
     s = sub.add_parser("delete"); s.add_argument("id")
     a = ap.parse_args()
-    if a.cmd == "eval":
-        from . import eval as eval_mod
-        import asyncio
-        asyncio.run(eval_mod.run_eval(case_filter=a.case, output_path=a.output))
-        return
 
     with client() as c:
         if a.cmd == "health":
