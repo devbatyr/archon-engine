@@ -20,38 +20,6 @@ from .models import CallMetric, Entities
 log = logging.getLogger("archon.eval")
 
 
-def load_env_if_needed() -> None:
-    if "OLLAMA_URL" in os.environ and "OLLAMA_MODEL" in os.environ:
-        return
-    candidates = [
-        Path(".env"),
-        Path(__file__).resolve().parents[2] / ".env",
-        Path(__file__).resolve().parents[1] / ".env",
-    ]
-    for p in candidates:
-        if p.is_file():
-            for line in p.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    k, v = k.strip(), v.strip().strip('"').strip("'")
-                    os.environ.setdefault(k, v)
-            break
-
-
-def find_evals_dir() -> Path:
-    candidates = [
-        Path("evals"),
-        Path("/srv/evals"),
-        Path(__file__).resolve().parents[2] / "evals",
-        Path(__file__).resolve().parents[1] / "evals",
-    ]
-    for c in candidates:
-        if (c / "cases").is_dir():
-            return c.resolve()
-    return Path("evals").resolve()
-
-
 def normalize(s: str) -> str:
     return re.sub(r"[^a-z0-9а-яё]", "", s.lower())
 
@@ -241,9 +209,8 @@ def print_table(results: list[dict[str, Any]]) -> None:
 
 
 async def run_eval(case_filter: str | None = None, output_path: str | None = None) -> dict[str, Any]:
-    load_env_if_needed()
     settings = Settings.from_env()
-    evals_dir = find_evals_dir()
+    evals_dir = Path(os.environ.get("EVALS_DIR", "/srv/evals"))
     cases_dir = evals_dir / "cases"
 
     if not cases_dir.is_dir():

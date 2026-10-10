@@ -72,6 +72,7 @@ services:
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-16384}
       OLLAMA_NUM_PREDICT: ${OLLAMA_NUM_PREDICT:-4096}
       MAX_RESEARCH_CHARS: ${MAX_RESEARCH_CHARS:-20000}
+      EVALS_DIR: /srv/evals
     volumes:
       - ./evals:/srv/evals
     entrypoint: ["python", "-m", "app.eval"]
