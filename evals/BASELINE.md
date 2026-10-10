@@ -3,7 +3,7 @@
 Зафиксировано: 2026-10-10T12:52:38Z  
 Модель: `qwen3.5:9b` (Ollama, `http://192.168.1.20:11434`)  
 Контекст: `num_ctx=16384`, `num_predict=4096`, `temperature=0.1`, `think=False`  
-Результат прогона сохранён в: [`evals/results/20261010_125238.json`](file:///home/arendator/workspace/repos/archonlab/archon-engine/evals/results/20261010_125238.json)
+Результат прогона сохранён в: [`evals/results/baseline_phase0.json`](results/baseline_phase0.json)
 
 ---
 
