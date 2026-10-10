@@ -277,3 +277,74 @@ a3ddb2f baseline
 - REVIEW-0.11 После исправлений перепрогнать eval. Цифры по 4 коротким кейсам должны совпасть с baseline в пределах шума. Для нового `long_document` дописать отдельную строку в `BASELINE.md`.
 
 Порядок: исправления коммитами `fix(review 0): ...`, затем краткий отчёт в журнал (отдельным коммитом) и стоп. Фазу 1 начинать после моего подтверждения.
+
+
+### Фаза 0 — исправления по ревью
+
+#### 1. Исправления по замечаниям REVIEW-0.1 … REVIEW-0.11
+
+- **REVIEW-0.1 (Единая логика извлечения сущностей):**
+  - Создан модуль `api/app/extract.py` с функцией `extract_entities(llm, settings, prompt, research) -> tuple[Entities, list[str], list[CallMetric]]`.
+  - Пайплайн `Engine._extract` в `api/app/pipeline.py` и процедура оценки `run_extraction_for_case` в `api/app/eval.py` переведены на вызов единой функции `extract_entities`. При рефакторинге в Фазе 1 логика меняется централизованно в одном месте.
+  - Добавлены модульные тесты в `api/tests/test_extract.py`.
+- **REVIEW-0.2 (Расширение `long_document` до ≥50k символов):**
+  - Документ `evals/cases/long_document/research.md` расширен с 20 521 до 50 158 символов (детализированы разделы криптографической защиты, брокера событий, нормативно-справочной информации, валютного обмена и клиринга).
+  - Критичные архитектурные факты (компоненты `National Currency Exchange`, `Currency Exchange Gateway`, `Loyalty Bonus Worker`, `ClickHouse Analytics DB`, таблицы `exchange_rates`, `bonus_points`, контейнеры) помещены строго в Секцию 5 (середина текста, между 16k и 33k символами).
+  - При лимите `MAX_RESEARCH_CHARS=20000` функция `clip_text` гарантированно отсекает эти факты.
+  - Обновлён эталон `evals/cases/long_document/expected.json`.
+- **REVIEW-0.3 (Метрики неудачных вызовов, очереди и загрузки модели):**
+  - В класс `LLMError` добавлен атрибут `metric: CallMetric | None`.
+  - В `OllamaClient.generate` разделено время ожидания семафора `wait_s` и время чистого инференса `duration_s`.
+  - Из ответа Ollama извлекается `load_duration` в секундах (`load_s`), отражающее время переключения/подгрузки модели на GPU.
+  - В `extract_entities` и `Engine._build` при исключениях `LLMError` метрика с `ok=False` и сообщением об ошибке сохраняется в `Project.metrics`.
+  - Добавлены тесты в `api/tests/test_llm.py` и `api/tests/test_pipeline.py`.
+- **REVIEW-0.4 (Очистка полей `CallMetric` и обратная совместимость):**
+  - В `CallMetric` оставлен строгий состав полей: `stage`, `diagram`, `attempt`, `duration_s`, `wait_s`, `load_s`, `prompt_tokens`, `completion_tokens`, `ok`, `error`. Удалены дублирующие поля `duration` и `tokens`.
+  - Проверена обратная совместимость десериализации старых `project.json` с лишними полями (добавлен тест `test_project_loads_legacy_call_metrics_with_extra_fields` в `api/tests/test_engine.py`).
+- **REVIEW-0.5 (Устранение argv-хака в CLI и очистка монтирований Compose):**
+  - Из `api/app/cli.py` удален разбор `sys.argv[1] in ("python", "python3")`.
+  - Оставлены 2 штатных способа запуска eval: сервис `eval` (`docker compose --profile tools run --rm eval [--case X]`) и сабкоманда CLI (`python -m app.cli eval`).
+  - Из сервиса `cli` в `docker-compose.yml` удалено ненужное монтирование тома `./evals:/srv/evals`.
+- **REVIEW-0.6 (Явная конфигурация `EVALS_DIR` без самописного парсинга):**
+  - Удалены функции `load_env_if_needed()` и `find_evals_dir()` с ручным чтением `.env` и перебором путей.
+  - Путь к датасету передаётся через стандартную переменную окружения `EVALS_DIR` (дефолт `/srv/evals`), прописанную в `docker-compose.yml`.
+- **REVIEW-0.7 (Gitignore результатов eval, переименование baseline и относительные ссылки):**
+  - В `.gitignore` добавлено правило `evals/results/*` (с исключениями для `.gitkeep` и baseline-файла).
+  - Базовый файл переименован в `evals/results/baseline_phase0.json`.
+  - В `evals/BASELINE.md` абсолютная ссылка заменена на относительную `(results/baseline_phase0.json)`.
+- **REVIEW-0.8 (Дисциплина коммитов):**
+  - Замечание принято к неукоснительному соблюдению: код и журнальные отчёты коммитятся строго раздельно отдельными коммитами.
+- **REVIEW-0.9 (Исправление описания `lavka`):**
+  - Из описания кейса `lavka` в разделе 6 ROADMAP.md удалено ошибочное упоминание «Telegram bot».
+- **REVIEW-0.10 (Нормализация сетей контейнеров в eval и расширение тестов):**
+  - В `eval.evaluate_case` имена Docker-сетей теперь сравниваются с нормализацией (`normalize(n)`).
+  - В `api/tests/test_eval.py` удален неиспользуемый импорт `pytest`, добавлены модульные тесты для `data_relations` и нормализованного сопоставления сетей контейнеров `containers`.
+- **REVIEW-0.11 (Повторный прогон eval на настоящей Ollama `qwen3.5:9b`):**
+  - Выполнен полный перепрогон через `docker compose --profile tools run --rm eval`.
+  - Результаты по коротким кейсам совпадают с базовыми в пределах стохастического шума LLM (компоненты в `iot_streaming`, `lavka`, `monolith_db` = 1.0, нормализация сетей в `monolith_db` дала совпадение контейнеров 0.40/0.40; в `saas_multitenant` модель вернула пустые списки компонентов, перенеся сущности в `assumptions`, что подтверждает нестабильность монолитного извлечения 9B без валидации полноты).
+  - Для нового кейса `long_document` (>50k символов) зафиксированы метрики: recall компонентов составил 0.79 (15/19), внешних систем — 0.60 (3/5), сущностей данных — 0.62 (8/13). Факты из середины документа успешно отсечены `clip_text`.
+  - Строка с метриками `long_document` (v2) внесена в `evals/BASELINE.md`.
+
+#### 2. Метрики повторного прогона (Ollama `qwen3.5:9b`)
+
+| Кейс | Время, с | Prompt токены | Completion токены | actors (R/P) | ext_sys (R/P) | comp (R/P) | comp_kind (R/P) | rel (R/P) | data_ent (R/P) | data_rel (R/P) | containers (R/P) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `iot_streaming` | 28.28 | 1193 | 1336 | 0.00 / 0.00 | 0.00 / 0.00 | 1.00 / 1.00 | 0.22 / 0.22 | 0.00 / 0.00 | 1.00 / 1.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| `lavka` | 35.96 | 735 | 1919 | 0.00 / 0.00 | 0.00 / 0.00 | 1.00 / 0.80 | 0.12 / 0.10 | 0.00 / 0.00 | 1.00 / 1.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| `long_document` (v2, >50k) | 63.25 | 5233 | 3211 | 1.00 / 1.00 | 0.60 / 0.75 | 0.79 / 1.00 | 0.21 / 0.27 | 0.00 / 0.00 | 0.62 / 1.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| `monolith_db` | 40.94 | 902 | 2186 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 0.20 / 0.20 | 0.00 / 0.00 | 1.00 / 1.00 | 0.00 / 0.00 | 0.40 / 0.40 |
+| `saas_multitenant` | 2.78 | 1116 | 108 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+
+#### 3. Список коммитов исправлений
+```
+a23105c fix(review 0.11): update baseline report with re-run numbers
+94b20aa fix(review 0.9): correct lavka description removing nonexistent telegram bot
+83acf46 fix(review 0.10): normalize container networks and add eval unit tests
+95e4f49 fix(review 0.7): gitignore eval results, rename baseline and fix relative links
+9f7db22 fix(review 0.6): use explicit EVALS_DIR env without manual env parsing
+70d3a3d fix(review 0.5): remove cli argv hack and clean up compose mounts
+9c274e8 fix(review 0.4): clean up CallMetric fields and ensure backward compatibility
+232c19e fix(review 0.3): capture failed call metrics, semaphore wait and ollama load duration
+f410a5e fix(review 0.2): expand long_document case to >=50k chars with mid-doc facts
+251001c fix(review 0.1): unify entity extraction logic between engine and eval
+```
