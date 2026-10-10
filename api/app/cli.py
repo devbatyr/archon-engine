@@ -51,16 +51,6 @@ def wait(c: httpx.Client, pid: str, interval: float = 3.0) -> dict:
 
 
 def main() -> None:
-    if len(sys.argv) > 1 and sys.argv[1] in ("python", "python3"):
-        args = sys.argv[2:]
-        if args and args[0] == "-m":
-            args = args[1:]
-        if args and args[0] in ("app.eval", "eval"):
-            from . import eval as eval_mod
-            sys.argv = ["app.eval"] + args[1:]
-            eval_mod.main()
-            return
-
     ap = argparse.ArgumentParser(prog="archon", description="Archon Engine CLI")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

@@ -57,7 +57,6 @@ services:
     volumes:
       - ./samples:/samples:ro
       - ./out:/out
-      - ./evals:/srv/evals
     entrypoint: ["python", "-m", "app.cli"]
     depends_on:
       - api
