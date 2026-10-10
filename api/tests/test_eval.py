@@ -1,4 +1,4 @@
-from app.eval import calc_score, evaluate_case, match_name, normalize
+from app.eval import aggregate_case_runs, calc_score, evaluate_case, match_name, normalize
 from app.models import (
     Actor,
     Component,
@@ -124,4 +124,48 @@ def test_evaluate_case_containers_network_normalization():
     assert scores["containers"]["matched"] == 1
     assert scores["containers"]["recall"] == round(1 / 3, 4)
     assert scores["containers"]["precision"] == 0.5
+
+
+def test_aggregate_case_runs():
+    run1 = {
+        "case": "test_case",
+        "duration_s": 10.0,
+        "prompt_tokens": 100,
+        "completion_tokens": 200,
+        "scores": {
+            "components": {"expected": 10, "extracted": 10, "matched": 10, "recall": 1.0, "precision": 1.0, "f1": 1.0},
+            "relations": {"expected": 5, "extracted": 0, "matched": 0, "recall": 0.0, "precision": 0.0, "f1": 0.0},
+        },
+    }
+    run2 = {
+        "case": "test_case",
+        "duration_s": 20.0,
+        "prompt_tokens": 100,
+        "completion_tokens": 250,
+        "scores": {
+            "components": {"expected": 10, "extracted": 8, "matched": 8, "recall": 0.8, "precision": 1.0, "f1": 0.8889},
+            "relations": {"expected": 5, "extracted": 2, "matched": 2, "recall": 0.4, "precision": 1.0, "f1": 0.5714},
+        },
+    }
+
+    agg = aggregate_case_runs([run1, run2])
+    assert agg["case"] == "test_case"
+    assert agg["repeat"] == 2
+    assert agg["duration_s"] == 15.0
+    assert agg["prompt_tokens"] == 100
+    assert agg["completion_tokens"] == 225
+
+    comp = agg["scores"]["components"]
+    assert comp["expected"] == 10
+    assert comp["recall"] == 0.9
+    assert comp["recall_min"] == 0.8
+    assert comp["precision"] == 1.0
+    assert comp["empty_rate"] == 0.0
+
+    rel = agg["scores"]["relations"]
+    assert rel["expected"] == 5
+    assert rel["recall"] == 0.2
+    assert rel["recall_min"] == 0.0
+    assert rel["empty_rate"] == 0.5
+
 

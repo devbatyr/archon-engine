@@ -187,9 +187,65 @@ async def run_extraction_for_case(
     }
 
 
+def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    cats = [
+        "actors",
+        "external_systems",
+        "components",
+        "components_kind",
+        "relations",
+        "data_entities",
+        "data_relations",
+        "containers",
+    ]
+    if not runs:
+        return {}
+
+    first = runs[0]
+    durations = [r["duration_s"] for r in runs]
+    prompt_tokens = [r["prompt_tokens"] for r in runs]
+    completion_tokens = [r["completion_tokens"] for r in runs]
+
+    aggregated_scores: dict[str, Any] = {}
+    for c in cats:
+        recalls = [r["scores"].get(c, {}).get("recall", 0.0) for r in runs]
+        precisions = [r["scores"].get(c, {}).get("precision", 0.0) for r in runs]
+        f1s = [r["scores"].get(c, {}).get("f1", 0.0) for r in runs]
+        extracteds = [r["scores"].get(c, {}).get("extracted", 0) for r in runs]
+        matcheds = [r["scores"].get(c, {}).get("matched", 0) for r in runs]
+        expected = runs[0]["scores"].get(c, {}).get("expected", 0) if runs else 0
+
+        empty_rate = (sum(1 for ext in extracteds if ext == 0) / len(runs)) if expected > 0 else 0.0
+
+        aggregated_scores[c] = {
+            "expected": expected,
+            "extracted_mean": round(sum(extracteds) / len(extracteds), 2) if extracteds else 0,
+            "matched_mean": round(sum(matcheds) / len(matcheds), 2) if matcheds else 0,
+            "recall": round(sum(recalls) / len(recalls), 4) if recalls else 0.0,
+            "recall_min": round(min(recalls), 4) if recalls else 0.0,
+            "precision": round(sum(precisions) / len(precisions), 4) if precisions else 0.0,
+            "precision_min": round(min(precisions), 4) if precisions else 0.0,
+            "f1": round(sum(f1s) / len(f1s), 4) if f1s else 0.0,
+            "f1_min": round(min(f1s), 4) if f1s else 0.0,
+            "empty_rate": round(empty_rate, 4),
+        }
+
+    return {
+        "case": first["case"],
+        "repeat": len(runs),
+        "duration_s": round(sum(durations) / len(durations), 2) if durations else 0.0,
+        "prompt_tokens": int(sum(prompt_tokens) / len(prompt_tokens)) if prompt_tokens else 0,
+        "completion_tokens": int(sum(completion_tokens) / len(completion_tokens)) if completion_tokens else 0,
+        "clipped": any(r.get("clipped", False) for r in runs),
+        "parse_error": next((r["parse_error"] for r in runs if r.get("parse_error")), None),
+        "scores": aggregated_scores,
+        "runs": runs,
+    }
+
+
 def print_table(results: list[dict[str, Any]]) -> None:
     cats = ["actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers"]
-    header = f"{'Case':<16} | {'Time':<6} | {'P-Tok':<5} | {'C-Tok':<5} | " + " | ".join(f"{c[:8]:^8}" for c in cats)
+    header = f"{'Case':<16} | {'Time':<6} | {'P-Tok':<5} | {'C-Tok':<5} | " + " | ".join(f"{c[:10]:^11}" for c in cats)
     print("=" * len(header))
     print(header)
     print("=" * len(header))
@@ -199,17 +255,22 @@ def print_table(results: list[dict[str, Any]]) -> None:
         cell_strs = []
         for c in cats:
             sc = r["scores"].get(c, {})
-            p, rec = sc.get("precision", 0.0), sc.get("recall", 0.0)
-            cell_strs.append(f"{rec:.2f}/{p:.2f}")
-        line += " | ".join(f"{s:^8}" for s in cell_strs)
+            rec_mean = sc.get("recall", 0.0)
+            rec_min = sc.get("recall_min", rec_mean)
+            cell_strs.append(f"{rec_mean:.2f} ({rec_min:.2f})")
+        line += " | ".join(f"{s:^11}" for s in cell_strs)
         print(line)
 
     print("=" * len(header))
-    print("Values format: Recall / Precision")
+    print("Values format: Recall mean (min)")
     print("=" * len(header))
 
 
-async def run_eval(case_filter: str | None = None, output_path: str | None = None) -> dict[str, Any]:
+async def run_eval(
+    case_filter: str | None = None,
+    output_path: str | None = None,
+    repeat: int = 3,
+) -> dict[str, Any]:
     settings = Settings.from_env()
     evals_dir = Path(os.environ.get("EVALS_DIR", "/srv/evals"))
     cases_dir = evals_dir / "cases"
@@ -232,34 +293,39 @@ async def run_eval(case_filter: str | None = None, output_path: str | None = Non
         print("Make sure Ollama is running and OLLAMA_URL is set correctly in .env", file=sys.stderr)
         sys.exit(2)
 
-    print(f"Running extraction eval on {settings.ollama_model} ({settings.ollama_url})...")
+    print(f"Running extraction eval on {settings.ollama_model} ({settings.ollama_url}) with repeat={repeat}...")
     print(f"Cases to evaluate: {[d.name for d in case_dirs]}")
 
     results = []
     try:
         for cd in case_dirs:
-            print(f"\n--- Evaluating case: {cd.name} ---")
-            t_case_start = time.perf_counter()
-            try:
-                res = await run_extraction_for_case(llm, settings, cd)
-                results.append(res)
-                print(f"Done {cd.name} in {res['duration_s']}s (tokens: in={res['prompt_tokens']}, out={res['completion_tokens']})")
-            except Exception as e:
-                dur = round(time.perf_counter() - t_case_start, 2)
-                print(f"Error evaluating case {cd.name} after {dur}s: {e}")
-                expected = json.loads((cd / "expected.json").read_text(encoding="utf-8"))
-                cats = ("actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers")
-                res = {
-                    "case": cd.name,
-                    "duration_s": dur,
-                    "prompt_tokens": 0,
-                    "completion_tokens": 0,
-                    "clipped": False,
-                    "parse_error": str(e),
-                    "scores": {c: calc_score(0, len(expected.get(c, [])), 0) for c in cats},
-                    "entities": {},
-                }
-                results.append(res)
+            runs_for_case = []
+            for rep in range(repeat):
+                rep_label = f" (run {rep + 1}/{repeat})" if repeat > 1 else ""
+                print(f"\n--- Evaluating case: {cd.name}{rep_label} ---")
+                t_case_start = time.perf_counter()
+                try:
+                    res = await run_extraction_for_case(llm, settings, cd)
+                    runs_for_case.append(res)
+                    print(f"Done {cd.name}{rep_label} in {res['duration_s']}s (tokens: in={res['prompt_tokens']}, out={res['completion_tokens']})")
+                except Exception as e:
+                    dur = round(time.perf_counter() - t_case_start, 2)
+                    print(f"Error evaluating case {cd.name}{rep_label} after {dur}s: {e}")
+                    expected = json.loads((cd / "expected.json").read_text(encoding="utf-8"))
+                    cats = ("actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers")
+                    res = {
+                        "case": cd.name,
+                        "duration_s": dur,
+                        "prompt_tokens": 0,
+                        "completion_tokens": 0,
+                        "clipped": False,
+                        "parse_error": str(e),
+                        "scores": {c: calc_score(0, len(expected.get(c, [])), 0) for c in cats},
+                        "entities": {},
+                    }
+                    runs_for_case.append(res)
+            agg = aggregate_case_runs(runs_for_case)
+            results.append(agg)
     finally:
         await llm.aclose()
 
@@ -271,12 +337,16 @@ async def run_eval(case_filter: str | None = None, output_path: str | None = Non
     averages: dict[str, Any] = {}
     for c in cats:
         all_rec = [r["scores"][c]["recall"] for r in results]
+        all_rec_min = [r["scores"][c]["recall_min"] for r in results]
         all_prec = [r["scores"][c]["precision"] for r in results]
         all_f1 = [r["scores"][c]["f1"] for r in results]
+        all_empty_rate = [r["scores"][c]["empty_rate"] for r in results]
         averages[c] = {
             "avg_recall": round(sum(all_rec) / len(all_rec), 4) if all_rec else 0.0,
+            "avg_recall_min": round(sum(all_rec_min) / len(all_rec_min), 4) if all_rec_min else 0.0,
             "avg_precision": round(sum(all_prec) / len(all_prec), 4) if all_prec else 0.0,
             "avg_f1": round(sum(all_f1) / len(all_f1), 4) if all_f1 else 0.0,
+            "avg_empty_rate": round(sum(all_empty_rate) / len(all_empty_rate), 4) if all_empty_rate else 0.0,
         }
 
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -285,6 +355,7 @@ async def run_eval(case_filter: str | None = None, output_path: str | None = Non
         "timestamp": now_iso,
         "model": settings.ollama_model,
         "ollama_url": settings.ollama_url,
+        "repeat": repeat,
         "averages": averages,
         "results": results,
     }
@@ -302,10 +373,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="archon-eval", description="Archon Extraction Evaluation")
     ap.add_argument("--case", help="Specific case to evaluate (e.g. lavka)")
     ap.add_argument("--output", help="Path to write json results to")
+    ap.add_argument("--repeat", type=int, default=3, help="Number of repetitions per case (default: 3)")
     args = ap.parse_args()
 
-    asyncio.run(run_eval(case_filter=args.case, output_path=args.output))
+    asyncio.run(run_eval(case_filter=args.case, output_path=args.output, repeat=args.repeat))
 
 
 if __name__ == "__main__":
     main()
+
