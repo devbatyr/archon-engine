@@ -83,6 +83,11 @@ async def _call_stage(
     warnings: list[str],
     attempt: int = 1,
 ) -> T:
+    """Execute a single structured extraction stage.
+
+    No redundant inner JSON retry is performed: grammar constraints enforce valid JSON,
+    and stage-level semantic repairs are handled by the validation repair loop.
+    """
     try:
         res = await llm.generate(system_prompt, user_prompt, schema=schema)
     except LLMError as e:
