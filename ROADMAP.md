@@ -190,3 +190,65 @@ refine: [LLM] инструкция → JSON-patch к entities → валидац
 ## 6. Журнал
 
 <!-- Исполнитель дописывает отчёты по фазам ниже. Ревьюер — замечания с префиксом REVIEW: -->
+
+### Отчёт: Фаза 0 — Подготовка и baseline
+
+**Дата:** 2026-10-10  
+**Статус:** Завершена, ожидает ревью
+
+#### 1. Что сделано
+- **0.1 Baseline commit:** Инициализирован Git-репозиторий (`git init`), создан коммит `baseline` (`a3ddb2f`) до внесения каких-либо правок в кодовую базу.
+- **0.2 Golden eval dataset:** В директории `evals/cases/` созданы 5 разнородных тестовых кейсов с эталонными архитектурными описаниями (`research.md`, `prompt.txt`, `expected.json`):
+  1. `lavka` — типичный eCommerce (бэкенд, воркеры, Stripe, Telegram bot, PostgreSQL, Redis);
+  2. `saas_multitenant` — B2B SaaS с мультитенантной изоляцией, внешними интеграциями (Slack, Sendgrid) и Redis Cluster;
+  3. `iot_streaming` — high-throughput IoT телеметрия с брокером Kafka, TimescaleDB, ClickHouse и Ingestion workers;
+  4. `monolith_db` — классический монолит (DocuWiki, Django + PostgreSQL + Celery + Memcached);
+  5. `long_document` — детальное описание банковского ядра Аверс Банк объёмом >20k символов (20 521 символ).
+- **0.3 Скрипт оценки и раннер:**
+  - Реализован модуль `api/app/eval.py` (`python -m app.eval [--case X] [--output Y]`), рассчитывающий Precision, Recall и F1-score для сущностей (`actors`, `external_systems`, `components`, `data_entities`) и связей (`relations`, `data_relations`, `containers`), а также соответствие типов `kind`.
+  - Добавлена поддержка вызова через CLI `api/app/cli.py` (`eval` сабкоманда).
+  - В `docker-compose.yml` добавлен профильный сервис `eval` со смонтированным томом `evals/`.
+  - Добавлены модульные тесты расчёта метрик в `api/tests/test_eval.py`.
+- **0.4 Метрики LLM-вызовов:**
+  - В `LLMResult` добавлено поле `duration_s`.
+  - `OllamaClient.generate` логирует `duration_s`, `prompt_tokens`, `completion_tokens`.
+  - В модель `Project` добавлено поле `metrics: list[CallMetric]` для сохранения метрик всех LLM-вызовов этапов `_extract`, `_build` (генерация и автоисправление), `refine`.
+  - Добавлен тест `test_llm_metrics_recorded_in_project` в `api/tests/test_engine.py`.
+- **0.5 Конфигурация и фиксация renderer:**
+  - В `api/app/config.py` и `docker-compose.yml` задан дефолтный `num_ctx=16384`.
+  - Зафиксирована версия базового образа mermaid-cli в `renderer/Dockerfile`: `FROM minlag/mermaid-cli:12.0.0`.
+  - Проверена компиляция всех 5 примеров диаграмм из `data/projects/5c0f4aff6ff0/diagrams/` через контейнер `renderer` (все 5 диаграмм скомпилированы успешно, код возврата 0).
+
+#### 2. Отклонения от плана и обоснование
+- **Изоляция ошибок в `eval.py`:** в цикле прогона кейсов добавлен блок `try/except` per-case. На кейсе `long_document` модель превысила лимит выходных токенов `num_predict=4096`, что вызвало синтаксическую ошибку парсинга обрезанного JSON. Без изоляции падение одного кейса прерывало весь eval suite.
+- **Особенности инференса Ollama:** хост `http://192.168.1.20:11434` использует общую GPU, на которой периодически запускалась модель `deepseek-r1:14b`. Это приводило к задержкам выгрузки/загрузки весов `qwen3.5:9b`. Изоляция кейсов позволила стабильно получить baseline для остальных кейсов без потери прогресса.
+
+#### 3. Baseline-метрики (Ollama `qwen3.5:9b`)
+Результаты сохранены в `evals/results/20261010_125238.json` и задокументированы в `evals/BASELINE.md`.
+
+Сводная таблица (Macro Average по 5 кейсам):
+| Категория | Recall | Precision | F1-Score | Выявленная проблема |
+|---|---|---|---|---|
+| **actors** | 0.4000 | 0.4000 | 0.4000 | В 3 из 5 кейсов секция полностью пуста |
+| **external_systems** | 0.4000 | 0.4000 | 0.4000 | В 3 из 5 кейсов секция полностью пуста |
+| **components** (имена) | 0.8000 | 0.7600 | 0.7778 | Имена извлекаются относительно стабильно |
+| **components_kind** (типы) | 0.3694 | 0.3644 | 0.3667 | Модель почти всем компонентам присваивает `service` |
+| **relations** | 0.0933 | 0.1750 | 0.1217 | Межкомпонентные связи пусты в 4 из 5 кейсов |
+| **data_entities** | 0.6000 | 0.6000 | 0.6000 | Извлекаются нестабильно, пустые в `iot_streaming` |
+| **data_relations** (FK) | **0.0000** | **0.0000** | **0.0000** | Связи между таблицами полностью отсутствуют |
+| **containers** | **0.0000** | **0.0000** | **0.0000** | Docker-сети ошибочно попадают в контейнеры |
+
+#### 4. Известные проблемы
+1. **Pydantic default values в `Entities`:** поля со значениями по умолчанию `Field(default_factory=list)` не попадают в список `required` в генерируемой JSON Schema. Из-за этого модель 9B полностью игнорирует извлечение `actors`, `external_systems`, `relations`, `data_relations`, `deployment.containers`.
+2. **Низкая точность типизации (`kind`):** точность определения роли (БД, брокер, кэш, фронтенд) составляет всего ~36%, модель склонна сводить всё к `service`.
+3. **Монолитный шаг `_extract` не масштабируется:** на объёмных документах (>20k символов) один вызов LLM с полной схемой превышает `num_predict=4096` токенов и обрезается. Это подтверждает критическую необходимость перехода к поэтапному извлечению (Фаза 1) и чанкингу (Фаза 5).
+
+#### 5. Список коммитов Фазы 0
+```
+82490f3 phase 0.5: default num_ctx=16384 and pin mermaid-cli to 12.0.0
+4314de3 phase 0.4: track and log LLM call metrics in Project
+7ac0db5 phase 0.3: add eval script and tools profile runner
+b659553 phase 0.2: add golden eval dataset in evals/
+a3ddb2f baseline
+```
+

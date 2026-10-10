@@ -273,9 +273,27 @@ async def run_eval(case_filter: str | None = None, output_path: str | None = Non
     try:
         for cd in case_dirs:
             print(f"\n--- Evaluating case: {cd.name} ---")
-            res = await run_extraction_for_case(llm, settings, cd)
-            results.append(res)
-            print(f"Done {cd.name} in {res['duration_s']}s (tokens: in={res['prompt_tokens']}, out={res['completion_tokens']})")
+            t_case_start = time.perf_counter()
+            try:
+                res = await run_extraction_for_case(llm, settings, cd)
+                results.append(res)
+                print(f"Done {cd.name} in {res['duration_s']}s (tokens: in={res['prompt_tokens']}, out={res['completion_tokens']})")
+            except Exception as e:
+                dur = round(time.perf_counter() - t_case_start, 2)
+                print(f"Error evaluating case {cd.name} after {dur}s: {e}")
+                expected = json.loads((cd / "expected.json").read_text(encoding="utf-8"))
+                cats = ("actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers")
+                res = {
+                    "case": cd.name,
+                    "duration_s": dur,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "clipped": False,
+                    "parse_error": str(e),
+                    "scores": {c: calc_score(0, len(expected.get(c, [])), 0) for c in cats},
+                    "entities": {},
+                }
+                results.append(res)
     finally:
         await llm.aclose()
 

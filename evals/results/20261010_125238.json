@@ -1,0 +1,1508 @@
+{
+  "timestamp": "2026-10-10T12:52:38.765136+00:00",
+  "model": "qwen3.5:9b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "averages": {
+    "actors": {
+      "avg_recall": 0.4,
+      "avg_precision": 0.4,
+      "avg_f1": 0.4
+    },
+    "external_systems": {
+      "avg_recall": 0.4,
+      "avg_precision": 0.4,
+      "avg_f1": 0.4
+    },
+    "components": {
+      "avg_recall": 0.8,
+      "avg_precision": 0.76,
+      "avg_f1": 0.7778
+    },
+    "components_kind": {
+      "avg_recall": 0.3694,
+      "avg_precision": 0.3644,
+      "avg_f1": 0.3667
+    },
+    "relations": {
+      "avg_recall": 0.0933,
+      "avg_precision": 0.175,
+      "avg_f1": 0.1217
+    },
+    "data_entities": {
+      "avg_recall": 0.6,
+      "avg_precision": 0.6,
+      "avg_f1": 0.6
+    },
+    "data_relations": {
+      "avg_recall": 0.0,
+      "avg_precision": 0.0,
+      "avg_f1": 0.0
+    },
+    "containers": {
+      "avg_recall": 0.0,
+      "avg_precision": 0.0,
+      "avg_f1": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "iot_streaming",
+      "duration_s": 30.76,
+      "prompt_tokens": 1193,
+      "completion_tokens": 1636,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "external_systems": {
+          "expected": 3,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "components": {
+          "expected": 9,
+          "extracted": 9,
+          "matched": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "components_kind": {
+          "expected": 9,
+          "extracted": 9,
+          "matched": 2,
+          "precision": 0.2222,
+          "recall": 0.2222,
+          "f1": 0.2222
+        },
+        "relations": {
+          "expected": 15,
+          "extracted": 8,
+          "matched": 7,
+          "precision": 0.875,
+          "recall": 0.4667,
+          "f1": 0.6087
+        },
+        "data_entities": {
+          "expected": 6,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containers": {
+          "expected": 9,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "entities": {
+        "system_name": "FleetPulse",
+        "summary": "",
+        "actors": [],
+        "external_systems": [],
+        "components": [
+          {
+            "name": "MQTT Broker",
+            "kind": "service",
+            "tech": "",
+            "description": "EMQX, принимает TCP-соединения от трекеров и поддерживает до 100 000 одновременных подключений."
+          },
+          {
+            "name": "Ingestion Service",
+            "kind": "service",
+            "tech": "",
+            "description": "Go-сервис, слушающий топики брокера MQTT, валидирующий контрольные суммы пакетов и отправляющий нормализованные JSON-события в шину данных."
+          },
+          {
+            "name": "Apache Kafka",
+            "kind": "service",
+            "tech": "",
+            "description": "Центральный распределённый брокер потоков сообщений с топиками telemetry.raw, telemetry.normalized, alerts."
+          },
+          {
+            "name": "Geofence Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Python-сервис, выполняющий потоковый пространственный анализ координат, сверяющий их с полигонами активных геозон и лимитами скорости."
+          },
+          {
+            "name": "Aggregator Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Python-сервис, рассчитывающий накопительный пробег, средний расход топлива и моточасы с интервалом в 1 минуту."
+          },
+          {
+            "name": "Fleet API",
+            "kind": "service",
+            "tech": "",
+            "description": "FastAPI-сервис, предоставляющий REST эндпоинты для фронтенда и push-обновления по WebSocket."
+          },
+          {
+            "name": "TimescaleDB",
+            "kind": "service",
+            "tech": "",
+            "description": "Расширение PostgreSQL для time-series, сохраняющее весь массив сырых телеметрических точек с автоматическим партиционированием."
+          },
+          {
+            "name": "PostgreSQL",
+            "kind": "service",
+            "tech": "",
+            "description": "Хранит справочные данные: автомобили, водители, полигоны геозон и учетные записи."
+          },
+          {
+            "name": "Redis",
+            "kind": "service",
+            "tech": "",
+            "description": "Хранит актуальное последнее положение (last-known location) для каждой машины, обеспечивая мгновенную отдачу на карту."
+          }
+        ],
+        "relations": [
+          {
+            "source": "MQTT Broker",
+            "target": "Ingestion Service",
+            "protocol": "",
+            "description": "Входящие TCP-соединения от трекеров принимаются брокером, который передает данные сервису Ingestion.",
+            "is_async": false
+          },
+          {
+            "source": "Ingestion Service",
+            "target": "Apache Kafka",
+            "protocol": "",
+            "description": "Сервис Ingestion отправляет нормализованные JSON-события в шину данных (Kafka).",
+            "is_async": false
+          },
+          {
+            "source": "Apache Kafka",
+            "target": "Geofence Worker",
+            "protocol": "",
+            "description": "Рабочий процесс Geofence Worker потребляет данные из топиков Kafka для анализа геозон и скорости.",
+            "is_async": false
+          },
+          {
+            "source": "Apache Kafka",
+            "target": "Aggregator Worker",
+            "protocol": "",
+            "description": "Рабочий процесс Aggregator Worker потребляет данные из топиков Kafka для агрегации метрик.",
+            "is_async": false
+          },
+          {
+            "source": "Geofence Worker",
+            "target": "Apache Kafka",
+            "protocol": "",
+            "description": "Рабочий процесс Geofence Worker пишет результаты анализа (алерты) обратно в топик alerts Kafka.",
+            "is_async": false
+          },
+          {
+            "source": "Aggregator Worker",
+            "target": "TimescaleDB",
+            "protocol": "",
+            "description": "Агрегированные данные сохраняются в TimescaleDB.",
+            "is_async": false
+          },
+          {
+            "source": "Fleet API",
+            "target": "Redis",
+            "protocol": "",
+            "description": "API читает последнее положение из Redis для отображения на карте и отправляет обновления обратно.",
+            "is_async": false
+          },
+          {
+            "source": "Fleet API",
+            "target": "TimescaleDB",
+            "protocol": "",
+            "description": "API предоставляет данные для фронтенда, которые могут требовать чтения истории из TimescaleDB.",
+            "is_async": false
+          }
+        ],
+        "data_entities": [],
+        "data_relations": [],
+        "scenarios": [
+          {
+            "name": "Сбор телеметрии и алертинг о превышении скорости",
+            "steps": [
+              {
+                "sender": "GPS/OBD-II Tracker",
+                "receiver": "MQTT Broker",
+                "message": "Сырые данные телеметрии (координаты, скорость, расход)",
+                "kind": "sync"
+              },
+              {
+                "sender": "MQTT Broker",
+                "receiver": "Ingestion Service",
+                "message": "Поток сообщений на топик telemetry.raw",
+                "kind": "sync"
+              },
+              {
+                "sender": "Ingestion Service",
+                "receiver": "Apache Kafka",
+                "message": "Нормализованные JSON-события на топик telemetry.normalized",
+                "kind": "sync"
+              },
+              {
+                "sender": "Apache Kafka",
+                "receiver": "Geofence Worker",
+                "message": "Запрос координат и скорости для проверки геозон и лимитов",
+                "kind": "sync"
+              },
+              {
+                "sender": "Geofence Worker",
+                "receiver": "Apache Kafka",
+                "message": "Алерт о превышении скорости на топик alerts",
+                "kind": "sync"
+              }
+            ]
+          },
+          {
+            "name": "Отображение текущего положения на карте",
+            "steps": [
+              {
+                "sender": "Fleet API",
+                "receiver": "Redis",
+                "message": "Запрос последнего известного положения (last-known location)",
+                "kind": "sync"
+              },
+              {
+                "sender": "Redis",
+                "receiver": "Fleet API",
+                "message": "Возврат координат последней точки телеметрии",
+                "kind": "sync"
+              },
+              {
+                "sender": "Fleet API",
+                "receiver": "Mapbox API",
+                "message": "Запрос тайлов карты и данных для рендеринга",
+                "kind": "sync"
+              }
+            ]
+          },
+          {
+            "name": "Агрегация статистики расхода топлива",
+            "steps": [
+              {
+                "sender": "Apache Kafka",
+                "receiver": "Aggregator Worker",
+                "message": "Поток телеметрии для расчета среднего расхода",
+                "kind": "sync"
+              },
+              {
+                "sender": "Aggregator Worker",
+                "receiver": "TimescaleDB",
+                "message": "Сохранение агрегированных метрик (пробег, расход, моточасы)",
+                "kind": "sync"
+              }
+            ]
+          }
+        ],
+        "deployment": {
+          "hosts": [
+            "Ubuntu 24.04"
+          ],
+          "containers": [],
+          "networks": [
+            "iot-ingress-net",
+            "fleet-internal-net"
+          ],
+          "volumes": [
+            "ts_data -> /var/lib/postgresql/data",
+            "pg_data -> /var/lib/postgresql/data",
+            "kafka_data -> /var/lib/kafka/data",
+            "redis_data -> /data"
+          ]
+        },
+        "assumptions": [
+          "Fleet Dispatcher и Driver являются внешними пользователями, взаимодействующими через Fleet API (REST/WebSocket) или мобильное приложение."
+        ]
+      }
+    },
+    {
+      "case": "lavka",
+      "duration_s": 35.75,
+      "prompt_tokens": 735,
+      "completion_tokens": 1902,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "components": {
+          "expected": 8,
+          "extracted": 10,
+          "matched": 8,
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.8889
+        },
+        "components_kind": {
+          "expected": 8,
+          "extracted": 10,
+          "matched": 1,
+          "precision": 0.1,
+          "recall": 0.125,
+          "f1": 0.1111
+        },
+        "relations": {
+          "expected": 12,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted": 5,
+          "matched": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containers": {
+          "expected": 8,
+          "extracted": 2,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "entities": {
+        "system_name": "Интернет-магазин «Лавка»",
+        "summary": "",
+        "actors": [],
+        "external_systems": [],
+        "components": [
+          {
+            "name": "API Gateway",
+            "kind": "service",
+            "tech": "",
+            "description": "Nginx + проверка JWT. Весь внешний трафик проходит через него. Ручает за вебхуки Stripe."
+          },
+          {
+            "name": "Order Service",
+            "kind": "service",
+            "tech": "",
+            "description": "FastAPI сервис, принимает заказы, сохраняет в PostgreSQL со статусом PENDING, публикует событие OrderCreated в RabbitMQ."
+          },
+          {
+            "name": "Payment Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Фоновый воркер, читает события из RabbitMQ, вызывает Stripe API, обновляет статус заказа до PAID."
+          },
+          {
+            "name": "Notification Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Фоновый воркер, отправляет чеки по email через SendGrid."
+          },
+          {
+            "name": "PostgreSQL 16",
+            "kind": "service",
+            "tech": "",
+            "description": "Основная база данных для хранения пользователей, заказов, товаров и платежей."
+          },
+          {
+            "name": "RabbitMQ",
+            "kind": "service",
+            "tech": "",
+            "description": "Message broker для асинхронной обработки событий (OrderCreated)."
+          },
+          {
+            "name": "Redis",
+            "kind": "service",
+            "tech": "",
+            "description": "Хранение сессий и кэша каталога товаров."
+          },
+          {
+            "name": "MinIO",
+            "kind": "service",
+            "tech": "",
+            "description": "S3-совместимое хранилище для фото товаров."
+          },
+          {
+            "name": "Stripe API",
+            "kind": "service",
+            "tech": "",
+            "description": "Внешний платёжный шлюз."
+          },
+          {
+            "name": "SendGrid",
+            "kind": "service",
+            "tech": "",
+            "description": "Внешний сервис отправки email."
+          }
+        ],
+        "relations": [],
+        "data_entities": [
+          {
+            "name": "users",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "email",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "password_hash",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "orders",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "user_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "total_amount",
+                "type": "decimal",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "order_items",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "order_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "product_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "quantity",
+                "type": "integer",
+                "key": ""
+              },
+              {
+                "name": "price",
+                "type": "decimal",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "products",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "sku",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "price",
+                "type": "decimal",
+                "key": ""
+              },
+              {
+                "name": "stock_quantity",
+                "type": "integer",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "payments",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "order_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "amount",
+                "type": "decimal",
+                "key": ""
+              },
+              {
+                "name": "provider",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "paid_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          }
+        ],
+        "data_relations": [],
+        "scenarios": [
+          {
+            "name": "Оформление заказа и оплата",
+            "steps": [
+              {
+                "sender": "Client (Web)",
+                "receiver": "API Gateway",
+                "message": "Запрос на создание заказа (POST /orders)",
+                "kind": "sync"
+              },
+              {
+                "sender": "API Gateway",
+                "receiver": "Order Service",
+                "message": "Пропускает запрос после проверки JWT",
+                "kind": "sync"
+              },
+              {
+                "sender": "Order Service",
+                "receiver": "PostgreSQL 16",
+                "message": "Сохраняет заказ со статусом PENDING",
+                "kind": "sync"
+              },
+              {
+                "sender": "Order Service",
+                "receiver": "RabbitMQ",
+                "message": "Публикует событие OrderCreated",
+                "kind": "sync"
+              },
+              {
+                "sender": "RabbitMQ",
+                "receiver": "Payment Worker",
+                "message": "Доставляет событие OrderCreated",
+                "kind": "sync"
+              },
+              {
+                "sender": "Payment Worker",
+                "receiver": "Stripe API",
+                "message": "Вызывает внешний шлюз для обработки платежа",
+                "kind": "sync"
+              },
+              {
+                "sender": "Stripe API",
+                "receiver": "Payment Worker",
+                "message": "Возвращает результат платежа (успех/ошибка)",
+                "kind": "sync"
+              },
+              {
+                "sender": "Payment Worker",
+                "receiver": "PostgreSQL 16",
+                "message": "Обновляет статус заказа на PAID",
+                "kind": "sync"
+              }
+            ]
+          },
+          {
+            "name": "Вебхук Stripe и уведомление",
+            "steps": [
+              {
+                "sender": "Stripe API",
+                "receiver": "API Gateway",
+                "message": "Отправляет POST /webhooks/stripe с результатом платежа",
+                "kind": "sync"
+              },
+              {
+                "sender": "API Gateway",
+                "receiver": "Notification Worker",
+                "message": "Перенаправляет событие (или обрабатывает логику) для отправки чека",
+                "kind": "sync"
+              },
+              {
+                "sender": "Notification Worker",
+                "receiver": "SendGrid",
+                "message": "Отправляет email с чеком покупателю",
+                "kind": "sync"
+              }
+            ]
+          }
+        ],
+        "deployment": {
+          "hosts": [
+            "Ubuntu 24.04"
+          ],
+          "containers": [
+            {
+              "name": "frontend-net",
+              "image": "",
+              "host": "",
+              "ports": [
+                "80",
+                "443"
+              ],
+              "volumes": [
+                "pg_data:/var/lib/postgresql/data",
+                "redis_data:/data",
+                "minio_data:/data"
+              ],
+              "networks": [],
+              "env_vars": []
+            },
+            {
+              "name": "backend-net",
+              "image": "",
+              "host": "",
+              "ports": [],
+              "volumes": [
+                "pg_data:/var/lib/postgresql/data",
+                "redis_data:/data",
+                "minio_data:/data"
+              ],
+              "networks": [],
+              "env_vars": []
+            }
+          ],
+          "networks": [
+            "frontend-net",
+            "backend-net"
+          ],
+          "volumes": [
+            "pg_data",
+            "redis_data",
+            "minio_data"
+          ]
+        },
+        "assumptions": [
+          "Client (Web) и Admin Panel не указаны в источниках, но подразумеваются контекстом; добавлены как отправители/получатели для полноты картины сценариев.",
+          "API Gateway перенаправляет вебхуки Stripe на внутренний сервис или обрабатывает их самостоятельно перед передачей воркерам; связь описана через 'перенаправление' или прямую доставку в зависимости от реализации, здесь использован логический поток событий.",
+          "Воркеры (Payment Worker, Notification Worker) запускаются как отдельные контейнеры/процессы внутри сети backend-net."
+        ]
+      }
+    },
+    {
+      "case": "long_document",
+      "duration_s": 80.39,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "clipped": false,
+      "parse_error": "model output was cut off at num_predict=4096",
+      "scores": {
+        "actors": {
+          "expected": 4,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "external_systems": {
+          "expected": 4,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "components": {
+          "expected": 11,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "components_kind": {
+          "expected": 0,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "relations": {
+          "expected": 18,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_entities": {
+          "expected": 6,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containers": {
+          "expected": 11,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "entities": {}
+    },
+    {
+      "case": "monolith_db",
+      "duration_s": 26.18,
+      "prompt_tokens": 902,
+      "completion_tokens": 1385,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 3,
+          "extracted": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted": 2,
+          "matched": 2,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "components": {
+          "expected": 5,
+          "extracted": 5,
+          "matched": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "components_kind": {
+          "expected": 5,
+          "extracted": 5,
+          "matched": 1,
+          "precision": 0.2,
+          "recall": 0.2,
+          "f1": 0.2
+        },
+        "relations": {
+          "expected": 11,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted": 5,
+          "matched": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containers": {
+          "expected": 5,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "entities": {
+        "system_name": "DocuWiki",
+        "summary": "Простая монолитная корпоративная база знаний, построенная на Django с использованием PostgreSQL для хранения данных, Redis для кэширования и брокеринга сообщений, а также Celery для обработки фоновых задач.",
+        "actors": [
+          {
+            "name": "Employee",
+            "description": "Рядовой сотрудник компании, читает документацию и оставляет комментарии."
+          },
+          {
+            "name": "Editor",
+            "description": "Автор статей, создаёт новые материалы, правит разделы и прикрепляет документы."
+          },
+          {
+            "name": "Admin",
+            "description": "Администратор системы, управляет категориями, правами доступа и глобальными настройками."
+          }
+        ],
+        "external_systems": [
+          {
+            "name": "Corporate LDAP",
+            "description": "Сервер Active Directory / OpenLDAP для сквозной аутентификации сотрудников по корпоративным учётным записям.",
+            "protocol": ""
+          },
+          {
+            "name": "SMTP Mail Server",
+            "description": "Почтовый шлюз компании для отправки дайджестов изменений и уведомлений о подписках на статьи.",
+            "protocol": ""
+          }
+        ],
+        "components": [
+          {
+            "name": "Nginx Reverse Proxy",
+            "kind": "service",
+            "tech": "",
+            "description": "Входная точка системы, которая терминирует HTTPS-соединения, раздаёт статические файлы и проксирует трафик на приложение."
+          },
+          {
+            "name": "DocuWiki Monolith",
+            "kind": "service",
+            "tech": "",
+            "description": "Django + Gunicorn. Объединяет серверный рендеринг HTML-страниц, бизнес-логику управления статьями, версионирование и права доступа."
+          },
+          {
+            "name": "Celery Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Python. Выполняет ресурсоёмкие асинхронные задачи: полнотекстовую переиндексацию, сборку PDF-архивов статей и отправку email."
+          },
+          {
+            "name": "PostgreSQL 16",
+            "kind": "service",
+            "tech": "",
+            "description": "Единое реляционное хранилище для всех пользователей, категорий, статей и истории правок."
+          },
+          {
+            "name": "Redis",
+            "kind": "service",
+            "tech": "",
+            "description": "Используется одновременно как кэш страниц и объектов, а также в роли легковесного брокера сообщений для Celery."
+          }
+        ],
+        "relations": [],
+        "data_entities": [
+          {
+            "name": "users",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "username",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "email",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "full_name",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "is_admin",
+                "type": "boolean",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "categories",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "slug",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "description",
+                "type": "text",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "articles",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "category_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "author_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "slug",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "content",
+                "type": "text",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "revisions",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "article_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "author_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "content_diff",
+                "type": "text",
+                "key": ""
+              },
+              {
+                "name": "comment",
+                "type": "text",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "attachments",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "article_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "filename",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "file_path",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "file_size",
+                "type": "integer",
+                "key": ""
+              }
+            ]
+          }
+        ],
+        "data_relations": [],
+        "scenarios": [],
+        "deployment": {
+          "hosts": [],
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "assumptions": [
+          "Сущность 'users' имеет связь один-ко-многим с 'articles' через поле author_id.",
+          "Сущность 'categories' имеет связь один-ко-многим с 'articles' через поле category_id.",
+          "Сущность 'revisions' хранит историю изменений для каждой статьи, связанную через article_id.",
+          "Сущность 'attachments' хранит файлы, связанные со статьями через article_id.",
+          "Celery Worker взаимодействует с Redis как брокер сообщений (обычно по умолчанию используется RabbitMQ или Redis в качестве транспорта, здесь явно указан Redis).",
+          "Nginx Reverse Proxy выступает единственным внешним интерфейсом для клиентов."
+        ]
+      }
+    },
+    {
+      "case": "saas_multitenant",
+      "duration_s": 28.31,
+      "prompt_tokens": 1116,
+      "completion_tokens": 1528,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 3,
+          "extracted": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "external_systems": {
+          "expected": 3,
+          "extracted": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "components": {
+          "expected": 10,
+          "extracted": 10,
+          "matched": 10,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "components_kind": {
+          "expected": 10,
+          "extracted": 10,
+          "matched": 3,
+          "precision": 0.3,
+          "recall": 0.3,
+          "f1": 0.3
+        },
+        "relations": {
+          "expected": 17,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted": 5,
+          "matched": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containers": {
+          "expected": 10,
+          "extracted": 0,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "entities": {
+        "system_name": "TeamFlow",
+        "summary": "",
+        "actors": [
+          {
+            "name": "Tenant Admin",
+            "description": "Администратор компании, управляет тарифным планом, пользователями и настройками интеграций."
+          },
+          {
+            "name": "Member",
+            "description": "Рядовой сотрудник компании, создаёт проекты и перемещает задачи на досках."
+          },
+          {
+            "name": "Platform Admin",
+            "description": "Внутренний администратор платформы, следит за глобальным состоянием сервисов и метриками."
+          }
+        ],
+        "external_systems": [
+          {
+            "name": "Auth0",
+            "description": "Внешний сервис идентификации и SSO (OAuth 2.0 / SAML).",
+            "protocol": ""
+          },
+          {
+            "name": "Stripe Billing",
+            "description": "Внешний платёжный провайдер для рекуррентного списания подписок по тарифам.",
+            "protocol": ""
+          },
+          {
+            "name": "Slack API",
+            "description": "Внешняя платформа мессенджера для отправки уведомлений о событиях в корпоративные каналы тенанта.",
+            "protocol": ""
+          }
+        ],
+        "components": [
+          {
+            "name": "API Gateway",
+            "kind": "service",
+            "tech": "",
+            "description": "Принимает входящий трафик (Traefik / Nginx), проверяет JWT-токены, разрешает tenant_id и защищает от перегрузки (Rate Limiting). Публичные порты: 80, 443."
+          },
+          {
+            "name": "Web SPA",
+            "kind": "service",
+            "tech": "",
+            "description": "Статический фронтенд (React в Nginx)."
+          },
+          {
+            "name": "Tenant Manager",
+            "kind": "service",
+            "tech": "",
+            "description": "FastAPI сервис, обрабатывает регистрацию организаций, приглашения пользователей и проверку прав доступа."
+          },
+          {
+            "name": "Task Service",
+            "kind": "service",
+            "tech": "",
+            "description": "FastAPI сервис, отвечает за управление проектами, канбан-досками, задачами и комментариями."
+          },
+          {
+            "name": "Billing Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Python воркер, синхронизирует события оплаты из Stripe, проверяет статус подписки и блокирует функции при неоплате."
+          },
+          {
+            "name": "Webhook Worker",
+            "kind": "service",
+            "tech": "",
+            "description": "Python воркер, асинхронно доставляет уведомления в Slack API и отправляет вебхуки во внешние системы клиентов."
+          },
+          {
+            "name": "Tenant PostgreSQL",
+            "kind": "service",
+            "tech": "",
+            "description": "Реляционная СУБД (PostgreSQL 16) с Row-Level Security и индексацией по tenant_id."
+          },
+          {
+            "name": "Redis",
+            "kind": "service",
+            "tech": "",
+            "description": "Распределённое кэширование сессий, прав пользователей и лимитов запросов."
+          },
+          {
+            "name": "RabbitMQ",
+            "kind": "service",
+            "tech": "",
+            "description": "Брокер сообщений для внутренних событий (TenantCreated, TaskUpdated, InvoicePaid)."
+          },
+          {
+            "name": "MinIO",
+            "kind": "service",
+            "tech": "",
+            "description": "Объектное хранилище S3 для прикрепляемых к задачам файлов и аватаров."
+          }
+        ],
+        "relations": [],
+        "data_entities": [
+          {
+            "name": "tenants",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "plan",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "users",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "tenant_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "email",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "role",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "projects",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "tenant_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "created_at",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "tasks",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "project_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "assignee_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "priority",
+                "type": "string",
+                "key": ""
+              }
+            ]
+          },
+          {
+            "name": "subscriptions",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "key": "PK"
+              },
+              {
+                "name": "tenant_id",
+                "type": "uuid",
+                "key": "FK"
+              },
+              {
+                "name": "stripe_customer_id",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "plan",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "key": ""
+              },
+              {
+                "name": "current_period_end",
+                "type": "timestamp",
+                "key": ""
+              }
+            ]
+          }
+        ],
+        "data_relations": [],
+        "scenarios": [],
+        "deployment": {
+          "hosts": [],
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "assumptions": [
+          "Инфраструктура развёрнута на Ubuntu 24.04 в Docker Compose.",
+          "Сети: public-net (api-gateway, web-spa) и internal-net (остальные сервисы).",
+          "Переменные окружения: DATABASE_URL, REDIS_URL, RABBITMQ_URL, STRIPE_SECRET_KEY, AUTH0_DOMAIN, JWT_SECRET.",
+          "Тома данных: tenant_pg_data -> /var/lib/postgresql/data, redis_data -> /data, minio_data -> /data."
+        ]
+      }
+    }
+  ]
+}
