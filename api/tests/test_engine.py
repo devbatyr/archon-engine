@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from app.models import DiagramType, Project, DiagramState, DiagramStatus, ProjectStatus, utcnow
+from app.models import CallMetric, DiagramType, Project, DiagramState, DiagramStatus, ProjectStatus, utcnow
 from app.pipeline import Engine
 from app.storage import ProjectStore
 
@@ -152,7 +152,7 @@ def test_llm_metrics_recorded_in_project(client, llm):
     assert metrics[0]["stage"] == "extraction"
     assert metrics[0]["diagram"] is None
     assert metrics[0]["attempt"] == 1
-    assert "duration" in metrics[0] and "tokens" in metrics[0]
+    assert "duration_s" in metrics[0] and "wait_s" in metrics[0] and metrics[0]["ok"] is True
 
     diagram_metrics = metrics[1:]
     assert all(m["stage"] == "generation" for m in diagram_metrics)
@@ -245,4 +245,38 @@ def test_pipeline_records_metric_on_generation_failure(settings, tmp_path):
     assert failed_metrics[0].ok is False
     assert "cut off" in (failed_metrics[0].error or "")
     assert failed_metrics[0].completion_tokens == 4096
+
+
+def test_project_loads_legacy_call_metrics_with_extra_fields():
+    legacy_json = {
+        "id": "123456abcdef",
+        "name": "Legacy Project",
+        "prompt": "Test prompt",
+        "status": "ready",
+        "created_at": "2026-10-10T12:00:00Z",
+        "updated_at": "2026-10-10T12:00:00Z",
+        "diagrams": {},
+        "metrics": [
+            {
+                "stage": "extraction",
+                "diagram": None,
+                "attempt": 1,
+                "duration": 2.5,
+                "duration_s": 2.5,
+                "prompt_tokens": 100,
+                "completion_tokens": 200,
+                "tokens": 300,
+                "extra_field_from_future": 12345,
+            }
+        ],
+    }
+    project = Project.model_validate(legacy_json)
+    assert len(project.metrics) == 1
+    m = project.metrics[0]
+    assert m.duration_s == 2.5
+    assert m.prompt_tokens == 100
+    assert m.completion_tokens == 200
+    assert "tokens" not in CallMetric.model_fields
+    assert "duration" not in CallMetric.model_fields
+
 

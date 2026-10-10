@@ -157,13 +157,11 @@ class CallMetric(BaseModel):
     stage: str
     diagram: str | None = None
     attempt: int = 1
-    duration: float = 0.0
     duration_s: float = 0.0
     wait_s: float = 0.0
     load_s: float = 0.0
     prompt_tokens: int = 0
     completion_tokens: int = 0
-    tokens: int = 0
     ok: bool = True
     error: str | None = None
 

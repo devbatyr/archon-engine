@@ -82,13 +82,11 @@ class OllamaClient:
                 duration_s = round(time.perf_counter() - t_inf_start, 3)
             metric = CallMetric(
                 stage="",
-                duration=duration_s,
                 duration_s=duration_s,
                 wait_s=wait_s,
                 load_s=0.0,
                 prompt_tokens=0,
                 completion_tokens=0,
-                tokens=0,
                 ok=False,
                 error=str(e),
             )
@@ -113,13 +111,11 @@ class OllamaClient:
             err_msg = f"model output was cut off at num_predict={self.s.num_predict}"
             metric = CallMetric(
                 stage="",
-                duration=duration_s,
                 duration_s=duration_s,
                 wait_s=wait_s,
                 load_s=load_s,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
-                tokens=prompt_tokens + completion_tokens,
                 ok=False,
                 error=err_msg,
             )
@@ -128,13 +124,11 @@ class OllamaClient:
             err_msg = "model returned an empty response"
             metric = CallMetric(
                 stage="",
-                duration=duration_s,
                 duration_s=duration_s,
                 wait_s=wait_s,
                 load_s=load_s,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
-                tokens=prompt_tokens + completion_tokens,
                 ok=False,
                 error=err_msg,
             )
