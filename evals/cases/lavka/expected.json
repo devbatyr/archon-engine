@@ -1,0 +1,102 @@
+{
+  "system_name": "Интернет-магазин «Лавка»",
+  "actors": [
+    {
+      "name": "Покупатели",
+      "aliases": ["покупатель", "покупатели", "customer", "buyer", "user", "клиент"]
+    },
+    {
+      "name": "Администраторы",
+      "aliases": ["администратор", "администраторы", "админ", "admin", "administrator"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Stripe API",
+      "aliases": ["stripe", "stripe api", "stripe payment", "платёжный шлюз stripe"]
+    },
+    {
+      "name": "SendGrid",
+      "aliases": ["sendgrid", "sendgrid email"]
+    }
+  ],
+  "components": [
+    {
+      "name": "API Gateway",
+      "kind": "gateway",
+      "aliases": ["gateway", "nginx", "api gateway", "api_gateway"]
+    },
+    {
+      "name": "Order Service",
+      "kind": "service",
+      "aliases": ["order service", "order_service", "сервис заказов"]
+    },
+    {
+      "name": "Payment Worker",
+      "kind": "worker",
+      "aliases": ["payment worker", "payment_worker", "воркер платежей"]
+    },
+    {
+      "name": "Notification Worker",
+      "kind": "worker",
+      "aliases": ["notification worker", "notification_worker", "воркер уведомлений"]
+    },
+    {
+      "name": "PostgreSQL 16",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "postgresql 16", "postgres 16", "бд postgresql"]
+    },
+    {
+      "name": "RabbitMQ",
+      "kind": "queue",
+      "aliases": ["rabbitmq", "брокер сообщений", "message broker", "broker"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш redis"]
+    },
+    {
+      "name": "MinIO",
+      "kind": "object_storage",
+      "aliases": ["minio", "s3", "minio storage"]
+    }
+  ],
+  "relations": [
+    { "source": "Покупатели", "target": "API Gateway" },
+    { "source": "Администраторы", "target": "API Gateway" },
+    { "source": "API Gateway", "target": "Order Service" },
+    { "source": "Stripe API", "target": "API Gateway" },
+    { "source": "Order Service", "target": "PostgreSQL 16" },
+    { "source": "Order Service", "target": "RabbitMQ" },
+    { "source": "RabbitMQ", "target": "Payment Worker" },
+    { "source": "RabbitMQ", "target": "Notification Worker" },
+    { "source": "Payment Worker", "target": "Stripe API" },
+    { "source": "Payment Worker", "target": "PostgreSQL 16" },
+    { "source": "Notification Worker", "target": "SendGrid" },
+    { "source": "Order Service", "target": "Redis" }
+  ],
+  "data_entities": [
+    { "name": "users", "aliases": ["users", "пользователи"] },
+    { "name": "orders", "aliases": ["orders", "заказы"] },
+    { "name": "order_items", "aliases": ["order_items", "позиции заказов", "order items"] },
+    { "name": "products", "aliases": ["products", "товары"] },
+    { "name": "payments", "aliases": ["payments", "платежи"] }
+  ],
+  "data_relations": [
+    { "source": "orders", "target": "users" },
+    { "source": "order_items", "target": "orders" },
+    { "source": "order_items", "target": "products" },
+    { "source": "payments", "target": "orders" }
+  ],
+  "containers": [
+    { "name": "api-gateway", "networks": ["frontend-net"], "aliases": ["gateway", "nginx", "api gateway", "api_gateway"] },
+    { "name": "order-service", "networks": ["frontend-net", "backend-net"], "aliases": ["order service", "order_service"] },
+    { "name": "payment-worker", "networks": ["backend-net"], "aliases": ["payment worker", "payment_worker"] },
+    { "name": "notification-worker", "networks": ["backend-net"], "aliases": ["notification worker", "notification_worker"] },
+    { "name": "postgres", "networks": ["backend-net"], "aliases": ["postgresql", "postgres 16", "postgresql 16", "pg"] },
+    { "name": "redis", "networks": ["backend-net"], "aliases": ["redis"] },
+    { "name": "rabbitmq", "networks": ["backend-net"], "aliases": ["rabbitmq"] },
+    { "name": "minio", "networks": ["backend-net"], "aliases": ["minio"] }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "system_name": "База знаний DocuWiki",
+  "actors": [
+    {
+      "name": "Employee",
+      "aliases": ["employee", "сотрудник", "читатель", "reader", "пользователь"]
+    },
+    {
+      "name": "Editor",
+      "aliases": ["editor", "автор", "редактор", "author"]
+    },
+    {
+      "name": "Admin",
+      "aliases": ["admin", "администратор", "administrator"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Corporate LDAP",
+      "aliases": ["ldap", "corporate ldap", "active directory", "ldap server"]
+    },
+    {
+      "name": "SMTP Mail Server",
+      "aliases": ["smtp", "smtp server", "mail server", "почтовый сервер"]
+    }
+  ],
+  "components": [
+    {
+      "name": "Nginx Reverse Proxy",
+      "kind": "gateway",
+      "aliases": ["nginx", "nginx reverse proxy", "reverse proxy", "gateway"]
+    },
+    {
+      "name": "DocuWiki Monolith",
+      "kind": "service",
+      "aliases": ["docuwiki monolith", "django app", "monolith", "веб-приложение"]
+    },
+    {
+      "name": "Celery Worker",
+      "kind": "worker",
+      "aliases": ["celery worker", "celery", "воркер celery", "фоновый воркер"]
+    },
+    {
+      "name": "PostgreSQL 16",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "postgresql 16", "бд postgresql"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш redis", "брокер redis"]
+    }
+  ],
+  "relations": [
+    { "source": "Employee", "target": "Nginx Reverse Proxy" },
+    { "source": "Editor", "target": "Nginx Reverse Proxy" },
+    { "source": "Admin", "target": "Nginx Reverse Proxy" },
+    { "source": "Nginx Reverse Proxy", "target": "DocuWiki Monolith" },
+    { "source": "DocuWiki Monolith", "target": "Corporate LDAP" },
+    { "source": "DocuWiki Monolith", "target": "PostgreSQL 16" },
+    { "source": "DocuWiki Monolith", "target": "Redis" },
+    { "source": "DocuWiki Monolith", "target": "Celery Worker" },
+    { "source": "Celery Worker", "target": "Redis" },
+    { "source": "Celery Worker", "target": "PostgreSQL 16" },
+    { "source": "Celery Worker", "target": "SMTP Mail Server" }
+  ],
+  "data_entities": [
+    { "name": "users", "aliases": ["users", "пользователи"] },
+    { "name": "categories", "aliases": ["categories", "категории"] },
+    { "name": "articles", "aliases": ["articles", "статьи"] },
+    { "name": "revisions", "aliases": ["revisions", "правки", "версии"] },
+    { "name": "attachments", "aliases": ["attachments", "вложения", "файлы"] }
+  ],
+  "data_relations": [
+    { "source": "articles", "target": "categories" },
+    { "source": "articles", "target": "users" },
+    { "source": "revisions", "target": "articles" },
+    { "source": "revisions", "target": "users" },
+    { "source": "attachments", "target": "articles" }
+  ],
+  "containers": [
+    { "name": "nginx", "networks": ["docu-net"], "aliases": ["nginx", "reverse-proxy"] },
+    { "name": "docuwiki-app", "networks": ["docu-net"], "aliases": ["docuwiki", "app", "monolith"] },
+    { "name": "celery-worker", "networks": ["docu-net"], "aliases": ["celery", "worker"] },
+    { "name": "postgres", "networks": ["docu-net"], "aliases": ["postgresql", "postgres 16", "pg"] },
+    { "name": "redis", "networks": ["docu-net"], "aliases": ["redis"] }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "system_name": "SaaS-платформа TeamFlow",
+  "actors": [
+    {
+      "name": "Tenant Admin",
+      "aliases": ["tenant admin", "администратор компании", "workspace admin", "администратор"]
+    },
+    {
+      "name": "Member",
+      "aliases": ["member", "сотрудник", "пользователь", "user", "командный пользователь"]
+    },
+    {
+      "name": "Platform Admin",
+      "aliases": ["platform admin", "суперадминистратор", "администратор платформы"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Auth0",
+      "aliases": ["auth0", "sso provider", "oauth2 provider"]
+    },
+    {
+      "name": "Stripe Billing",
+      "aliases": ["stripe", "stripe billing", "stripe api"]
+    },
+    {
+      "name": "Slack API",
+      "aliases": ["slack", "slack api"]
+    }
+  ],
+  "components": [
+    {
+      "name": "API Gateway",
+      "kind": "gateway",
+      "aliases": ["gateway", "traefik", "nginx", "api gateway"]
+    },
+    {
+      "name": "Web SPA",
+      "kind": "service",
+      "aliases": ["web spa", "frontend", "web frontend", "spa"]
+    },
+    {
+      "name": "Tenant Manager",
+      "kind": "service",
+      "aliases": ["tenant manager", "tenant service", "auth service"]
+    },
+    {
+      "name": "Task Service",
+      "kind": "service",
+      "aliases": ["task service", "сервис задач"]
+    },
+    {
+      "name": "Billing Worker",
+      "kind": "worker",
+      "aliases": ["billing worker", "воркер биллинга"]
+    },
+    {
+      "name": "Webhook Worker",
+      "kind": "worker",
+      "aliases": ["webhook worker", "воркер вебхуков"]
+    },
+    {
+      "name": "Tenant PostgreSQL",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "tenant postgresql", "бд postgresql"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш redis"]
+    },
+    {
+      "name": "RabbitMQ",
+      "kind": "queue",
+      "aliases": ["rabbitmq", "брокер сообщений"]
+    },
+    {
+      "name": "MinIO",
+      "kind": "object_storage",
+      "aliases": ["minio", "s3", "хранилище minio"]
+    }
+  ],
+  "relations": [
+    { "source": "Tenant Admin", "target": "API Gateway" },
+    { "source": "Member", "target": "API Gateway" },
+    { "source": "Platform Admin", "target": "API Gateway" },
+    { "source": "API Gateway", "target": "Web SPA" },
+    { "source": "API Gateway", "target": "Tenant Manager" },
+    { "source": "API Gateway", "target": "Task Service" },
+    { "source": "Tenant Manager", "target": "Auth0" },
+    { "source": "Tenant Manager", "target": "Tenant PostgreSQL" },
+    { "source": "Task Service", "target": "Tenant PostgreSQL" },
+    { "source": "Task Service", "target": "RabbitMQ" },
+    { "source": "RabbitMQ", "target": "Billing Worker" },
+    { "source": "RabbitMQ", "target": "Webhook Worker" },
+    { "source": "Billing Worker", "target": "Stripe Billing" },
+    { "source": "Billing Worker", "target": "Tenant PostgreSQL" },
+    { "source": "Webhook Worker", "target": "Slack API" },
+    { "source": "Tenant Manager", "target": "Redis" },
+    { "source": "Task Service", "target": "MinIO" }
+  ],
+  "data_entities": [
+    { "name": "tenants", "aliases": ["tenants", "организации"] },
+    { "name": "users", "aliases": ["users", "пользователи"] },
+    { "name": "projects", "aliases": ["projects", "проекты"] },
+    { "name": "tasks", "aliases": ["tasks", "задачи"] },
+    { "name": "subscriptions", "aliases": ["subscriptions", "подписки"] }
+  ],
+  "data_relations": [
+    { "source": "users", "target": "tenants" },
+    { "source": "projects", "target": "tenants" },
+    { "source": "tasks", "target": "projects" },
+    { "source": "tasks", "target": "users" },
+    { "source": "subscriptions", "target": "tenants" }
+  ],
+  "containers": [
+    { "name": "api-gateway", "networks": ["public-net", "internal-net"], "aliases": ["gateway", "traefik", "nginx"] },
+    { "name": "web-spa", "networks": ["public-net"], "aliases": ["frontend", "web", "spa"] },
+    { "name": "tenant-manager", "networks": ["internal-net"], "aliases": ["tenant manager", "tenant_manager"] },
+    { "name": "task-service", "networks": ["internal-net"], "aliases": ["task service", "task_service"] },
+    { "name": "billing-worker", "networks": ["internal-net"], "aliases": ["billing worker", "billing_worker"] },
+    { "name": "webhook-worker", "networks": ["internal-net"], "aliases": ["webhook worker", "webhook_worker"] },
+    { "name": "postgres", "networks": ["internal-net"], "aliases": ["postgresql", "tenant postgresql", "pg"] },
+    { "name": "redis", "networks": ["internal-net"], "aliases": ["redis"] },
+    { "name": "rabbitmq", "networks": ["internal-net"], "aliases": ["rabbitmq"] },
+    { "name": "minio", "networks": ["internal-net"], "aliases": ["minio"] }
+  ]
+}

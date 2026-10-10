@@ -1,0 +1,116 @@
+{
+  "system_name": "IoT-платформа FleetPulse",
+  "actors": [
+    {
+      "name": "Fleet Dispatcher",
+      "aliases": ["fleet dispatcher", "диспетчер", "оператор", "диспетчер автопарка", "логист"]
+    },
+    {
+      "name": "Driver",
+      "aliases": ["driver", "водитель"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Mapbox API",
+      "aliases": ["mapbox", "mapbox api"]
+    },
+    {
+      "name": "Firebase Cloud Messaging",
+      "aliases": ["firebase", "fcm", "firebase cloud messaging", "push service"]
+    },
+    {
+      "name": "Telegram Bot API",
+      "aliases": ["telegram", "telegram bot", "telegram api"]
+    }
+  ],
+  "components": [
+    {
+      "name": "MQTT Broker",
+      "kind": "gateway",
+      "aliases": ["mqtt broker", "emqx", "mqtt", "vernemq"]
+    },
+    {
+      "name": "Ingestion Service",
+      "kind": "service",
+      "aliases": ["ingestion service", "сервис приёма телеметрии", "ingest"]
+    },
+    {
+      "name": "Apache Kafka",
+      "kind": "queue",
+      "aliases": ["kafka", "apache kafka", "брокер kafka"]
+    },
+    {
+      "name": "Geofence Worker",
+      "kind": "worker",
+      "aliases": ["geofence worker", "воркер геозон"]
+    },
+    {
+      "name": "Aggregator Worker",
+      "kind": "worker",
+      "aliases": ["aggregator worker", "воркер агрегации"]
+    },
+    {
+      "name": "Fleet API",
+      "kind": "service",
+      "aliases": ["fleet api", "api", "rest api"]
+    },
+    {
+      "name": "TimescaleDB",
+      "kind": "database",
+      "aliases": ["timescaledb", "time-series db", "бд timescaledb"]
+    },
+    {
+      "name": "PostgreSQL",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "бд postgresql"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш redis"]
+    }
+  ],
+  "relations": [
+    { "source": "Driver", "target": "Fleet API" },
+    { "source": "Fleet Dispatcher", "target": "Fleet API" },
+    { "source": "MQTT Broker", "target": "Ingestion Service" },
+    { "source": "Ingestion Service", "target": "Apache Kafka" },
+    { "source": "Apache Kafka", "target": "Geofence Worker" },
+    { "source": "Apache Kafka", "target": "Aggregator Worker" },
+    { "source": "Geofence Worker", "target": "TimescaleDB" },
+    { "source": "Geofence Worker", "target": "Redis" },
+    { "source": "Geofence Worker", "target": "Telegram Bot API" },
+    { "source": "Aggregator Worker", "target": "TimescaleDB" },
+    { "source": "Fleet API", "target": "TimescaleDB" },
+    { "source": "Fleet API", "target": "PostgreSQL" },
+    { "source": "Fleet API", "target": "Redis" },
+    { "source": "Fleet API", "target": "Mapbox API" },
+    { "source": "Fleet API", "target": "Firebase Cloud Messaging" }
+  ],
+  "data_entities": [
+    { "name": "vehicles", "aliases": ["vehicles", "автомобили", "машины"] },
+    { "name": "drivers", "aliases": ["drivers", "водители"] },
+    { "name": "vehicle_assignments", "aliases": ["vehicle_assignments", "назначения"] },
+    { "name": "telemetry_points", "aliases": ["telemetry_points", "точки телеметрии", "телеметрия"] },
+    { "name": "geofences", "aliases": ["geofences", "геозоны"] },
+    { "name": "alerts", "aliases": ["alerts", "тревоги", "алерты"] }
+  ],
+  "data_relations": [
+    { "source": "vehicle_assignments", "target": "vehicles" },
+    { "source": "vehicle_assignments", "target": "drivers" },
+    { "source": "telemetry_points", "target": "vehicles" },
+    { "source": "alerts", "target": "vehicles" }
+  ],
+  "containers": [
+    { "name": "mqtt-broker", "networks": ["iot-ingress-net", "fleet-internal-net"], "aliases": ["emqx", "mqtt-broker", "mqtt"] },
+    { "name": "ingestion-service", "networks": ["fleet-internal-net"], "aliases": ["ingestion-service", "ingest"] },
+    { "name": "kafka", "networks": ["fleet-internal-net"], "aliases": ["kafka", "apache-kafka"] },
+    { "name": "geofence-worker", "networks": ["fleet-internal-net"], "aliases": ["geofence-worker"] },
+    { "name": "aggregator-worker", "networks": ["fleet-internal-net"], "aliases": ["aggregator-worker"] },
+    { "name": "fleet-api", "networks": ["fleet-internal-net"], "aliases": ["fleet-api", "api"] },
+    { "name": "timescaledb", "networks": ["fleet-internal-net"], "aliases": ["timescaledb"] },
+    { "name": "postgres", "networks": ["fleet-internal-net"], "aliases": ["postgres", "postgresql"] },
+    { "name": "redis", "networks": ["fleet-internal-net"], "aliases": ["redis"] }
+  ]
+}
