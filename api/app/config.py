@@ -13,7 +13,7 @@ class Settings:
     ollama_timeout: float = 600.0
     # The local GPU serves other workloads too: never send parallel requests.
     ollama_concurrency: int = 1
-    num_ctx: int = 8192
+    num_ctx: int = 16384
     num_predict: int = 4096
     max_research_chars: int = 20000
     max_repair_attempts: int = 2
