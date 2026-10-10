@@ -199,7 +199,7 @@ refine: [LLM] инструкция → JSON-patch к entities → валидац
 #### 1. Что сделано
 - **0.1 Baseline commit:** Инициализирован Git-репозиторий (`git init`), создан коммит `baseline` (`a3ddb2f`) до внесения каких-либо правок в кодовую базу.
 - **0.2 Golden eval dataset:** В директории `evals/cases/` созданы 5 разнородных тестовых кейсов с эталонными архитектурными описаниями (`research.md`, `prompt.txt`, `expected.json`):
-  1. `lavka` — типичный eCommerce (бэкенд, воркеры, Stripe, Telegram bot, PostgreSQL, Redis);
+  1. `lavka` — типичный eCommerce (бэкенд, воркеры, Stripe, PostgreSQL, Redis);
   2. `saas_multitenant` — B2B SaaS с мультитенантной изоляцией, внешними интеграциями (Slack, Sendgrid) и Redis Cluster;
   3. `iot_streaming` — high-throughput IoT телеметрия с брокером Kafka, TimescaleDB, ClickHouse и Ingestion workers;
   4. `monolith_db` — классический монолит (DocuWiki, Django + PostgreSQL + Celery + Memcached);
@@ -252,3 +252,28 @@ b659553 phase 0.2: add golden eval dataset in evals/
 a3ddb2f baseline
 ```
 
+
+### REVIEW: Фаза 0 — принята с замечаниями
+
+Проверено: все 6 коммитов и их диффы, `evals/cases/*`, `evals/results/20261010_125238.json`, `evals/BASELINE.md`. Baseline-цифры сверены с сырыми entities в результатах: они настоящие, проблемы из аудита (п. 1.2) подтверждены на 5 кейсах. Отдельная ценность: одно извлечение занимает около 30 с, значит прежние 14 мин — это конкуренция за GPU (deepseek-r1), а не сама модель.
+
+Блокирующие (исправить до старта фазы 1):
+- REVIEW-0.1 **eval измеряет копию кода, а не пайплайн.** `eval.run_extraction_for_case` заново собирает промпт и схему и вызывает LLM напрямую. После фазы 1 eval продолжит мерить старую логику. Нужно вынести извлечение в одну функцию (например, `extract.extract_entities(llm, settings, prompt, research) -> (Entities, warnings, metrics)`), которую вызывают и `Engine._extract`, и `eval`. В фазе 1 меняется только её содержимое.
+- REVIEW-0.2 **`long_document` слишком короткий:** 20 521 символ при лимите 20 000, то есть обрезается всего 521 символ, и фазу 5 он не проверяет. Довести до ≥ 50 000 символов. Ключевые факты (часть компонентов, связей и деплоя) положить **в середину** документа, чтобы `clip_text` их гарантированно терял. Обновить `expected.json`.
+- REVIEW-0.3 **Метрики теряют самые важные вызовы.** При `done_reason == "length"`, пустом ответе или таймауте `generate` бросает исключение до возврата `LLMResult`, и в `Project.metrics` ничего не попадает. Кроме того, `t0` берётся до `async with self._sem`, поэтому в `duration_s` смешаны ожидание очереди и инференс. Исправить так:
+  - добавить в `LLMError` атрибут `metric` (или похожий механизм) и записывать метрику с `ok=false` и `error`;
+  - мерить `wait_s` (ожидание семафора) отдельно от `duration_s`;
+  - сохранять из ответа Ollama `load_duration` (в секундах): он прямо показывает выгрузку и загрузку модели при конкуренции за GPU;
+  - тест: обрезанный ответ даёт метрику с `ok=false`.
+
+Неблокирующие (исправить в этом же цикле отдельными коммитами):
+- REVIEW-0.4 В `CallMetric` дублируются поля `duration` и `duration_s`, а `tokens` вычисляется из остальных. Оставить `duration_s`, `wait_s`, `load_s`, `prompt_tokens`, `completion_tokens`, `ok`, `error`. Старые `project.json` должны читаться: лишние поля игнорируются (по умолчанию pydantic так и делает, проверить тестом).
+- REVIEW-0.5 Убрать хак в начале `cli.main()` с разбором `sys.argv[1] in ("python", "python3")`. Способов запуска eval сейчас три; оставить два: сервис `eval` (`docker compose --profile tools run --rm eval [--case X]`) и сабкоманду `cli eval`. Убрать монтирование `./evals` в сервис `cli`, если оно нужно только для хака.
+- REVIEW-0.6 `load_env_if_needed()` и `find_evals_dir()` с перебором путей заменить на явное: `EVALS_DIR` из env (по умолчанию `/srv/evals`); переменные окружения передаёт compose. Ручной парсер `.env` не нужен.
+- REVIEW-0.7 Добавить `evals/results/*` в `.gitignore`, кроме `.gitkeep` и baseline-файла: результаты прогонов не должны засорять ревью. Baseline переименовать в `evals/results/baseline_phase0.json` и поправить ссылку в `BASELINE.md`. Ссылка там сейчас абсолютная (`file:///home/...`), сделать её относительной.
+- REVIEW-0.8 Нарушение правила 4.2: коммит `dfd711d` («record baseline report») содержит изменение кода (`eval.py`, изоляция ошибок по кейсам). Впредь код и отчёт коммитить раздельно. Переписывать историю не нужно.
+- REVIEW-0.9 Неточность в отчёте: в описании `lavka` указан «Telegram bot», но кейс идентичен `samples/research.md`, и Telegram в нём нет. Поправить описание.
+- REVIEW-0.10 В `eval.evaluate_case` сети контейнера сравниваются без нормализации (`exp_nets.intersection(set(c.networks))`). Сравнивать через `normalize`. Добавить в `test_eval.py` тесты на `containers` и `data_relations`. Убрать неиспользуемый `import pytest`.
+- REVIEW-0.11 После исправлений перепрогнать eval. Цифры по 4 коротким кейсам должны совпасть с baseline в пределах шума. Для нового `long_document` дописать отдельную строку в `BASELINE.md`.
+
+Порядок: исправления коммитами `fix(review 0): ...`, затем краткий отчёт в журнал (отдельным коммитом) и стоп. Фазу 1 начинать после моего подтверждения.
