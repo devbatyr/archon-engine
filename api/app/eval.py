@@ -13,11 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from .config import Settings
+from .extract import extract_entities
 from .llm import LLMResult, OllamaClient
-from .models import Entities
-from .pipeline import clip_text
-from .prompts import extraction_prompts
-from .sanitize import extract_json
+from .models import CallMetric, Entities
 
 log = logging.getLogger("archon.eval")
 
@@ -186,22 +184,22 @@ async def run_extraction_for_case(
     prompt_text = (case_dir / "prompt.txt").read_text(encoding="utf-8").strip()
     expected = json.loads((case_dir / "expected.json").read_text(encoding="utf-8"))
 
-    text, clipped = clip_text(research_text, settings.max_research_chars)
-    system, user = extraction_prompts(prompt_text, text)
-    schema = Entities.model_json_schema()
-
     t0 = time.perf_counter()
-    res: LLMResult = await llm.generate(system, user, schema=schema)
-    duration_s = time.perf_counter() - t0
-
     parse_error: str | None = None
     entities = Entities()
+    metrics: list[CallMetric] = []
+    clipped = len(research_text) > settings.max_research_chars
+
     try:
-        raw_json = extract_json(res.text)
-        entities = Entities.model_validate_json(raw_json)
+        entities, warnings, metrics = await extract_entities(llm, settings, prompt_text, research_text)
     except Exception as e:
         parse_error = str(e)
-        log.warning("Case %s extraction parse failed: %s", case_dir.name, e)
+        metrics = getattr(e, "metrics", []) or []
+        log.warning("Case %s extraction failed: %s", case_dir.name, e)
+
+    duration_s = sum(m.duration_s for m in metrics) if metrics else round(time.perf_counter() - t0, 2)
+    prompt_tokens = sum(m.prompt_tokens for m in metrics)
+    completion_tokens = sum(m.completion_tokens for m in metrics)
 
     scores = evaluate_case(entities, expected) if not parse_error else {
         cat: calc_score(0, len(expected.get(cat, [])), 0)
@@ -211,8 +209,8 @@ async def run_extraction_for_case(
     return {
         "case": case_dir.name,
         "duration_s": round(duration_s, 2),
-        "prompt_tokens": res.prompt_tokens,
-        "completion_tokens": res.completion_tokens,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
         "clipped": clipped,
         "parse_error": parse_error,
         "scores": scores,

@@ -19,6 +19,7 @@ from .errors import (
     NoVersion,
     ProjectNotFound,
 )
+from .extract import extract_entities
 from .llm import LLMClient, LLMResult
 from .models import (
     CallMetric,
@@ -35,16 +36,10 @@ from .models import (
 from .renderer_client import Renderer
 from .storage import ProjectStore
 
+from .sanitize import clip_text
+
 log = logging.getLogger("archon.engine")
 
-
-def clip_text(text: str, limit: int) -> tuple[str, bool]:
-    """Keep head and tail of an over-long document (intro and conclusions matter most)."""
-    if len(text) <= limit:
-        return text, False
-    head = int(limit * 0.65)
-    tail = limit - head
-    return text[:head] + "\n\n[... middle of the document omitted ...]\n\n" + text[-tail:], True
 
 
 def recompute_status(p: Project) -> None:
@@ -144,24 +139,21 @@ class Engine:
 
     async def _extract(self, pid: str) -> Entities:
         project = self.store.load(pid)
-        text, clipped = clip_text(self.store.research_text(pid), self.s.max_research_chars)
-        if clipped:
-            await self._warn(pid, f"research.md was shortened to {self.s.max_research_chars} chars to fit the context window")
-        system, user = prompts.extraction_prompts(project.prompt, text)
-        schema = Entities.model_json_schema()
-        last_err = ""
-        for attempt in range(2):
-            u = user if attempt == 0 else f"{user}\n\nYour previous output was invalid: {last_err}\nReturn valid JSON only."
-            res = await self.llm.generate(system, u, schema=schema)
-            await self._record_call(pid, "extraction", None, attempt + 1, res)
-            await self._check_ctx(pid, res)
-            try:
-                entities = Entities.model_validate_json(sanitize.extract_json(res.text))
-                self.store.save_entities(pid, entities)
-                return entities
-            except ValueError as e:  # includes pydantic.ValidationError
-                last_err = str(e)[:500]
-        raise ExtractionError(f"could not extract entities: {last_err}")
+        research_text = self.store.research_text(pid)
+        try:
+            entities, warnings, metrics = await extract_entities(self.llm, self.s, project.prompt, research_text)
+            for w in warnings:
+                await self._warn(pid, w)
+            for m in metrics:
+                await self.store.mutate(pid, lambda p: p.metrics.append(m))
+            self.store.save_entities(pid, entities)
+            return entities
+        except ExtractionError as e:
+            for w in getattr(e, "warnings", []) or []:
+                await self._warn(pid, w)
+            for m in getattr(e, "metrics", []) or []:
+                await self.store.mutate(pid, lambda p: p.metrics.append(m))
+            raise
 
     async def _record_call(
         self,

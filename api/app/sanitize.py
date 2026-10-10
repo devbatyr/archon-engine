@@ -20,6 +20,15 @@ FLOW_DIRECTION = {
 REQUIRES_SUBGRAPH = {DiagramType.container_services, DiagramType.deployment_runtime}
 
 
+def clip_text(text: str, limit: int) -> tuple[str, bool]:
+    """Keep head and tail of an over-long document (intro and conclusions matter most)."""
+    if len(text) <= limit:
+        return text, False
+    head = int(limit * 0.65)
+    tail = limit - head
+    return text[:head] + "\n\n[... middle of the document omitted ...]\n\n" + text[-tail:], True
+
+
 def extract_json(raw: str) -> str:
     text = THINK_RE.sub("", raw)
     m = re.search(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S | re.I)
