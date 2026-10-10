@@ -8,9 +8,18 @@ from .errors import ExtractionError, LLMError
 from .llm import LLMClient
 from .models import CallMetric, Entities
 from . import prompts, sanitize
-from .sanitize import clip_text
 
 log = logging.getLogger("archon.extract")
+
+
+def clip_text(text: str, limit: int) -> tuple[str, bool]:
+    """Keep head and tail of an over-long document (intro and conclusions matter most)."""
+    if len(text) <= limit:
+        return text, False
+    head = int(limit * 0.65)
+    tail = limit - head
+    return text[:head] + "\n\n[... middle of the document omitted ...]\n\n" + text[-tail:], True
+
 
 
 async def extract_entities(

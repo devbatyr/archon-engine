@@ -36,8 +36,6 @@ from .models import (
 from .renderer_client import Renderer
 from .storage import ProjectStore
 
-from .sanitize import clip_text
-
 log = logging.getLogger("archon.engine")
 
 

@@ -64,3 +64,20 @@ def test_extract_entities_fails_after_two_attempts(settings):
     assert len(exc_info.value.metrics) == 2
 
 
+def test_clip_text():
+    from app.extract import clip_text
+
+    short_text = "Hello world"
+    text, clipped = clip_text(short_text, 100)
+    assert not clipped
+    assert text == short_text
+
+    long_text = "HEAD_" + "X" * 1000 + "_TAIL"
+    text, clipped = clip_text(long_text, 100)
+    assert clipped
+    assert text.startswith("HEAD_")
+    assert text.endswith("_TAIL")
+    assert "[... middle of the document omitted ...]" in text
+
+
+
