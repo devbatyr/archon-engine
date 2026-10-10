@@ -167,3 +167,82 @@ def test_llm_metrics_recorded_in_project(client, llm):
     assert updated["metrics"][-1]["stage"] == "refine"
     assert updated["metrics"][-1]["diagram"] == "system_context"
 
+
+def test_ollama_client_generate_cutoff_creates_failed_metric(settings):
+    import httpx
+    import pytest
+    from app.llm import OllamaClient
+    from app.errors import LLMError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "response": "truncated output...",
+                "done_reason": "length",
+                "prompt_eval_count": 250,
+                "eval_count": 4096,
+                "load_duration": 1_200_000_000,
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    client = httpx.AsyncClient(transport=transport, base_url="http://test")
+    ollama = OllamaClient(settings, client=client)
+
+    with pytest.raises(LLMError) as exc_info:
+        asyncio.run(ollama.generate("system", "prompt"))
+
+    metric = exc_info.value.metric
+    assert metric is not None
+    assert metric.ok is False
+    assert "cut off" in (metric.error or "")
+    assert metric.prompt_tokens == 250
+    assert metric.completion_tokens == 4096
+    assert metric.load_s == 1.2
+
+
+def test_pipeline_records_metric_on_generation_failure(settings, tmp_path):
+    import httpx
+    from app.llm import OllamaClient
+    from app.pipeline import Engine
+    from app.storage import ProjectStore
+    from .conftest import FakeRenderer
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if b"format" in request.content:
+            return httpx.Response(200, json={"response": '{"system_name": "Test"}', "done_reason": "stop"})
+        return httpx.Response(
+            200,
+            json={
+                "response": "incomplete...",
+                "done_reason": "length",
+                "prompt_eval_count": 100,
+                "eval_count": 4096,
+                "load_duration": 500_000_000,
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    llm = OllamaClient(settings, client=httpx.AsyncClient(transport=transport, base_url="http://test"))
+    store = ProjectStore(tmp_path)
+    engine = Engine(settings, store, llm, FakeRenderer(tmp_path))
+
+    store.create(Project(
+        id="123456abcdef",
+        name="Test",
+        prompt="Build system",
+        status=ProjectStatus.created,
+        created_at=utcnow(),
+        updated_at=utcnow(),
+        diagrams={t: DiagramState(type=t) for t in DiagramType},
+    ), "research text")
+
+    asyncio.run(engine.run_generation("123456abcdef"))
+    loaded = store.load("123456abcdef")
+    failed_metrics = [m for m in loaded.metrics if not m.ok]
+    assert len(failed_metrics) > 0
+    assert failed_metrics[0].ok is False
+    assert "cut off" in (failed_metrics[0].error or "")
+    assert failed_metrics[0].completion_tokens == 4096
+

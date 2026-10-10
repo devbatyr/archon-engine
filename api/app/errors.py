@@ -8,7 +8,10 @@ class EngineError(Exception):
 
 
 class LLMError(EngineError):
-    pass
+    def __init__(self, message: str, metric: Any | None = None):
+        super().__init__(message)
+        self.message = message
+        self.metric = metric
 
 
 class RendererError(EngineError):

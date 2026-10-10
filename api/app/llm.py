@@ -10,6 +10,7 @@ import httpx
 
 from .config import Settings
 from .errors import LLMError
+from .models import CallMetric
 
 log = logging.getLogger("archon.llm")
 
@@ -26,6 +27,8 @@ class LLMResult:
     completion_tokens: int = 0
     done_reason: str = "stop"
     duration_s: float = 0.0
+    wait_s: float = 0.0
+    load_s: float = 0.0
 
 
 class LLMClient(Protocol):
@@ -62,31 +65,88 @@ class OllamaClient:
         if schema is not None:
             payload["format"] = schema
 
-        t0 = time.perf_counter()
-        async with self._sem:  # serialise: the GPU is shared with other workloads
-            data = await self._post_with_retry(payload)
-        duration_s = round(time.perf_counter() - t0, 3)
+        t_start = time.perf_counter()
+        wait_s = 0.0
+        duration_s = 0.0
+        try:
+            async with self._sem:  # serialise: the GPU is shared with other workloads
+                t_acquired = time.perf_counter()
+                wait_s = round(t_acquired - t_start, 3)
+                t_inf_start = time.perf_counter()
+                data = await self._post_with_retry(payload)
+                duration_s = round(time.perf_counter() - t_inf_start, 3)
+        except Exception as e:
+            if wait_s == 0.0:
+                wait_s = round(time.perf_counter() - t_start, 3)
+            elif duration_s == 0.0:
+                duration_s = round(time.perf_counter() - t_inf_start, 3)
+            metric = CallMetric(
+                stage="",
+                duration=duration_s,
+                duration_s=duration_s,
+                wait_s=wait_s,
+                load_s=0.0,
+                prompt_tokens=0,
+                completion_tokens=0,
+                tokens=0,
+                ok=False,
+                error=str(e),
+            )
+            if isinstance(e, LLMError):
+                e.metric = metric
+                raise
+            raise LLMError(str(e), metric=metric) from e
 
         text = data.get("response", "") or ""
         reason = data.get("done_reason", "") or ""
         prompt_tokens = int(data.get("prompt_eval_count") or 0)
         completion_tokens = int(data.get("eval_count") or 0)
+        load_duration_ns = int(data.get("load_duration") or 0)
+        load_s = round(load_duration_ns / 1e9, 3)
 
         log.info(
-            "Ollama generate: duration=%.2fs, prompt_tokens=%d, completion_tokens=%d, model=%s",
-            duration_s, prompt_tokens, completion_tokens, self.s.ollama_model,
+            "Ollama generate: wait=%.2fs, duration=%.2fs, load=%.2fs, prompt_tokens=%d, completion_tokens=%d, model=%s",
+            wait_s, duration_s, load_s, prompt_tokens, completion_tokens, self.s.ollama_model,
         )
 
         if reason == "length":
-            raise LLMError(f"model output was cut off at num_predict={self.s.num_predict}")
+            err_msg = f"model output was cut off at num_predict={self.s.num_predict}"
+            metric = CallMetric(
+                stage="",
+                duration=duration_s,
+                duration_s=duration_s,
+                wait_s=wait_s,
+                load_s=load_s,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                tokens=prompt_tokens + completion_tokens,
+                ok=False,
+                error=err_msg,
+            )
+            raise LLMError(err_msg, metric=metric)
         if not text.strip():
-            raise LLMError("model returned an empty response")
+            err_msg = "model returned an empty response"
+            metric = CallMetric(
+                stage="",
+                duration=duration_s,
+                duration_s=duration_s,
+                wait_s=wait_s,
+                load_s=load_s,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                tokens=prompt_tokens + completion_tokens,
+                ok=False,
+                error=err_msg,
+            )
+            raise LLMError(err_msg, metric=metric)
         return LLMResult(
             text=text,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             done_reason=reason or "stop",
             duration_s=duration_s,
+            wait_s=wait_s,
+            load_s=load_s,
         )
 
     async def _post_with_retry(self, payload: dict[str, Any]) -> dict[str, Any]:

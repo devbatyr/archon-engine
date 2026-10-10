@@ -169,9 +169,13 @@ class Engine:
             attempt=attempt,
             duration=res.duration_s,
             duration_s=res.duration_s,
+            wait_s=getattr(res, "wait_s", 0.0),
+            load_s=getattr(res, "load_s", 0.0),
             prompt_tokens=res.prompt_tokens,
             completion_tokens=res.completion_tokens,
             tokens=res.prompt_tokens + res.completion_tokens,
+            ok=True,
+            error=None,
         )
         await self.store.mutate(pid, lambda p: p.metrics.append(metric))
 
@@ -219,8 +223,17 @@ class Engine:
         try:
             for attempt in range(1, attempts + 1):
                 prompt = first_prompt if attempt == 1 else prompts.repair_prompt(dtype, code, error)
-                res = await self.llm.generate(system, prompt)
                 call_stage = stage if attempt == 1 else "repair"
+                try:
+                    res = await self.llm.generate(system, prompt)
+                except LLMError as e:
+                    if getattr(e, "metric", None):
+                        metric = e.metric
+                        metric.stage = call_stage
+                        metric.diagram = dtype.value
+                        metric.attempt = attempt
+                        await self.store.mutate(pid, lambda p: p.metrics.append(metric))
+                    raise
                 await self._record_call(pid, call_stage, dtype, attempt, res)
                 await self._check_ctx(pid, res)
                 code = sanitize.clean(res.text, dtype)
