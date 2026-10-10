@@ -3,142 +3,537 @@
   "actors": [
     {
       "name": "Retail Client",
-      "aliases": ["retail client", "розничный клиент", "физическое лицо", "клиент"]
+      "aliases": [
+        "retail client",
+        "розничный клиент",
+        "физическое лицо",
+        "клиент"
+      ]
     },
     {
       "name": "Corporate Client",
-      "aliases": ["corporate client", "корпоративный клиент", "юридическое лицо", "бизнес клиент"]
+      "aliases": [
+        "corporate client",
+        "корпоративный клиент",
+        "юридическое лицо",
+        "бизнес клиент"
+      ]
     },
     {
       "name": "Compliance Officer",
-      "aliases": ["compliance officer", "офицер комплаенс", "aml аналитик", "комплаенс"]
+      "aliases": [
+        "compliance officer",
+        "офицер комплаенс",
+        "aml аналитик",
+        "комплаенс"
+      ]
     },
     {
       "name": "Bank Operator",
-      "aliases": ["bank operator", "операционист", "сотрудник банка", "оператор"]
+      "aliases": [
+        "bank operator",
+        "операционист",
+        "сотрудник банка",
+        "оператор"
+      ]
     }
   ],
   "external_systems": [
     {
       "name": "Fast Payment System",
-      "aliases": ["сбп", "нспк", "fast payment system", "система быстрых платежей"]
+      "aliases": [
+        "сбп",
+        "нспк",
+        "fast payment system",
+        "система быстрых платежей"
+      ]
     },
     {
       "name": "Credit Bureau",
-      "aliases": ["бки", "credit bureau", "бюро кредитных историй"]
+      "aliases": [
+        "бки",
+        "credit bureau",
+        "бюро кредитных историй"
+      ]
     },
     {
       "name": "Tax Service API",
-      "aliases": ["фнс", "tax service api", "налоговая служба", "смэв"]
+      "aliases": [
+        "фнс",
+        "tax service api",
+        "налоговая служба",
+        "смэв"
+      ]
     },
     {
       "name": "SMS Gateway",
-      "aliases": ["sms gateway", "смс шлюз", "шлюз операторов связи"]
+      "aliases": [
+        "sms gateway",
+        "смс шлюз",
+        "шлюз операторов связи"
+      ]
+    },
+    {
+      "name": "National Currency Exchange",
+      "aliases": [
+        "national currency exchange",
+        "мосбиржа",
+        "московская биржа",
+        "moex",
+        "валютная биржа"
+      ]
     }
   ],
   "components": [
     {
       "name": "API Gateway",
       "kind": "gateway",
-      "aliases": ["api gateway", "envoy", "kong", "gateway"]
+      "aliases": [
+        "api gateway",
+        "envoy",
+        "kong",
+        "gateway"
+      ]
     },
     {
       "name": "Identity Provider",
       "kind": "service",
-      "aliases": ["identity provider", "keycloak", "idp", "auth service"]
+      "aliases": [
+        "identity provider",
+        "keycloak",
+        "idp",
+        "auth service"
+      ]
     },
     {
       "name": "Account Ledger Service",
       "kind": "service",
-      "aliases": ["account ledger service", "ledger service", "core banking", "ядро счетов"]
+      "aliases": [
+        "account ledger service",
+        "ledger service",
+        "core banking",
+        "ядро счетов"
+      ]
     },
     {
       "name": "Payment Processing Service",
       "kind": "service",
-      "aliases": ["payment processing service", "payment service", "процессинг платежей"]
+      "aliases": [
+        "payment processing service",
+        "payment service",
+        "процессинг платежей"
+      ]
     },
     {
       "name": "Fraud Detection Worker",
       "kind": "worker",
-      "aliases": ["fraud detection worker", "fraud worker", "антифрод воркер"]
+      "aliases": [
+        "fraud detection worker",
+        "fraud worker",
+        "антифрод воркер"
+      ]
     },
     {
       "name": "AML Screening Worker",
       "kind": "worker",
-      "aliases": ["aml screening worker", "aml worker", "воркер комплаенс"]
+      "aliases": [
+        "aml screening worker",
+        "aml worker",
+        "воркер комплаенс"
+      ]
     },
     {
       "name": "Reporting Worker",
       "kind": "worker",
-      "aliases": ["reporting worker", "report worker", "воркер отчётности"]
+      "aliases": [
+        "reporting worker",
+        "report worker",
+        "воркер отчётности"
+      ]
     },
     {
       "name": "Core PostgreSQL Cluster",
       "kind": "database",
-      "aliases": ["core postgresql cluster", "postgresql", "postgres", "база счетов"]
+      "aliases": [
+        "core postgresql cluster",
+        "postgresql",
+        "postgres",
+        "база счетов"
+      ]
     },
     {
       "name": "Apache Kafka",
       "kind": "queue",
-      "aliases": ["apache kafka", "kafka", "брокер kafka"]
+      "aliases": [
+        "apache kafka",
+        "kafka",
+        "брокер kafka"
+      ]
     },
     {
       "name": "Redis Cluster",
       "kind": "cache",
-      "aliases": ["redis cluster", "redis", "кэш redis"]
+      "aliases": [
+        "redis cluster",
+        "redis",
+        "кэш redis"
+      ]
     },
     {
       "name": "MinIO Document Storage",
       "kind": "object_storage",
-      "aliases": ["minio document storage", "minio", "s3", "хранилище документов"]
+      "aliases": [
+        "minio document storage",
+        "minio",
+        "s3",
+        "хранилище документов"
+      ]
+    },
+    {
+      "name": "Currency Exchange Gateway",
+      "kind": "gateway",
+      "aliases": [
+        "currency exchange gateway",
+        "currency gateway",
+        "валютный шлюз"
+      ]
+    },
+    {
+      "name": "Loyalty Bonus Worker",
+      "kind": "worker",
+      "aliases": [
+        "loyalty bonus worker",
+        "loyalty worker",
+        "воркер лояльности",
+        "бонусный воркер"
+      ]
+    },
+    {
+      "name": "ClickHouse Analytics DB",
+      "kind": "database",
+      "aliases": [
+        "clickhouse analytics db",
+        "clickhouse",
+        "аналитическая субд"
+      ]
     }
   ],
   "relations": [
-    { "source": "Retail Client", "target": "API Gateway" },
-    { "source": "Corporate Client", "target": "API Gateway" },
-    { "source": "Compliance Officer", "target": "API Gateway" },
-    { "source": "Bank Operator", "target": "API Gateway" },
-    { "source": "API Gateway", "target": "Identity Provider" },
-    { "source": "API Gateway", "target": "Payment Processing Service" },
-    { "source": "API Gateway", "target": "Account Ledger Service" },
-    { "source": "Payment Processing Service", "target": "Account Ledger Service" },
-    { "source": "Payment Processing Service", "target": "Apache Kafka" },
-    { "source": "Apache Kafka", "target": "Fraud Detection Worker" },
-    { "source": "Apache Kafka", "target": "AML Screening Worker" },
-    { "source": "Apache Kafka", "target": "Reporting Worker" },
-    { "source": "Payment Processing Service", "target": "Fast Payment System" },
-    { "source": "AML Screening Worker", "target": "Tax Service API" },
-    { "source": "Account Ledger Service", "target": "Core PostgreSQL Cluster" },
-    { "source": "Payment Processing Service", "target": "Redis Cluster" },
-    { "source": "Reporting Worker", "target": "MinIO Document Storage" },
-    { "source": "Reporting Worker", "target": "SMS Gateway" }
+    {
+      "source": "Retail Client",
+      "target": "API Gateway"
+    },
+    {
+      "source": "Corporate Client",
+      "target": "API Gateway"
+    },
+    {
+      "source": "Compliance Officer",
+      "target": "API Gateway"
+    },
+    {
+      "source": "Bank Operator",
+      "target": "API Gateway"
+    },
+    {
+      "source": "API Gateway",
+      "target": "Identity Provider"
+    },
+    {
+      "source": "API Gateway",
+      "target": "Payment Processing Service"
+    },
+    {
+      "source": "API Gateway",
+      "target": "Account Ledger Service"
+    },
+    {
+      "source": "Payment Processing Service",
+      "target": "Account Ledger Service"
+    },
+    {
+      "source": "Payment Processing Service",
+      "target": "Apache Kafka"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Fraud Detection Worker"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "AML Screening Worker"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Reporting Worker"
+    },
+    {
+      "source": "Payment Processing Service",
+      "target": "Fast Payment System"
+    },
+    {
+      "source": "AML Screening Worker",
+      "target": "Tax Service API"
+    },
+    {
+      "source": "Account Ledger Service",
+      "target": "Core PostgreSQL Cluster"
+    },
+    {
+      "source": "Payment Processing Service",
+      "target": "Redis Cluster"
+    },
+    {
+      "source": "Reporting Worker",
+      "target": "MinIO Document Storage"
+    },
+    {
+      "source": "Reporting Worker",
+      "target": "SMS Gateway"
+    },
+    {
+      "source": "Payment Processing Service",
+      "target": "Currency Exchange Gateway"
+    },
+    {
+      "source": "Currency Exchange Gateway",
+      "target": "National Currency Exchange"
+    },
+    {
+      "source": "Loyalty Bonus Worker",
+      "target": "ClickHouse Analytics DB"
+    }
   ],
   "data_entities": [
-    { "name": "clients", "aliases": ["clients", "клиенты"] },
-    { "name": "accounts", "aliases": ["accounts", "счета"] },
-    { "name": "transactions", "aliases": ["transactions", "транзакции", "операции"] },
-    { "name": "ledgers", "aliases": ["ledgers", "проводки"] },
-    { "name": "fraud_checks", "aliases": ["fraud_checks", "проверки антифрод"] },
-    { "name": "audit_logs", "aliases": ["audit_logs", "журнал аудита"] }
+    {
+      "name": "clients",
+      "aliases": [
+        "clients",
+        "клиенты"
+      ]
+    },
+    {
+      "name": "accounts",
+      "aliases": [
+        "accounts",
+        "счета"
+      ]
+    },
+    {
+      "name": "transactions",
+      "aliases": [
+        "transactions",
+        "транзакции",
+        "операции"
+      ]
+    },
+    {
+      "name": "ledgers",
+      "aliases": [
+        "ledgers",
+        "проводки"
+      ]
+    },
+    {
+      "name": "fraud_checks",
+      "aliases": [
+        "fraud_checks",
+        "проверки антифрод"
+      ]
+    },
+    {
+      "name": "audit_logs",
+      "aliases": [
+        "audit_logs",
+        "журнал аудита"
+      ]
+    },
+    {
+      "name": "exchange_rates",
+      "aliases": [
+        "exchange_rates",
+        "курсы валют",
+        "котировки"
+      ]
+    },
+    {
+      "name": "bonus_points",
+      "aliases": [
+        "bonus_points",
+        "бонусные баллы",
+        "баллы лояльности"
+      ]
+    }
   ],
   "data_relations": [
-    { "source": "accounts", "target": "clients" },
-    { "source": "transactions", "target": "accounts" },
-    { "source": "ledgers", "target": "transactions" },
-    { "source": "fraud_checks", "target": "transactions" },
-    { "source": "audit_logs", "target": "clients" }
+    {
+      "source": "accounts",
+      "target": "clients"
+    },
+    {
+      "source": "transactions",
+      "target": "accounts"
+    },
+    {
+      "source": "ledgers",
+      "target": "transactions"
+    },
+    {
+      "source": "fraud_checks",
+      "target": "transactions"
+    },
+    {
+      "source": "audit_logs",
+      "target": "clients"
+    },
+    {
+      "source": "bonus_points",
+      "target": "clients"
+    }
   ],
   "containers": [
-    { "name": "api-gateway", "networks": ["dmz-net", "app-net"], "aliases": ["gateway", "envoy"] },
-    { "name": "idp-service", "networks": ["app-net", "data-net"], "aliases": ["keycloak", "idp"] },
-    { "name": "ledger-service", "networks": ["app-net", "data-net"], "aliases": ["ledger", "ledger-service"] },
-    { "name": "payment-service", "networks": ["app-net", "worker-net", "data-net"], "aliases": ["payment", "payment-service"] },
-    { "name": "fraud-worker", "networks": ["worker-net", "data-net"], "aliases": ["fraud-worker"] },
-    { "name": "aml-worker", "networks": ["worker-net", "data-net"], "aliases": ["aml-worker"] },
-    { "name": "reporting-worker", "networks": ["worker-net", "data-net"], "aliases": ["reporting-worker"] },
-    { "name": "postgres-ledger", "networks": ["data-net"], "aliases": ["postgres", "postgresql"] },
-    { "name": "kafka-broker", "networks": ["worker-net"], "aliases": ["kafka"] },
-    { "name": "redis-cluster", "networks": ["app-net", "data-net"], "aliases": ["redis"] },
-    { "name": "minio-storage", "networks": ["data-net"], "aliases": ["minio"] }
+    {
+      "name": "api-gateway",
+      "networks": [
+        "dmz-net",
+        "app-net"
+      ],
+      "aliases": [
+        "gateway",
+        "envoy"
+      ]
+    },
+    {
+      "name": "idp-service",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "keycloak",
+        "idp"
+      ]
+    },
+    {
+      "name": "ledger-service",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "ledger",
+        "ledger-service"
+      ]
+    },
+    {
+      "name": "payment-service",
+      "networks": [
+        "app-net",
+        "worker-net",
+        "data-net"
+      ],
+      "aliases": [
+        "payment",
+        "payment-service"
+      ]
+    },
+    {
+      "name": "fraud-worker",
+      "networks": [
+        "worker-net",
+        "data-net"
+      ],
+      "aliases": [
+        "fraud-worker"
+      ]
+    },
+    {
+      "name": "aml-worker",
+      "networks": [
+        "worker-net",
+        "data-net"
+      ],
+      "aliases": [
+        "aml-worker"
+      ]
+    },
+    {
+      "name": "reporting-worker",
+      "networks": [
+        "worker-net",
+        "data-net"
+      ],
+      "aliases": [
+        "reporting-worker"
+      ]
+    },
+    {
+      "name": "postgres-ledger",
+      "networks": [
+        "data-net"
+      ],
+      "aliases": [
+        "postgres",
+        "postgresql"
+      ]
+    },
+    {
+      "name": "kafka-broker",
+      "networks": [
+        "worker-net"
+      ],
+      "aliases": [
+        "kafka"
+      ]
+    },
+    {
+      "name": "redis-cluster",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "redis"
+      ]
+    },
+    {
+      "name": "minio-storage",
+      "networks": [
+        "data-net"
+      ],
+      "aliases": [
+        "minio"
+      ]
+    },
+    {
+      "name": "currency-gateway",
+      "networks": [
+        "dmz-net",
+        "app-net"
+      ],
+      "aliases": [
+        "currency-gateway"
+      ]
+    },
+    {
+      "name": "loyalty-worker",
+      "networks": [
+        "worker-net",
+        "data-net"
+      ],
+      "aliases": [
+        "loyalty-worker"
+      ]
+    },
+    {
+      "name": "clickhouse-analytics",
+      "networks": [
+        "data-net"
+      ],
+      "aliases": [
+        "clickhouse-analytics",
+        "clickhouse"
+      ]
+    }
   ]
 }
