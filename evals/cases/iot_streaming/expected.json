@@ -97,10 +97,10 @@
     { "name": "alerts", "aliases": ["alerts", "тревоги", "алерты"] }
   ],
   "data_relations": [
-    { "source": "vehicle_assignments", "target": "vehicles" },
-    { "source": "vehicle_assignments", "target": "drivers" },
-    { "source": "telemetry_points", "target": "vehicles" },
-    { "source": "alerts", "target": "vehicles" }
+    { "source": "vehicles", "target": "vehicle_assignments" },
+    { "source": "drivers", "target": "vehicle_assignments" },
+    { "source": "vehicles", "target": "telemetry_points" },
+    { "source": "vehicles", "target": "alerts" }
   ],
   "containers": [
     { "name": "mqtt-broker", "networks": ["iot-ingress-net", "fleet-internal-net"], "aliases": ["emqx", "mqtt-broker", "mqtt"] },

@@ -367,28 +367,28 @@
   ],
   "data_relations": [
     {
-      "source": "accounts",
-      "target": "clients"
-    },
-    {
-      "source": "transactions",
+      "source": "clients",
       "target": "accounts"
     },
     {
-      "source": "ledgers",
+      "source": "accounts",
       "target": "transactions"
     },
     {
-      "source": "fraud_checks",
-      "target": "transactions"
+      "source": "transactions",
+      "target": "ledgers"
     },
     {
-      "source": "audit_logs",
-      "target": "clients"
+      "source": "transactions",
+      "target": "fraud_checks"
     },
     {
-      "source": "bonus_points",
-      "target": "clients"
+      "source": "clients",
+      "target": "audit_logs"
+    },
+    {
+      "source": "clients",
+      "target": "bonus_points"
     }
   ],
   "containers": [

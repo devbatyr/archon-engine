@@ -59,8 +59,7 @@
     { "source": "DocuWiki Monolith", "target": "Corporate LDAP" },
     { "source": "DocuWiki Monolith", "target": "PostgreSQL 16" },
     { "source": "DocuWiki Monolith", "target": "Redis" },
-    { "source": "DocuWiki Monolith", "target": "Celery Worker" },
-    { "source": "Celery Worker", "target": "Redis" },
+    { "source": "Redis", "target": "Celery Worker" },
     { "source": "Celery Worker", "target": "PostgreSQL 16" },
     { "source": "Celery Worker", "target": "SMTP Mail Server" }
   ],
@@ -72,11 +71,11 @@
     { "name": "attachments", "aliases": ["attachments", "вложения", "файлы"] }
   ],
   "data_relations": [
-    { "source": "articles", "target": "categories" },
-    { "source": "articles", "target": "users" },
-    { "source": "revisions", "target": "articles" },
-    { "source": "revisions", "target": "users" },
-    { "source": "attachments", "target": "articles" }
+    { "source": "categories", "target": "articles" },
+    { "source": "users", "target": "articles" },
+    { "source": "articles", "target": "revisions" },
+    { "source": "users", "target": "revisions" },
+    { "source": "articles", "target": "attachments" }
   ],
   "containers": [
     { "name": "nginx", "networks": ["docu-net"], "aliases": ["nginx", "reverse-proxy"] },

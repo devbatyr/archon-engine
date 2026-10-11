@@ -107,11 +107,11 @@
     { "name": "subscriptions", "aliases": ["subscriptions", "подписки"] }
   ],
   "data_relations": [
-    { "source": "users", "target": "tenants" },
-    { "source": "projects", "target": "tenants" },
-    { "source": "tasks", "target": "projects" },
-    { "source": "tasks", "target": "users" },
-    { "source": "subscriptions", "target": "tenants" }
+    { "source": "tenants", "target": "users" },
+    { "source": "tenants", "target": "projects" },
+    { "source": "projects", "target": "tasks" },
+    { "source": "users", "target": "tasks" },
+    { "source": "tenants", "target": "subscriptions" }
   ],
   "containers": [
     { "name": "api-gateway", "networks": ["public-net", "internal-net"], "aliases": ["gateway", "traefik", "nginx"] },

@@ -84,10 +84,10 @@
     { "name": "payments", "aliases": ["payments", "платежи"] }
   ],
   "data_relations": [
-    { "source": "orders", "target": "users" },
-    { "source": "order_items", "target": "orders" },
-    { "source": "order_items", "target": "products" },
-    { "source": "payments", "target": "orders" }
+    { "source": "users", "target": "orders" },
+    { "source": "orders", "target": "order_items" },
+    { "source": "products", "target": "order_items" },
+    { "source": "orders", "target": "payments" }
   ],
   "containers": [
     { "name": "api-gateway", "networks": ["frontend-net"], "aliases": ["gateway", "nginx", "api gateway", "api_gateway"] },
