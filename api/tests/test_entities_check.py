@@ -405,6 +405,33 @@ def test_validator_warns_on_suspicious_actor_relations():
     assert any("actor 'Customer' directly connects to database 'PostgreSQL'" in w for w in warnings)
 
 
+def test_repair_drops_suspicious_actor_relations():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="RabbitMQ", kind="broker"))
+    entities.relations.append(
+        Relation(source="Customer", target="Stripe", interaction="calls")
+    )
+    entities.relations.append(
+        Relation(source="Customer", target="RabbitMQ", interaction="publishes")
+    )
+    entities.relations.append(
+        Relation(source="Customer", target="PostgreSQL", interaction="calls")
+    )
+
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings)
+
+    # All suspicious actor relations should be dropped
+    assert not any(r.source == "Customer" and r.target == "Stripe" for r in repaired.relations)
+    assert not any(r.source == "Customer" and r.target == "RabbitMQ" for r in repaired.relations)
+    assert not any(r.source == "Customer" and r.target == "PostgreSQL" for r in repaired.relations)
+
+    # Legitimate actor -> API Gateway relation should remain
+    assert any(r.source == "Customer" and r.target == "API Gateway" for r in repaired.relations)
+    assert any("dropped 3 suspicious actor relations" in w for w in warnings)
+
+
+
 def test_ground_component_names_from_research_text():
     from app.models import Step
     entities = make_valid_entities()

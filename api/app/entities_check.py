@@ -516,24 +516,45 @@ def repair_entities_deterministic(
     # 3. Normalize relation directions by interaction
     normalize_relations_direction(entities)
 
-    # 4. Remove dangling relations and deduplicate by (source, target)
+    # 4. Remove dangling relations and suspicious actor relations
     actor_names = {a.name for a in entities.actors}
     ext_names = {e.name for e in entities.external_systems}
-    comp_names = {c.name for c in entities.components}
-    known_entities = actor_names | ext_names | comp_names
+    comp_by_name = {c.name: c for c in entities.components}
+    known_entities = actor_names | ext_names | set(comp_by_name.keys())
 
-    valid_relations = [
-        r for r in entities.relations
-        if r.source in known_entities and r.target in known_entities
-    ]
-    dropped_rels = len(entities.relations) - len(valid_relations)
-    if dropped_rels > 0:
-        dangling = [
-            f"{r.source}->{r.target}"
-            for r in entities.relations
-            if r.source not in known_entities or r.target not in known_entities
-        ]
-        warnings.append(f"entities: dropped {dropped_rels} dangling relations: {', '.join(dangling)}")
+    valid_relations = []
+    dropped_suspicious = []
+    dropped_dangling = []
+    for r in entities.relations:
+        if r.source not in known_entities or r.target not in known_entities:
+            dropped_dangling.append(f"{r.source}->{r.target}")
+            continue
+
+        # Suspicious actor relations: actor <-> external system
+        if (r.source in actor_names and r.target in ext_names) or (r.target in actor_names and r.source in ext_names):
+            act_n = r.source if r.source in actor_names else r.target
+            ext_n = r.target if r.source in actor_names else r.source
+            dropped_suspicious.append(f"actor '{act_n}' <-> external system '{ext_n}'")
+            continue
+
+        # Suspicious actor relations: actor <-> database / broker / queue / cache
+        tgt_comp = comp_by_name.get(r.target)
+        src_comp = comp_by_name.get(r.source)
+        if r.source in actor_names and tgt_comp and tgt_comp.kind in ("broker", "queue", "database", "cache"):
+            dropped_suspicious.append(f"actor '{r.source}' <-> {tgt_comp.kind} '{r.target}'")
+            continue
+        if r.target in actor_names and src_comp and src_comp.kind in ("broker", "queue", "database", "cache"):
+            dropped_suspicious.append(f"actor '{r.target}' <-> {src_comp.kind} '{r.source}'")
+            continue
+
+        valid_relations.append(r)
+
+    if dropped_dangling:
+        warnings.append(f"entities: dropped {len(dropped_dangling)} dangling relations: {', '.join(dropped_dangling)}")
+    if dropped_suspicious:
+        warnings.append(
+            f"entities: dropped {len(dropped_suspicious)} suspicious actor relations: {', '.join(dropped_suspicious)}"
+        )
     entities.relations = deduplicate_relations(valid_relations)
 
     # 5. Remove dangling scenario steps
