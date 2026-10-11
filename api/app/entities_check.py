@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from .models import DataRelation, Entities
+from .models import DataRelation, Entities, Relation
 
 
 @dataclass
@@ -322,6 +322,47 @@ def normalize_data_relations_direction(entities: Entities) -> None:
     entities.data_relations = normalized
 
 
+def deduplicate_relations(relations: list[Relation]) -> list[Relation]:
+    """Deduplicate relations by (source, target), merging protocols, descriptions and flags."""
+    deduped: dict[tuple[str, str], Relation] = {}
+    for r in relations:
+        key = (r.source, r.target)
+        if key not in deduped:
+            deduped[key] = Relation(
+                source=r.source,
+                target=r.target,
+                protocol=r.protocol,
+                description=r.description,
+                is_async=r.is_async,
+                interaction=r.interaction,
+            )
+        else:
+            existing = deduped[key]
+            # Merge protocols preserving order and uniqueness
+            p_parts: list[str] = []
+            for raw in (existing.protocol, r.protocol):
+                for p in raw.split(","):
+                    p_clean = p.strip()
+                    if p_clean and p_clean not in p_parts:
+                        p_parts.append(p_clean)
+            existing.protocol = ", ".join(p_parts)
+
+            # Merge descriptions
+            if not existing.description:
+                existing.description = r.description
+            elif r.description and r.description not in existing.description:
+                existing.description = f"{existing.description}; {r.description}"
+
+            # Merge is_async
+            existing.is_async = existing.is_async or r.is_async
+
+            # Merge interaction
+            if not existing.interaction:
+                existing.interaction = r.interaction
+
+    return list(deduped.values())
+
+
 def repair_entities_deterministic(
     entities: Entities,
     warnings: list[str] | None = None,
@@ -335,7 +376,7 @@ def repair_entities_deterministic(
     # 3. Normalize relation directions by interaction
     normalize_relations_direction(entities)
 
-    # 4. Remove dangling relations
+    # 4. Remove dangling relations and deduplicate by (source, target)
     actor_names = {a.name for a in entities.actors}
     ext_names = {e.name for e in entities.external_systems}
     comp_names = {c.name for c in entities.components}
@@ -353,7 +394,7 @@ def repair_entities_deterministic(
             if r.source not in known_entities or r.target not in known_entities
         ]
         warnings.append(f"entities: dropped {dropped_rels} dangling relations: {', '.join(dangling)}")
-    entities.relations = valid_relations
+    entities.relations = deduplicate_relations(valid_relations)
 
     # 5. Remove dangling scenario steps
     total_dropped_steps = 0

@@ -341,3 +341,42 @@ def test_deterministic_repair_normalizes_data_relations_direction_and_cardinalit
     assert rel.cardinality == "1:N"
 
 
+def test_deterministic_repair_deduplicates_relations_and_merges_protocols():
+    entities = make_valid_entities()
+    entities.relations = [
+        Relation(
+            source="Customer",
+            target="API Gateway",
+            protocol="HTTPS/REST",
+            description="Browses catalog",
+            is_async=False,
+            interaction="calls",
+        ),
+        Relation(
+            source="Customer",
+            target="API Gateway",
+            protocol="WebSocket",
+            description="Live updates",
+            is_async=True,
+            interaction="calls",
+        ),
+        Relation(
+            source="Customer",
+            target="API Gateway",
+            protocol="HTTPS/REST",
+            description="Browses catalog",
+            is_async=False,
+            interaction="calls",
+        ),
+    ]
+    repaired = repair_entities_deterministic(entities)
+    assert len(repaired.relations) == 1
+    rel = repaired.relations[0]
+    assert rel.source == "Customer"
+    assert rel.target == "API Gateway"
+    assert rel.protocol == "HTTPS/REST, WebSocket"
+    assert rel.is_async is True
+    assert "Browses catalog" in rel.description
+    assert "Live updates" in rel.description
+
+
