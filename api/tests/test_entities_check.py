@@ -327,6 +327,26 @@ def test_deterministic_repair_normalizes_relation_directions():
     assert publishes_rel.target == "RabbitMQ"
 
 
+def test_consumes_non_broker_preserves_direction_and_warns():
+    entities = make_valid_entities()
+    # Relation between two services marked as 'consumes' but neither is a broker
+    entities.relations.append(
+        Relation(
+            source="Order Service",
+            target="API Gateway",
+            interaction="consumes",
+            is_async=False,
+        )
+    )
+    warnings: list[str] = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings)
+    rel = next(r for r in repaired.relations if r.interaction == "consumes")
+    # Direction should NOT be flipped
+    assert rel.source == "Order Service"
+    assert rel.target == "API Gateway"
+    assert any("target is not a broker; keeping original direction" in w for w in warnings)
+
+
 def test_deterministic_repair_normalizes_data_relations_direction_and_cardinality():
     entities = make_valid_entities()
     # Inverted: orders -> customers (child -> parent, N:1)

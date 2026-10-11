@@ -405,20 +405,33 @@ def normalize_component_kinds_and_externals(entities: Entities) -> Entities:
     return entities
 
 
-def normalize_relations_direction(entities: Entities) -> None:
+def is_broker_component(comp_name: str, comp_by_name: dict[str, Component]) -> bool:
+    """Check if component is a message broker or queue, prioritizing kind over name."""
+    comp = comp_by_name.get(comp_name)
+    if not comp:
+        return False
+    if comp.kind in ("broker", "queue"):
+        return True
+    return any(w in comp.name.lower() for w in ("broker", "queue", "kafka", "rabbitmq"))
+
+
+def normalize_relations_direction(entities: Entities, warnings: list[str] | None = None) -> None:
     """Normalize async relation directions: broker -> consumer for consumes, producer -> broker for publishes."""
-    broker_names = {
-        c.name for c in entities.components if c.kind in ("broker", "queue")
-    } | {
-        c.name for c in entities.components if any(w in c.name.lower() for w in ("broker", "queue", "kafka", "rabbitmq"))
-    }
+    comp_by_name = {c.name: c for c in entities.components}
     for r in entities.relations:
         interaction = getattr(r, "interaction", "")
         if interaction == "consumes":
-            if r.source not in broker_names:
+            if is_broker_component(r.target, comp_by_name):
                 r.source, r.target = r.target, r.source
+            elif is_broker_component(r.source, comp_by_name):
+                pass
+            else:
+                if warnings is not None:
+                    warnings.append(
+                        f"entities: relation {r.source}->{r.target} has interaction='consumes' but target is not a broker; keeping original direction"
+                    )
         elif interaction == "publishes":
-            if r.source in broker_names and r.target not in broker_names:
+            if is_broker_component(r.source, comp_by_name) and not is_broker_component(r.target, comp_by_name):
                 r.source, r.target = r.target, r.source
 
 
@@ -514,7 +527,7 @@ def repair_entities_deterministic(
     normalize_component_kinds_and_externals(entities)
 
     # 3. Normalize relation directions by interaction
-    normalize_relations_direction(entities)
+    normalize_relations_direction(entities, warnings=warnings)
 
     # 4. Remove dangling relations and suspicious actor relations
     actor_names = {a.name for a in entities.actors}
