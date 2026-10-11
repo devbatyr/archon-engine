@@ -405,3 +405,38 @@ def test_validator_warns_on_suspicious_actor_relations():
     assert any("actor 'Customer' directly connects to database 'PostgreSQL'" in w for w in warnings)
 
 
+def test_ground_component_names_from_research_text():
+    from app.models import Step
+    entities = make_valid_entities()
+    # Add hallucinated component name "Kafka Cluster"
+    entities.components.append(Component(name="Kafka Cluster", kind="broker"))
+    entities.relations.append(
+        Relation(source="API Gateway", target="Kafka Cluster", interaction="publishes")
+    )
+    entities.scenarios[0].steps.append(
+        Step(sender="API Gateway", receiver="Kafka Cluster", message="OrderPlaced", kind="async")
+    )
+    entities.deployment.containers.append(
+        Container(name="kafka", component="Kafka Cluster")
+    )
+
+    research_text = "Система использует Apache Kafka как центральную шину сообщений."
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+
+    # Component should be renamed to "Apache Kafka"
+    comp_names = [c.name for c in repaired.components]
+    assert "Apache Kafka" in comp_names
+    assert "Kafka Cluster" not in comp_names
+
+    # Relations, steps, and container should be updated
+    assert any(r.target == "Apache Kafka" for r in repaired.relations)
+    assert not any(r.target == "Kafka Cluster" for r in repaired.relations)
+    assert any(s.receiver == "Apache Kafka" for s in repaired.scenarios[0].steps)
+    assert any(c.component == "Apache Kafka" for c in repaired.deployment.containers)
+
+    # Warning should be recorded
+    assert any("normalized component name 'Kafka Cluster' -> 'Apache Kafka'" in w for w in warnings)
+
+
+

@@ -468,12 +468,12 @@ async def extract_entities(
                     if ok:
                         repaired_stages.add(stage.name)
 
-            entities = repair_entities_deterministic(entities, warnings)
+            entities = repair_entities_deterministic(entities, warnings, research_text=text)
             val_res = validate_entities(entities)
             if val_res.is_valid:
                 break
 
-    entities = repair_entities_deterministic(entities, warnings)
+    entities = repair_entities_deterministic(entities, warnings, research_text=text)
     val_res = validate_entities(entities)
 
     for err in val_res.errors:

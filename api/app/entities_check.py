@@ -276,6 +276,120 @@ def validate_entities(entities: Entities) -> ValidationResult:
     return ValidationResult(issues=issues)
 
 
+COMMON_NAME_SUFFIXES = [
+    "cluster",
+    "server",
+    "service",
+    "broker",
+    "db",
+    "database",
+    "instance",
+    "system",
+    "кластер",
+    "сервис",
+    "сервер",
+    "брокер",
+    "бд",
+    "база данных",
+]
+
+
+def normalize_component_names_grounded(
+    entities: Entities,
+    research_text: str = "",
+    warnings: list[str] | None = None,
+) -> None:
+    """Ground and normalize component names against research text."""
+    if not research_text or not entities.components:
+        return
+    text_lower = research_text.lower()
+
+    for comp in entities.components:
+        old_name = comp.name.strip()
+        if not old_name:
+            continue
+        if old_name.lower() in text_lower:
+            continue
+
+        found_target: str | None = None
+
+        # 1. Check if name ends with common suffix
+        for suffix in COMMON_NAME_SUFFIXES:
+            pattern = rf"(?i)[-\s_]+{re.escape(suffix)}$"
+            if re.search(pattern, old_name):
+                candidate = re.sub(pattern, "", old_name).strip()
+                if candidate and candidate.lower() in text_lower:
+                    m_prefix = re.search(
+                        rf"\b(?:Apache\s+)?{re.escape(candidate)}\b",
+                        research_text,
+                        re.IGNORECASE,
+                    )
+                    if m_prefix:
+                        found_target = m_prefix.group(0)
+                    else:
+                        m = re.search(
+                            rf"\b{re.escape(candidate)}\b",
+                            research_text,
+                            re.IGNORECASE,
+                        )
+                        found_target = m.group(0) if m else candidate
+                    break
+
+        # 2. Check hyphenated names like "postgres-db", "rabbitmq-broker"
+        if not found_target and "-" in old_name:
+            parts = [p.strip() for p in old_name.split("-") if p.strip()]
+            for part in parts:
+                if part.lower() not in COMMON_NAME_SUFFIXES and part.lower() in text_lower:
+                    m = re.search(rf"\b{re.escape(part)}\b", research_text, re.IGNORECASE)
+                    if m:
+                        found_target = m.group(0)
+                        break
+
+        # 3. Check postgresql / postgres
+        if not found_target and old_name.lower() in ("postgres", "postgresql"):
+            m_pg = re.search(
+                r"\b(?:PostgreSQL|Postgres)(?:\s+\d+)?\b",
+                research_text,
+                re.IGNORECASE,
+            )
+            if m_pg:
+                found_target = m_pg.group(0)
+
+        # 4. Check if version number is present in research text
+        if not found_target:
+            m_ver = re.search(
+                rf"\b{re.escape(old_name)}(?:\s+\d+)\b",
+                research_text,
+                re.IGNORECASE,
+            )
+            if m_ver:
+                found_target = m_ver.group(0)
+
+        if found_target and found_target != old_name:
+            comp.name = found_target
+            if warnings is not None:
+                warnings.append(
+                    f"entities: normalized component name '{old_name}' -> '{found_target}' (grounded to research text)"
+                )
+            for r in entities.relations:
+                if r.source == old_name:
+                    r.source = found_target
+                if r.target == old_name:
+                    r.target = found_target
+            for scen in entities.scenarios:
+                for step in scen.steps:
+                    if step.sender == old_name:
+                        step.sender = found_target
+                    if step.receiver == old_name:
+                        step.receiver = found_target
+            for cnt in entities.deployment.containers:
+                if cnt.component == old_name:
+                    cnt.component = found_target
+        else:
+            if warnings is not None:
+                warnings.append(f"entities: component '{old_name}' not found verbatim in research text")
+
+
 def normalize_component_kinds_and_externals(entities: Entities) -> Entities:
     """Normalize component kinds by tech keywords and remove duplicate external systems."""
     ext_names_norm = {e.name.strip().lower() for e in entities.external_systems}
@@ -390,11 +504,13 @@ def deduplicate_relations(relations: list[Relation]) -> list[Relation]:
 def repair_entities_deterministic(
     entities: Entities,
     warnings: list[str] | None = None,
+    research_text: str = "",
 ) -> Entities:
     """Apply deterministic graph fixes to entities without LLM."""
     if warnings is None:
         warnings = []
 
+    normalize_component_names_grounded(entities, research_text=research_text, warnings=warnings)
     normalize_component_kinds_and_externals(entities)
 
     # 3. Normalize relation directions by interaction

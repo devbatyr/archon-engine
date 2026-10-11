@@ -142,7 +142,8 @@ Strict rules:
    - object/file storage like MinIO, S3 (kind: "object_storage")
    Assign accurate kinds according to technologies (e.g. PostgreSQL is ALWAYS database, RabbitMQ is ALWAYS broker/queue, Redis is ALWAYS cache/database).
    At least 1 component must be extracted!
-5. Use the same language (e.g. Russian / English) as in the source document for names and descriptions."""
+5. Use the same language (e.g. Russian / English) as in the source document for names and descriptions.
+6. Take entity names VERBATIM from the document text! Do NOT append words like 'Cluster', 'Service', 'Server', 'Broker', 'DB', or 'Database' unless they explicitly appear in the document text (e.g. if text says 'Apache Kafka' or 'Kafka', use that exact name, NOT 'Kafka Cluster'; if text says 'RabbitMQ', do NOT write 'rabbitmq-broker')."""
 
 
 STAGE2_INSTRUCTION = """STAGE 2: RELATIONSHIPS & COMMUNICATION
