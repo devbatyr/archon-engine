@@ -137,16 +137,16 @@ def extraction_prompts(user_prompt: str, research: str) -> tuple[str, str]:
 STAGE1_SYSTEM = """You are a senior software architect.
 Analyze the user request and research document to extract system boundaries, actors, external systems, and internal components.
 Strict rules:
-1. system_name: Clear, concise name of the system (e.g. Lavka, TeamFlow, FleetPulse).
-2. actors: Human users or external operational roles who interact with the system (e.g. Customer, Courier, Tenant Admin).
-3. external_systems: External third-party platforms, APIs, or services outside system boundaries (e.g. Stripe, Auth0, Slack API, SendGrid). NEVER put internal microservices, internal workers, or internal databases here!
+1. system_name: Clear, concise name of the system (e.g. SkillOrbit, ArchiveVault).
+2. actors: Human users or external operational roles who interact with the system (e.g. Student, Instructor, Support Specialist).
+3. external_systems: External third-party platforms, APIs, or services outside system boundaries (e.g. PayPal, Zoom API, Twilio, Turnitin). NEVER put internal microservices, internal workers, or internal databases here!
 4. components: ALL internal architectural components that make up the system:
    - ingress/gateways (kind: "gateway")
    - web frontends/SPAs (kind: "frontend")
    - backend services/APIs (kind: "service")
    - asynchronous background workers/consumers (kind: "worker")
    - message brokers / event streams like Kafka, RabbitMQ, MQTT (kind: "broker" or "queue")
-   - databases like PostgreSQL, MySQL, ClickHouse, TimescaleDB, MongoDB (kind: "database")
+   - databases like PostgreSQL, MySQL, MongoDB, SQLite (kind: "database")
    - caching systems like Redis, Memcached (kind: "cache")
    - object/file storage like MinIO, S3 (kind: "object_storage")
    Assign accurate kinds according to technologies (e.g. PostgreSQL is ALWAYS database, RabbitMQ is ALWAYS broker/queue, Redis is ALWAYS cache/database).
@@ -180,12 +180,12 @@ Output ONLY the JSON object conforming to the schema."""
 
 
 STAGE4_SCENARIOS = """You are a software architect.
-Extract 1-2 key end-to-end business workflows/scenarios (e.g. Order Checkout & Payment, Telemetry Processing).
+Extract 1-2 key end-to-end business workflows/scenarios (e.g. Course Enrollment & Payment, Assignment Grading Pipeline).
 Strict rules:
 1. Each scenario consists of an ordered sequence of interaction steps.
 2. In each step:
    - `sender` and `receiver` MUST be from the provided KNOWN ENTITIES list.
-   - `message` describes the action or call (e.g. "POST /orders", "Publish OrderCreated", "Charge payment").
+   - `message` describes the action or call (e.g. "POST /enrollments", "Publish VideoUploaded", "Verify transaction").
    - `kind` must be "sync" (request), "reply" (response), or "async" (event notification).
 Output ONLY the JSON object conforming to the schema."""
 
@@ -194,14 +194,14 @@ STAGE5_DEPLOYMENT = """You are a DevOps and infrastructure architect.
 Extract infrastructure and runtime deployment topology:
 Strict rules:
 1. hosts: Host machine OS or environment (e.g. "Ubuntu 24.04", "Docker Host").
-2. networks: Docker network names (e.g. "public-net", "internal-net").
-3. volumes: Persistent storage volumes (e.g. "pg_data", "redis_data").
+2. networks: Docker network names (e.g. "edge-net", "backend-net").
+3. volumes: Persistent storage volumes (e.g. "db_data", "media_cache").
 4. containers:
-   - `name`: container name in kebab-case (e.g. "api-gateway", "postgres", "worker").
+   - `name`: container name in kebab-case (e.g. "api-ingress", "course-catalog", "quiz-worker").
    - `component`: MUST specify the exact name of the internal component running inside this container from the KNOWN COMPONENTS list!
    - `ports`: Published ports in "host:container" format (e.g. ["80:80", "443:443"]).
-   - `volumes`: Volume mounts in "volume:/container/path" format (e.g. ["pg_data:/var/lib/postgresql/data"]).
-   - `networks`: List of networks the container connects to (e.g. ["public-net", "internal-net"]).
+   - `volumes`: Volume mounts in "volume:/container/path" format (e.g. ["db_data:/var/lib/postgresql/data"]).
+   - `networks`: List of networks the container connects to (e.g. ["edge-net", "backend-net"]).
    - `env_vars`: Configuration variable NAMES only (NEVER secrets or values!).
 Do NOT name containers after networks! Containers are services, networks are communication bridges.
 Output ONLY the JSON object conforming to the schema."""

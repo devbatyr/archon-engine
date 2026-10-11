@@ -1,0 +1,95 @@
+{
+  "system_name": "DeskFlow",
+  "actors": [
+    {
+      "name": "Сотрудники",
+      "aliases": ["сотрудники", "сотрудник", "employee", "employees", "работник"]
+    },
+    {
+      "name": "Офис-менеджеры",
+      "aliases": ["офис-менеджеры", "офис-менеджер", "office manager", "office managers", "администратор офиса"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Google Calendar API",
+      "aliases": ["google calendar api", "google calendar", "calendar api"]
+    },
+    {
+      "name": "BambooHR API",
+      "aliases": ["bamboohr api", "bamboohr", "hris"]
+    }
+  ],
+  "components": [
+    {
+      "name": "API Gateway",
+      "kind": "gateway",
+      "aliases": ["api gateway", "traefik", "gateway"]
+    },
+    {
+      "name": "Booking Service",
+      "kind": "service",
+      "aliases": ["booking service", "сервис бронирования"]
+    },
+    {
+      "name": "Notification Worker",
+      "kind": "worker",
+      "aliases": ["notification worker", "воркер уведомлений"]
+    },
+    {
+      "name": "Calendar Sync Worker",
+      "kind": "worker",
+      "aliases": ["calendar sync worker", "sync worker", "воркер синхронизации"]
+    },
+    {
+      "name": "RabbitMQ",
+      "kind": "queue",
+      "aliases": ["rabbitmq", "брокер сообщений", "message queue"]
+    },
+    {
+      "name": "PostgreSQL",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "база данных"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш"]
+    }
+  ],
+  "relations": [
+    { "source": "Сотрудники", "target": "API Gateway" },
+    { "source": "Офис-менеджеры", "target": "API Gateway" },
+    { "source": "API Gateway", "target": "Booking Service" },
+    { "source": "Booking Service", "target": "PostgreSQL" },
+    { "source": "Booking Service", "target": "Redis" },
+    { "source": "Booking Service", "target": "RabbitMQ" },
+    { "source": "RabbitMQ", "target": "Notification Worker" },
+    { "source": "RabbitMQ", "target": "Calendar Sync Worker" },
+    { "source": "Calendar Sync Worker", "target": "Google Calendar API" },
+    { "source": "Calendar Sync Worker", "target": "BambooHR API" },
+    { "source": "Notification Worker", "target": "PostgreSQL" }
+  ],
+  "data_entities": [
+    { "name": "employees", "aliases": ["employees", "сотрудники"] },
+    { "name": "offices", "aliases": ["offices", "офисы"] },
+    { "name": "meeting_rooms", "aliases": ["meeting_rooms", "переговорные", "комнаты"] },
+    { "name": "bookings", "aliases": ["bookings", "бронирования"] },
+    { "name": "notifications", "aliases": ["notifications", "уведомления"] }
+  ],
+  "data_relations": [
+    { "source": "employees", "target": "bookings" },
+    { "source": "offices", "target": "meeting_rooms" },
+    { "source": "meeting_rooms", "target": "bookings" },
+    { "source": "bookings", "target": "notifications" }
+  ],
+  "containers": [
+    { "name": "api-gateway", "networks": ["ingress-net", "office-net"], "aliases": ["api-gateway", "traefik", "gateway"] },
+    { "name": "booking-service", "networks": ["office-net"], "aliases": ["booking-service", "booking"] },
+    { "name": "notification-worker", "networks": ["office-net"], "aliases": ["notification-worker"] },
+    { "name": "calendar-sync-worker", "networks": ["office-net"], "aliases": ["calendar-sync-worker", "sync-worker"] },
+    { "name": "rabbitmq", "networks": ["office-net"], "aliases": ["rabbitmq"] },
+    { "name": "postgres", "networks": ["office-net"], "aliases": ["postgres", "postgresql"] },
+    { "name": "redis", "networks": ["office-net"], "aliases": ["redis"] }
+  ]
+}

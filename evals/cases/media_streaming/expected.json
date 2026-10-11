@@ -1,0 +1,103 @@
+{
+  "system_name": "StreamWave",
+  "actors": [
+    {
+      "name": "Зрители",
+      "aliases": ["зрители", "зритель", "пользователи", "viewers", "viewer", "пользователь"]
+    },
+    {
+      "name": "Авторы контента",
+      "aliases": ["авторы контента", "авторы", "автор", "creators", "creator"]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "CDN Provider",
+      "aliases": ["cdn provider", "cdn", "fastly", "cloudflare"]
+    },
+    {
+      "name": "DRM License API",
+      "aliases": ["drm license api", "drm", "widevine", "fairplay", "drm api"]
+    }
+  ],
+  "components": [
+    {
+      "name": "Edge Proxy",
+      "kind": "gateway",
+      "aliases": ["edge proxy", "nginx", "api gateway", "proxy"]
+    },
+    {
+      "name": "Catalog Service",
+      "kind": "service",
+      "aliases": ["catalog service", "каталог", "сервис каталога"]
+    },
+    {
+      "name": "Upload Service",
+      "kind": "service",
+      "aliases": ["upload service", "сервис загрузки"]
+    },
+    {
+      "name": "Transcoding Worker",
+      "kind": "worker",
+      "aliases": ["transcoding worker", "воркер транскодирования", "ffmpeg worker"]
+    },
+    {
+      "name": "Apache Kafka",
+      "kind": "broker",
+      "aliases": ["apache kafka", "kafka", "брокер сообщений"]
+    },
+    {
+      "name": "PostgreSQL",
+      "kind": "database",
+      "aliases": ["postgresql", "postgres", "база данных", "бд postgresql"]
+    },
+    {
+      "name": "Redis",
+      "kind": "cache",
+      "aliases": ["redis", "кэш redis"]
+    },
+    {
+      "name": "MinIO Storage",
+      "kind": "object_storage",
+      "aliases": ["minio storage", "minio", "s3", "объектное хранилище"]
+    }
+  ],
+  "relations": [
+    { "source": "Зрители", "target": "Edge Proxy" },
+    { "source": "Авторы контента", "target": "Edge Proxy" },
+    { "source": "Edge Proxy", "target": "Catalog Service" },
+    { "source": "Edge Proxy", "target": "Upload Service" },
+    { "source": "Edge Proxy", "target": "CDN Provider" },
+    { "source": "Upload Service", "target": "MinIO Storage" },
+    { "source": "Upload Service", "target": "Apache Kafka" },
+    { "source": "Apache Kafka", "target": "Transcoding Worker" },
+    { "source": "Transcoding Worker", "target": "MinIO Storage" },
+    { "source": "Transcoding Worker", "target": "DRM License API" },
+    { "source": "Transcoding Worker", "target": "PostgreSQL" },
+    { "source": "Catalog Service", "target": "PostgreSQL" },
+    { "source": "Catalog Service", "target": "Redis" }
+  ],
+  "data_entities": [
+    { "name": "channels", "aliases": ["channels", "каналы"] },
+    { "name": "videos", "aliases": ["videos", "видео"] },
+    { "name": "video_assets", "aliases": ["video_assets", "ассеты"] },
+    { "name": "playlists", "aliases": ["playlists", "плейлисты"] },
+    { "name": "views", "aliases": ["views", "просмотры"] }
+  ],
+  "data_relations": [
+    { "source": "channels", "target": "videos" },
+    { "source": "videos", "target": "video_assets" },
+    { "source": "channels", "target": "playlists" },
+    { "source": "videos", "target": "views" }
+  ],
+  "containers": [
+    { "name": "edge-proxy", "networks": ["edge-net", "media-net"], "aliases": ["edge-proxy", "proxy", "nginx"] },
+    { "name": "catalog-service", "networks": ["media-net"], "aliases": ["catalog-service", "catalog"] },
+    { "name": "upload-service", "networks": ["media-net"], "aliases": ["upload-service", "upload"] },
+    { "name": "transcoding-worker", "networks": ["media-net"], "aliases": ["transcoding-worker", "worker"] },
+    { "name": "kafka", "networks": ["media-net"], "aliases": ["kafka", "apache kafka"] },
+    { "name": "postgres", "networks": ["media-net"], "aliases": ["postgres", "postgresql"] },
+    { "name": "redis", "networks": ["media-net"], "aliases": ["redis"] },
+    { "name": "minio", "networks": ["media-net"], "aliases": ["minio"] }
+  ]
+}

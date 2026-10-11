@@ -385,3 +385,78 @@ def test_extract_entities_unfixable_errors_recorded_in_warnings_with_prefix(sett
     )
     assert any("entities: Mandatory section 'relations' is empty" in w for w in warnings)
 
+
+def test_no_eval_leakage():
+    import json
+    import re
+    from pathlib import Path
+
+    candidates = [
+        Path("/srv/evals"),
+        Path(__file__).resolve().parents[2] / "evals",
+        Path("evals"),
+    ]
+    evals_dir = next((c for c in candidates if c.is_dir() and (c / "cases").is_dir()), None)
+    assert evals_dir is not None, "evals directory not found"
+
+    app_dir = Path(__file__).resolve().parent.parent / "app"
+    prompts_text = (app_dir / "prompts.py").read_text(encoding="utf-8")
+    models_text = (app_dir / "extraction_models.py").read_text(encoding="utf-8")
+    combined = (prompts_text + "\n" + models_text).lower()
+
+    tech_whitelist = {
+        "api", "rest", "grpc", "http", "https", "sql", "amqp", "tcp", "mqtt", "websocket", "webhook", "smtp",
+        "gateway", "api gateway", "service", "worker", "broker", "queue", "message broker", "database",
+        "cache", "frontend", "ingress", "reverse proxy", "proxy", "system", "client", "backend", "spa",
+        "user", "users", "admin", "administrator", "editor", "reader", "author", "member",
+        "orders", "payments", "tasks", "products", "status", "id", "created_at", "email",
+        "string", "int", "uuid", "decimal", "timestamp", "boolean", "json", "pk", "fk", "uk",
+        "postgresql", "postgres", "mysql", "mongodb", "sqlite", "redis", "memcached",
+        "kafka", "apache kafka", "rabbitmq", "minio", "s3", "nginx", "docker", "python",
+        "fastapi", "linux", "ubuntu", "ubuntu 24.04", "react", "celery", "traefik", "envoy",
+    }
+
+    expected_files = sorted(evals_dir.glob("cases/*/expected.json"))
+    assert len(expected_files) >= 7, f"Expected at least 7 eval cases, found {len(expected_files)}"
+
+    leaks = []
+    for p in expected_files:
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+        items = []
+        for a in data.get("actors", []):
+            items.append(("actor", a["name"]))
+            for al in a.get("aliases", []):
+                items.append(("actor_alias", al))
+        for e in data.get("external_systems", []):
+            items.append(("ext_sys", e["name"]))
+            for al in e.get("aliases", []):
+                items.append(("ext_sys_alias", al))
+        for c in data.get("components", []):
+            items.append(("comp", c["name"]))
+            for al in c.get("aliases", []):
+                items.append(("comp_alias", al))
+        for d in data.get("deployment", {}).get("containers", []):
+            items.append(("container", d["name"]))
+            for al in d.get("aliases", []):
+                items.append(("container_alias", al))
+        for net in data.get("deployment", {}).get("networks", []):
+            items.append(("network", net))
+        for v in data.get("deployment", {}).get("volumes", []):
+            items.append(("volume", v))
+        for de in data.get("data_entities", []):
+            items.append(("data_entity", de["name"]))
+            for al in de.get("aliases", []):
+                items.append(("data_entity_alias", al))
+
+        for kind, val in items:
+            val_clean = val.strip().lower()
+            if not val_clean or val_clean in tech_whitelist:
+                continue
+            pattern = r"\b" + re.escape(val_clean) + r"\b"
+            if re.search(pattern, combined):
+                leaks.append((p.parent.name, kind, val))
+
+    assert not leaks, f"Eval leakage detected in prompts/models: {leaks}"
+
+

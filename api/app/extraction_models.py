@@ -20,19 +20,19 @@ ComponentKind = Literal[
 
 class ActorExtraction(BaseModel):
     name: str = Field(
-        description="Name of the person/role interacting with the system, e.g. Customer, Tenant Admin, Courier",
+        description="Name of the person/role interacting with the system, e.g. Student, Instructor, Support Specialist",
     )
     description: str = Field(
-        description="Role description and key actions, e.g. Registers account, places orders. Empty string if unknown.",
+        description="Role description and key actions, e.g. Enrolls in courses, submits assignments. Empty string if unknown.",
     )
 
 
 class ExternalSystemExtraction(BaseModel):
     name: str = Field(
-        description="Name of external 3rd-party service/API outside system boundary, e.g. Stripe, Auth0, Slack API, SendGrid",
+        description="Name of external 3rd-party service/API outside system boundary, e.g. PayPal, Zoom API, Twilio, Turnitin",
     )
     description: str = Field(
-        description="Purpose of integration, e.g. Recurring subscription billing. Empty string if unknown.",
+        description="Purpose of integration, e.g. Processing payments. Empty string if unknown.",
     )
     protocol: str = Field(
         description="Integration protocol, e.g. HTTPS/REST, Webhook, SMTP. Empty string if unknown.",
@@ -41,16 +41,16 @@ class ExternalSystemExtraction(BaseModel):
 
 class ComponentExtraction(BaseModel):
     name: str = Field(
-        description="Name of the internal component/service, e.g. API Gateway, Order Service, Billing Worker, PostgreSQL, Redis",
+        description="Name of the internal component/service, e.g. API Ingress, Course Catalog, Quiz Engine, PostgreSQL, Redis",
     )
     kind: ComponentKind = Field(
         description="Architectural role: 'gateway' (ingress/reverse proxy), 'frontend' (web/SPA), 'service' (backend API/service), "
         "'worker' (background processor), 'queue'/'broker' (message broker like Kafka, RabbitMQ), "
-        "'database' (RDBMS/NoSQL like PostgreSQL, ClickHouse), 'cache' (Redis, Memcached), "
+        "'database' (RDBMS/NoSQL like PostgreSQL, MySQL, MongoDB), 'cache' (Redis, Memcached), "
         "'object_storage' (S3, MinIO), or 'other'.",
     )
     tech: str = Field(
-        description="Technology/framework/language, e.g. FastAPI, Python, PostgreSQL 16, Kafka, Redis, React. Empty string if unknown.",
+        description="Technology/framework/language, e.g. FastAPI, Python, PostgreSQL, Kafka, Redis, React. Empty string if unknown.",
     )
     description: str = Field(
         description="Key responsibilities and functions. Empty string if unknown.",
@@ -68,7 +68,7 @@ class RelationExtraction(BaseModel):
         description="Communication protocol or payload format, e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook",
     )
     description: str = Field(
-        description="Purpose of interaction, e.g. Places order, Submits telemetry, Sends payment charge. Empty string if unknown.",
+        description="Purpose of interaction, e.g. Browses lectures, Enqueues grading task. Empty string if unknown.",
     )
     is_async: bool = Field(
         description="True if asynchronous/non-blocking interaction (message queues, brokers, webhooks, events), "
@@ -78,7 +78,7 @@ class RelationExtraction(BaseModel):
 
 class DataFieldExtraction(BaseModel):
     name: str = Field(
-        description="Column/attribute name, e.g. id, tenant_id, email, status, created_at",
+        description="Column/attribute name, e.g. id, course_id, email, status, created_at",
     )
     type: str = Field(
         description="Attribute data type: string, int, uuid, decimal, timestamp, boolean, json",
@@ -90,7 +90,7 @@ class DataFieldExtraction(BaseModel):
 
 class DataEntityExtraction(BaseModel):
     name: str = Field(
-        description="Table/entity name in snake_case, e.g. orders, users, order_items, tenants",
+        description="Table/entity name in snake_case, e.g. courses, lessons, enrollments, submissions",
     )
     fields: list[DataFieldExtraction] = Field(
         min_length=1,
@@ -109,7 +109,7 @@ class DataRelationExtraction(BaseModel):
         description="Relationship cardinality: '1:1' (one-to-one), '1:N' (one-to-many), 'N:1' (many-to-one), 'M:N' (many-to-many)",
     )
     label: str = Field(
-        description="Relationship label/verb, e.g. places, belongs_to, contains, references. Empty string if unknown.",
+        description="Relationship label/verb, e.g. contains, enrolls_in, references. Empty string if unknown.",
     )
 
 
@@ -121,7 +121,7 @@ class StepExtraction(BaseModel):
         description="Exact name of receiving actor or component",
     )
     message: str = Field(
-        description="Action or message label, e.g. POST /orders, Charge card via Stripe, Publish OrderCreated",
+        description="Action or message label, e.g. POST /enrollments, Publish VideoUploaded, Issue certificate",
     )
     kind: Literal["sync", "async", "reply"] = Field(
         description="Interaction style: 'sync' (request/call), 'reply' (response/return), 'async' (event/notification)",
@@ -130,7 +130,7 @@ class StepExtraction(BaseModel):
 
 class ScenarioExtraction(BaseModel):
     name: str = Field(
-        description="Scenario name, e.g. Customer Order Placement & Payment, Telemetry Data Ingestion",
+        description="Scenario name, e.g. Course Enrollment & Payment, Assignment Grading Pipeline",
     )
     steps: list[StepExtraction] = Field(
         min_length=1,
@@ -140,10 +140,10 @@ class ScenarioExtraction(BaseModel):
 
 class ContainerExtraction(BaseModel):
     name: str = Field(
-        description="Container name in kebab-case, e.g. api-gateway, order-service, postgres, redis",
+        description="Container name in kebab-case, e.g. api-ingress, course-catalog, quiz-worker",
     )
     component: str = Field(
-        description="Exact name of the internal architectural component executed in this container, e.g. API Gateway, PostgreSQL",
+        description="Exact name of the internal architectural component executed in this container, e.g. API Ingress, Course Catalog",
     )
     image: str = Field(
         description="Container image, e.g. nginx:alpine, postgres:16, python:3.12. Empty string if unknown.",
@@ -155,10 +155,10 @@ class ContainerExtraction(BaseModel):
         description="Published port mappings in host:container format, e.g. ['80:80', '443:443']. Empty list if none.",
     )
     volumes: list[str] = Field(
-        description="Volume mounts in volume_or_host_path:container_path format, e.g. ['pg_data:/var/lib/postgresql/data']. Empty list if none.",
+        description="Volume mounts in volume_or_host_path:container_path format, e.g. ['db_data:/var/lib/postgresql/data']. Empty list if none.",
     )
     networks: list[str] = Field(
-        description="Docker network names container connects to, e.g. ['public-net', 'internal-net']. Empty list if none.",
+        description="Docker network names container connects to, e.g. ['edge-net', 'backend-net']. Empty list if none.",
     )
     env_vars: list[str] = Field(
         description="Environment variable NAMES only (NEVER secrets or values!), e.g. ['DATABASE_URL', 'REDIS_URL']. Empty list if none.",
@@ -168,7 +168,7 @@ class ContainerExtraction(BaseModel):
 # Multi-stage extraction models without defaults:
 class SystemExtraction(BaseModel):
     system_name: str = Field(
-        description="Overall system name, e.g. Lavka, TeamFlow, FleetPulse, DocuWiki",
+        description="Overall system name, e.g. SkillOrbit, ArchiveVault",
     )
     summary: str = Field(
         description="High-level 1-2 sentence architectural summary of the system",
@@ -177,7 +177,7 @@ class SystemExtraction(BaseModel):
         description="Actors/users interacting with the system directly. Empty list if none mentioned.",
     )
     external_systems: list[ExternalSystemExtraction] = Field(
-        description="External third-party systems outside system boundaries (e.g. Stripe, SendGrid, Slack, Auth0). NEVER internal services! Empty list if none.",
+        description="External third-party systems outside system boundaries (e.g. PayPal, Zoom API, Twilio, Turnitin). NEVER internal services! Empty list if none.",
     )
     components: list[ComponentExtraction] = Field(
         min_length=1,
@@ -217,10 +217,10 @@ class DeploymentExtraction(BaseModel):
         description="Containers deploying the components. Each container should reference its internal component. Empty list if not containerized.",
     )
     networks: list[str] = Field(
-        description="Docker networks, e.g. ['public-net', 'internal-net']. Empty list if none.",
+        description="Docker networks, e.g. ['edge-net', 'backend-net']. Empty list if none.",
     )
     volumes: list[str] = Field(
-        description="Named volumes or persistent storage names, e.g. ['pg_data', 'redis_data']. Empty list if none.",
+        description="Named volumes or persistent storage names, e.g. ['db_data', 'media_cache']. Empty list if none.",
     )
 
 

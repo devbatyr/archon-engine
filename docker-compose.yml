@@ -81,4 +81,6 @@ services:
     build: ./api
     profiles: ["tools"]
     user: *user
+    volumes:
+      - ./evals:/srv/evals:ro
     command: ["pytest", "-q"]
