@@ -183,6 +183,8 @@ async def run_extraction_for_case(
     duration_s = sum(m.duration_s for m in metrics) if metrics else round(time.perf_counter() - t0, 2)
     prompt_tokens = sum(m.prompt_tokens for m in metrics)
     completion_tokens = sum(m.completion_tokens for m in metrics)
+    repair_attempts = max((m.attempt for m in metrics), default=1) - 1
+    stage_metrics = [m.model_dump(mode="json") for m in metrics]
 
     scores = evaluate_case(entities, expected) if not parse_error else {
         cat: calc_score(0, len(expected.get(cat, [])), 0)
@@ -196,6 +198,8 @@ async def run_extraction_for_case(
         "completion_tokens": completion_tokens,
         "clipped": clipped,
         "parse_error": parse_error,
+        "repair_attempts": repair_attempts,
+        "stage_metrics": stage_metrics,
         "scores": scores,
         "entities": entities.model_dump(mode="json"),
     }
@@ -220,6 +224,7 @@ def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
     durations = [r["duration_s"] for r in runs]
     prompt_tokens = [r["prompt_tokens"] for r in runs]
     completion_tokens = [r["completion_tokens"] for r in runs]
+    repair_attempts_list = [r.get("repair_attempts", 0) for r in runs]
 
     aggregated_scores: dict[str, Any] = {}
     for c in cats:
@@ -251,6 +256,7 @@ def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "duration_s": round(sum(durations) / len(durations), 2) if durations else 0.0,
         "prompt_tokens": int(sum(prompt_tokens) / len(prompt_tokens)) if prompt_tokens else 0,
         "completion_tokens": int(sum(completion_tokens) / len(completion_tokens)) if completion_tokens else 0,
+        "repair_attempts_mean": round(sum(repair_attempts_list) / len(repair_attempts_list), 2) if repair_attempts_list else 0,
         "clipped": any(r.get("clipped", False) for r in runs),
         "parse_error": next((r["parse_error"] for r in runs if r.get("parse_error")), None),
         "scores": aggregated_scores,

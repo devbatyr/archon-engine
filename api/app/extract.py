@@ -119,6 +119,8 @@ async def _call_stage(
         duration_s=duration_s,
         wait_s=getattr(res, "wait_s", 0.0),
         load_s=getattr(res, "load_s", 0.0),
+        prompt_eval_s=getattr(res, "prompt_eval_s", 0.0),
+        eval_s=getattr(res, "eval_s", 0.0),
         prompt_tokens=res.prompt_tokens,
         completion_tokens=res.completion_tokens,
         ok=True,

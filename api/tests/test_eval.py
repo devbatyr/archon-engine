@@ -198,4 +198,33 @@ def test_evaluate_case_relations_undirected():
     assert scores["relations_undirected"]["recall"] == 1.0
 
 
+def test_aggregate_case_runs_metrics():
+    runs = [
+        {
+            "case": "test",
+            "duration_s": 10.0,
+            "prompt_tokens": 100,
+            "completion_tokens": 50,
+            "repair_attempts": 1,
+            "clipped": False,
+            "parse_error": None,
+            "scores": {"actors": {"recall": 1.0, "precision": 1.0, "f1": 1.0}},
+        },
+        {
+            "case": "test",
+            "duration_s": 12.0,
+            "prompt_tokens": 110,
+            "completion_tokens": 60,
+            "repair_attempts": 2,
+            "clipped": False,
+            "parse_error": None,
+            "scores": {"actors": {"recall": 1.0, "precision": 1.0, "f1": 1.0}},
+        },
+    ]
+    agg = aggregate_case_runs(runs)
+    assert agg["repair_attempts_mean"] == 1.5
+    assert agg["duration_s"] == 11.0
+
+
+
 

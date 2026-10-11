@@ -191,6 +191,8 @@ class CallMetric(BaseModel):
     duration_s: float = 0.0
     wait_s: float = 0.0
     load_s: float = 0.0
+    prompt_eval_s: float = 0.0
+    eval_s: float = 0.0
     prompt_tokens: int = 0
     completion_tokens: int = 0
     ok: bool = True

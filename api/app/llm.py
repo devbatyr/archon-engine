@@ -29,6 +29,8 @@ class LLMResult:
     duration_s: float = 0.0
     wait_s: float = 0.0
     load_s: float = 0.0
+    prompt_eval_s: float = 0.0
+    eval_s: float = 0.0
 
 
 def _failed_metric(
@@ -37,6 +39,8 @@ def _failed_metric(
     duration_s: float,
     error: str,
     load_s: float = 0.0,
+    prompt_eval_s: float = 0.0,
+    eval_s: float = 0.0,
     prompt_tokens: int = 0,
     completion_tokens: int = 0,
     stage: str = "",
@@ -50,6 +54,8 @@ def _failed_metric(
         duration_s=duration_s,
         wait_s=wait_s,
         load_s=load_s,
+        prompt_eval_s=prompt_eval_s,
+        eval_s=eval_s,
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
         ok=False,
@@ -120,10 +126,14 @@ class OllamaClient:
         completion_tokens = int(data.get("eval_count") or 0)
         load_duration_ns = int(data.get("load_duration") or 0)
         load_s = round(load_duration_ns / 1e9, 3)
+        prompt_eval_duration_ns = int(data.get("prompt_eval_duration") or 0)
+        prompt_eval_s = round(prompt_eval_duration_ns / 1e9, 3)
+        eval_duration_ns = int(data.get("eval_duration") or 0)
+        eval_s = round(eval_duration_ns / 1e9, 3)
 
         log.info(
-            "Ollama generate: wait=%.2fs, duration=%.2fs, load=%.2fs, prompt_tokens=%d, completion_tokens=%d, model=%s",
-            wait_s, duration_s, load_s, prompt_tokens, completion_tokens, self.s.ollama_model,
+            "Ollama generate: wait=%.2fs, duration=%.2fs, load=%.2fs, prompt_eval=%.2fs, eval=%.2fs, prompt_tokens=%d, completion_tokens=%d, model=%s",
+            wait_s, duration_s, load_s, prompt_eval_s, eval_s, prompt_tokens, completion_tokens, self.s.ollama_model,
         )
 
         if reason == "length":
@@ -134,6 +144,8 @@ class OllamaClient:
                     wait_s=wait_s,
                     duration_s=duration_s,
                     load_s=load_s,
+                    prompt_eval_s=prompt_eval_s,
+                    eval_s=eval_s,
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,
                     error=err_msg,
@@ -147,6 +159,8 @@ class OllamaClient:
                     wait_s=wait_s,
                     duration_s=duration_s,
                     load_s=load_s,
+                    prompt_eval_s=prompt_eval_s,
+                    eval_s=eval_s,
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,
                     error=err_msg,
@@ -160,6 +174,8 @@ class OllamaClient:
             duration_s=duration_s,
             wait_s=wait_s,
             load_s=load_s,
+            prompt_eval_s=prompt_eval_s,
+            eval_s=eval_s,
         )
 
     async def _post_with_retry(self, payload: dict[str, Any]) -> dict[str, Any]:
