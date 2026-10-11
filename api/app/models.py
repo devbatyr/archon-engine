@@ -94,6 +94,7 @@ class DataField(BaseModel):
     name: str
     type: str = "string"
     key: Literal["", "PK", "FK", "UK"] = ""
+    references: str = Field(default="", description="Referenced table name for foreign key")
 
 
 class DataEntity(BaseModel):

@@ -176,7 +176,18 @@ def _apply_relations(ent: Entities, res: RelationsExtraction) -> None:
 
 def _apply_data(ent: Entities, res: DataExtraction) -> None:
     ent.data_entities = [
-        DataEntity(name=de.name, fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields])
+        DataEntity(
+            name=de.name,
+            fields=[
+                DataField(
+                    name=f.name,
+                    type=f.type,
+                    key=f.key,
+                    references=getattr(f, "references", ""),
+                )
+                for f in de.fields
+            ],
+        )
         for de in res.data_entities
     ]
     ent.data_relations = [

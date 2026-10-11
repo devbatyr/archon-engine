@@ -166,6 +166,7 @@ Strict rules:
 1. data_entities: List all database tables/entities mentioned in the architecture with typed fields:
    - Field types must be one word: string, int, uuid, decimal, timestamp, boolean, json.
    - Designate keys: "PK" for Primary Key, "FK" for Foreign Key, "UK" for Unique Key, or "" for regular columns.
+   - For foreign key fields (key: "FK"), specify `references` with the exact parent table name it references (e.g. course_id references "courses", dept_id references "departments", parent_id references same table).
 2. data_relations: Define foreign key relations between tables with cardinality:
    - `source`: ALWAYS the parent/referenced table (1).
    - `target`: ALWAYS the dependent table containing the FK (N).

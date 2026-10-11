@@ -435,6 +435,25 @@ def normalize_relations_direction(entities: Entities, warnings: list[str] | None
                 r.source, r.target = r.target, r.source
 
 
+def get_table_fk_bases(table_name: str) -> set[str]:
+    """Derive common FK column base names and stems from a table name."""
+    name = table_name.lower().strip()
+    bases = {name, f"{name}_id", f"{name}id"}
+    if name.endswith("ies") and len(name) > 3:
+        stem = name[:-3] + "y"
+        bases.update({stem, f"{stem}_id", f"{stem}id"})
+    elif name.endswith("sses") and len(name) > 4:
+        stem = name[:-2]
+        bases.update({stem, f"{stem}_id", f"{stem}id"})
+    elif name.endswith("ses") and len(name) > 3:
+        stem = name[:-2]
+        bases.update({stem, f"{stem}_id", f"{stem}id"})
+    elif name.endswith("s") and len(name) > 1:
+        stem = name[:-1]
+        bases.update({stem, f"{stem}_id", f"{stem}id"})
+    return bases
+
+
 def normalize_data_relations_direction(entities: Entities) -> None:
     """Normalize data relations direction: source is ALWAYS parent/referenced table, target is ALWAYS table with FK."""
     tables_map = {d.name: d.fields for d in entities.data_entities}
@@ -447,25 +466,39 @@ def normalize_data_relations_direction(entities: Entities) -> None:
         source_fields = tables_map.get(dr_source, [])
         target_fields = tables_map.get(dr_target, [])
 
-        target_stem = dr_target.rstrip("s").lower()
-        source_stem = dr_source.rstrip("s").lower()
-
-        source_has_fk_to_target = any(
-            f.key == "FK" and (target_stem in f.name.lower() or dr_target.lower() in f.name.lower())
+        # Priority 1: check explicit field.references
+        source_ref_target = any(
+            f.key == "FK" and getattr(f, "references", "").strip().lower() == dr_target.lower()
             for f in source_fields
-        ) or (any(f.key == "FK" for f in source_fields) and not any(f.key == "FK" for f in target_fields))
-
-        target_has_fk_to_source = any(
-            f.key == "FK" and (source_stem in f.name.lower() or dr_source.lower() in f.name.lower())
+        )
+        target_ref_source = any(
+            f.key == "FK" and getattr(f, "references", "").strip().lower() == dr_source.lower()
             for f in target_fields
-        ) or (any(f.key == "FK" for f in target_fields) and not any(f.key == "FK" for f in source_fields))
+        )
 
+        # Priority 2: fallback heuristic with accurate stems
+        target_bases = get_table_fk_bases(dr_target)
+        source_bases = get_table_fk_bases(dr_source)
+
+        source_has_fk_to_target = source_ref_target or any(
+            f.key == "FK" and (f.name.lower() in target_bases or any(b in f.name.lower() for b in target_bases))
+            for f in source_fields
+        )
+        target_has_fk_to_source = target_ref_source or any(
+            f.key == "FK" and (f.name.lower() in source_bases or any(b in f.name.lower() for b in source_bases))
+            for f in target_fields
+        )
+
+        should_invert = False
         if source_has_fk_to_target and not target_has_fk_to_source:
-            dr_source, dr_target = dr_target, dr_source
-            card = "1:N"
+            should_invert = True
         elif card == "N:1":
+            should_invert = True
+
+        if should_invert:
             dr_source, dr_target = dr_target, dr_source
-            card = "1:N"
+            if card == "N:1":
+                card = "1:N"
 
         normalized.append(
             DataRelation(source=dr_source, target=dr_target, cardinality=card, label=dr.label)
@@ -613,19 +646,42 @@ def repair_entities_deterministic(
     entities.data_relations = valid_data_rels
     normalize_data_relations_direction(entities)
 
-    # 7. Synthesize missing data_relation for FK fields if target table is identifiable
+    # 7. Synthesize missing data_relation per FK field if parent table is identifiable
     for d in entities.data_entities:
-        fk_fields = [f.name for f in d.fields if f.key == "FK"]
-        for fk in fk_fields:
-            has_rel = any(dr.source == d.name or dr.target == d.name for dr in entities.data_relations)
-            if not has_rel:
-                base = re.sub(r"(_id|Id)$", "", fk).strip().lower()
-                for other_name in data_table_names:
-                    if other_name != d.name and other_name.lower() in {base, base + "s", base + "es"}:
-                        entities.data_relations.append(
-                            DataRelation(source=other_name, target=d.name, cardinality="1:N", label=fk)
-                        )
+        for f in d.fields:
+            if f.key != "FK":
+                continue
+            parent_table: str | None = None
+            ref = getattr(f, "references", "").strip()
+            # 1. Explicit reference
+            if ref:
+                for tname in data_table_names:
+                    if tname.lower() == ref.lower():
+                        parent_table = tname
                         break
+            # 2. Self-reference check: parent_id, prev_id
+            if not parent_table and f.name.lower() in ("parent_id", "prev_id", "root_id"):
+                parent_table = d.name
+
+            # 3. Fallback heuristic from FK name
+            if not parent_table:
+                fk_clean = re.sub(r"(_id|Id)$", "", f.name).strip().lower()
+                for other_name in data_table_names:
+                    other_bases = get_table_fk_bases(other_name)
+                    if fk_clean in other_bases or f.name.lower() in other_bases:
+                        parent_table = other_name
+                        break
+
+            if parent_table:
+                already_has_rel = any(
+                    (dr.source == parent_table and dr.target == d.name)
+                    or (dr.source == d.name and dr.target == parent_table)
+                    for dr in entities.data_relations
+                )
+                if not already_has_rel:
+                    entities.data_relations.append(
+                        DataRelation(source=parent_table, target=d.name, cardinality="1:N", label=f.name)
+                    )
 
     return entities
 

@@ -361,6 +361,98 @@ def test_deterministic_repair_normalizes_data_relations_direction_and_cardinalit
     assert rel.cardinality == "1:N"
 
 
+def test_normalize_data_relations_preserves_one_to_one():
+    entities = make_valid_entities()
+    # Table invoices with FK to orders, but cardinality 1:1, inverted
+    entities.data_entities.append(
+        DataEntity(
+            name="invoices",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="order_id", type="uuid", key="FK", references="orders"),
+            ],
+        )
+    )
+    entities.data_relations = [
+        DataRelation(source="invoices", target="orders", cardinality="1:1"),
+    ]
+    repaired = repair_entities_deterministic(entities)
+    rel = next(r for r in repaired.data_relations if r.target == "invoices")
+    assert rel.source == "orders"
+    assert rel.target == "invoices"
+    assert rel.cardinality == "1:1"  # Preserved 1:1, not turned into 1:N!
+
+
+def test_data_relations_with_categories_addresses_and_statuses():
+    entities = make_valid_entities()
+    entities.data_entities.extend([
+        DataEntity(
+            name="categories",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="parent_id", type="uuid", key="FK"),
+            ],
+        ),
+        DataEntity(
+            name="products",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="category_id", type="uuid", key="FK"),
+            ],
+        ),
+        DataEntity(
+            name="addresses",
+            fields=[DataField(name="id", type="uuid", key="PK")],
+        ),
+        DataEntity(
+            name="users",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="address_id", type="uuid", key="FK"),
+            ],
+        ),
+    ])
+    # Inverted products -> categories
+    entities.data_relations = [
+        DataRelation(source="products", target="categories", cardinality="1:N"),
+    ]
+    repaired = repair_entities_deterministic(entities)
+    # products -> categories should be inverted to categories -> products
+    cat_prod = next(r for r in repaired.data_relations if r.target == "products")
+    assert cat_prod.source == "categories"
+
+    # Self-reference parent_id in categories should be synthesized
+    cat_self = next(r for r in repaired.data_relations if r.source == "categories" and r.target == "categories")
+    assert cat_self.label == "parent_id"
+
+    # address_id in users should synthesize addresses -> users
+    addr_rel = next(r for r in repaired.data_relations if r.target == "users")
+    assert addr_rel.source == "addresses"
+
+
+def test_data_relations_synthesizes_multiple_fks_per_table():
+    entities = make_valid_entities()
+    entities.data_entities.extend([
+        DataEntity(name="products", fields=[DataField(name="id", type="uuid", key="PK")]),
+        DataEntity(
+            name="order_items",
+            fields=[
+                DataField(name="id", type="uuid", key="PK"),
+                DataField(name="order_id", type="uuid", key="FK"),
+                DataField(name="product_id", type="uuid", key="FK"),
+            ],
+        ),
+    ])
+    entities.data_relations = []
+    repaired = repair_entities_deterministic(entities)
+    order_items_rels = [r for r in repaired.data_relations if r.target == "order_items"]
+    # Both order_id and product_id must be synthesized!
+    sources = {r.source for r in order_items_rels}
+    assert "orders" in sources
+    assert "products" in sources
+
+
+
 def test_deterministic_repair_deduplicates_relations_and_merges_protocols():
     entities = make_valid_entities()
     entities.relations = [
