@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from app.models import DataRelation, Entities
+from .models import DataRelation, Entities
 
 
 @dataclass

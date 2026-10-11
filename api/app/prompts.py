@@ -120,20 +120,6 @@ def repair_prompt(dtype: DiagramType, code: str, error: str) -> str:
     )
 
 
-EXTRACTION_SYSTEM = """You are a software architect. Extract the architecture of the described system into the given JSON schema.
-Rules:
-- Prefer facts stated in the USER REQUEST and RESEARCH document. Use the same language as the sources for names and descriptions.
-- If the sources do not specify something needed for a complete picture (e.g. no data model mentioned), infer a MINIMAL sensible set and list every inference in "assumptions".
-- relation/step endpoints (source, target, sender, receiver) must reuse exact names of actors, external_systems or components.
-- Scenarios: describe 1-3 key end-to-end flows with ordered steps.
-- Deployment: only what the sources imply; env_vars are variable NAMES only, never secret values.
-- Output only the JSON object."""
-
-
-def extraction_prompts(user_prompt: str, research: str) -> tuple[str, str]:
-    return EXTRACTION_SYSTEM, f"USER REQUEST:\n{user_prompt}\n\nRESEARCH DOCUMENT (markdown):\n{research}"
-
-
 STAGE1_SYSTEM = """You are a senior software architect.
 Analyze the user request and research document to extract system boundaries, actors, external systems, and internal components.
 Strict rules:

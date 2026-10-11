@@ -3,19 +3,7 @@ from __future__ import annotations
 from typing import Literal
 from pydantic import BaseModel, Field
 
-# Component kind definitions (includes frontend, broker alongside existing kinds)
-ComponentKind = Literal[
-    "gateway",
-    "frontend",
-    "service",
-    "worker",
-    "queue",
-    "broker",
-    "database",
-    "cache",
-    "object_storage",
-    "other",
-]
+from .models import ComponentKind
 
 
 class ActorExtraction(BaseModel):
@@ -225,18 +213,3 @@ class DeploymentExtraction(BaseModel):
     volumes: list[str] = Field(
         description="Named volumes or persistent storage names, e.g. ['db_data', 'media_cache']. Empty list if none.",
     )
-
-
-# Monolithic full extraction model (all fields required in JSON schema)
-class FullEntitiesExtraction(BaseModel):
-    system_name: str = Field(description="Overall system name")
-    summary: str = Field(description="High-level architectural summary")
-    actors: list[ActorExtraction] = Field(description="Actors/users")
-    external_systems: list[ExternalSystemExtraction] = Field(description="External 3rd-party systems")
-    components: list[ComponentExtraction] = Field(min_length=1, description="Internal architectural components")
-    relations: list[RelationExtraction] = Field(description="Connections between components/actors")
-    data_entities: list[DataEntityExtraction] = Field(description="Data entities/tables")
-    data_relations: list[DataRelationExtraction] = Field(description="Data relations")
-    scenarios: list[ScenarioExtraction] = Field(description="Scenarios")
-    deployment: DeploymentExtraction = Field(description="Infrastructure and deployment topology")
-    assumptions: list[str] = Field(description="Inferred architectural facts")

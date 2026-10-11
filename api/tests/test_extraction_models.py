@@ -3,7 +3,6 @@ from __future__ import annotations
 from app.extraction_models import (
     DataExtraction,
     DeploymentExtraction,
-    FullEntitiesExtraction,
     RelationsExtraction,
     ScenariosExtraction,
     SystemExtraction,
@@ -26,7 +25,7 @@ def test_system_extraction_schema_has_required_fields_and_min_items():
 
 
 def test_stage_schemas_have_all_fields_required_without_defaults():
-    for model_cls in (RelationsExtraction, DataExtraction, ScenariosExtraction, DeploymentExtraction, FullEntitiesExtraction):
+    for model_cls in (SystemExtraction, RelationsExtraction, DataExtraction, ScenariosExtraction, DeploymentExtraction):
         schema = model_cls.model_json_schema()
         required = set(schema.get("required", []))
         properties = set(schema.get("properties", {}).keys())
