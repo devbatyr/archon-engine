@@ -446,7 +446,7 @@ async def extract_entities(
                                 metrics,
                                 warnings,
                                 attempt=1 + repair_attempt,
-                                error_messages=None,
+                                error_messages=stage_errors.get(dep_stage.name),
                             )
                             repaired_stages.add(dep_stage.name)
 

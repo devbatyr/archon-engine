@@ -408,6 +408,82 @@ def test_system_repair_renames_component_and_reassembles_relations(settings):
     assert entities.deployment.containers[0].component == "Payment Gateway"
 
 
+def test_cascade_forwards_stage_errors_to_dependent_stages(settings):
+    # Both stage 1 and stage 2 have errors on initial extraction
+    initial_sys = SystemExtraction(
+        system_name="Lavka",
+        summary="eCommerce platform",
+        actors=[ActorExtraction(name="Customer", description="Shopper")],
+        external_systems=[],
+        components=[
+            ComponentExtraction(name="API Gateway", kind="gateway", tech="Nginx", description="Reverse proxy"),
+        ],
+        assumptions=[],
+    ).model_dump_json()
+
+    # Initial relations has a dangling source "NonExistentService"
+    initial_rel = RelationsExtraction(
+        relations=[
+            RelationExtraction(
+                source="NonExistentService",
+                target="API Gateway",
+                interaction="calls",
+                protocol="HTTPS",
+                description="Call",
+                is_async=False,
+            ),
+        ],
+    ).model_dump_json()
+
+    repaired_sys = SystemExtraction(
+        system_name="Lavka",
+        summary="eCommerce platform",
+        actors=[ActorExtraction(name="Customer", description="Shopper")],
+        external_systems=[],
+        components=[
+            ComponentExtraction(name="API Gateway", kind="gateway", tech="Nginx", description="Reverse proxy"),
+            ComponentExtraction(name="Order Service", kind="service", tech="FastAPI", description="Orders API"),
+        ],
+        assumptions=[],
+    ).model_dump_json()
+
+    cascaded_rel = RelationsExtraction(
+        relations=[
+            RelationExtraction(
+                source="Customer",
+                target="API Gateway",
+                interaction="calls",
+                protocol="HTTPS",
+                description="Call",
+                is_async=False,
+            ),
+        ],
+    ).model_dump_json()
+
+    script = [
+        initial_sys,
+        initial_rel,
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair call for extract_system
+        repaired_sys,
+        # Cascaded calls
+        cascaded_rel,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    # Check that in the cascaded call for extract_relations (call index 6), previous errors were included in prompt
+    cascaded_rel_call = llm.calls[6]
+    assert "PREVIOUS EXTRACTION HAD ERRORS:" in cascaded_rel_call["prompt"]
+    assert "Mandatory section 'relations' is empty" in cascaded_rel_call["prompt"]
+
+
+
 def test_extract_entities_repairs_data_stage_via_llm_loop(settings):
     script = [
         STAGE1_SAMPLE,
