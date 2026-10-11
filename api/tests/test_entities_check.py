@@ -380,3 +380,28 @@ def test_deterministic_repair_deduplicates_relations_and_merges_protocols():
     assert "Live updates" in rel.description
 
 
+def test_validator_warns_on_suspicious_actor_relations():
+    entities = make_valid_entities()
+    # Add external system and broker/database components
+    entities.components.append(Component(name="RabbitMQ", kind="broker"))
+    # Add suspicious relations: actor -> external system and actor -> broker
+    entities.relations.append(
+        Relation(source="Customer", target="Stripe", protocol="HTTPS", interaction="calls")
+    )
+    entities.relations.append(
+        Relation(source="Customer", target="RabbitMQ", protocol="AMQP", interaction="publishes")
+    )
+    entities.relations.append(
+        Relation(source="Customer", target="PostgreSQL", protocol="TCP", interaction="calls")
+    )
+
+    res = validate_entities(entities)
+    # The entities are valid (warnings do not fail validation)
+    assert res.is_valid
+
+    warnings = [w.message for w in res.warnings]
+    assert any("actor 'Customer' directly connects to external system 'Stripe'" in w for w in warnings)
+    assert any("actor 'Customer' directly connects to broker 'RabbitMQ'" in w for w in warnings)
+    assert any("actor 'Customer' directly connects to database 'PostgreSQL'" in w for w in warnings)
+
+

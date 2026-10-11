@@ -108,6 +108,7 @@ def validate_entities(entities: Entities) -> ValidationResult:
     known_entities = actor_names | ext_names | comp_names
 
     # 2. Relations endpoints
+    comp_by_name = {c.name: c for c in entities.components}
     for rel in entities.relations:
         if rel.source not in known_entities:
             issues.append(
@@ -127,6 +128,29 @@ def validate_entities(entities: Entities) -> ValidationResult:
                     message=f"Relation target '{rel.target}' not found in actors, external systems, or components.",
                 )
             )
+
+        # REVIEW-1.8: Warning for suspicious actor relations
+        if rel.source in actor_names:
+            if rel.target in ext_names:
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        stage="extract_relations",
+                        target=f"{rel.source}->{rel.target}",
+                        message=f"Suspicious relation: actor '{rel.source}' directly connects to external system '{rel.target}'.",
+                    )
+                )
+            elif rel.target in comp_by_name:
+                target_comp = comp_by_name[rel.target]
+                if target_comp.kind in ("broker", "queue", "database", "cache"):
+                    issues.append(
+                        ValidationIssue(
+                            severity="warning",
+                            stage="extract_relations",
+                            target=f"{rel.source}->{rel.target}",
+                            message=f"Suspicious relation: actor '{rel.source}' directly connects to {target_comp.kind} '{rel.target}'.",
+                        )
+                    )
 
     # 3. Scenarios endpoints
     for scen in entities.scenarios:
