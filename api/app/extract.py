@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass, field
 import logging
-from typing import Any, TypeVar
+from typing import Any, Callable, TypeVar
 
 from pydantic import BaseModel
 
@@ -137,6 +138,225 @@ async def _call_stage(
         raise ExtractionError(f"Failed to parse {stage_name} JSON: {e}", metrics=metrics, warnings=warnings) from e
 
 
+@dataclass
+class StageSpec:
+    name: str
+    system_prompt: str
+    build_user_prompt: Callable[[str, str, Entities], str]
+    build_schema: Callable[[Entities], dict[str, Any]]
+    model_cls: type[BaseModel]
+    apply_to_entities: Callable[[Entities, Any], None]
+    depends_on: list[str] = field(default_factory=list)
+
+
+def _apply_system(ent: Entities, res: SystemExtraction) -> None:
+    ent.system_name = res.system_name
+    ent.summary = res.summary
+    ent.actors = [Actor(name=a.name, description=a.description) for a in res.actors]
+    ent.external_systems = [ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in res.external_systems]
+    ent.components = [Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in res.components]
+    ent.assumptions = res.assumptions
+
+
+def _apply_relations(ent: Entities, res: RelationsExtraction) -> None:
+    ent.relations = [
+        Relation(
+            source=r.source,
+            target=r.target,
+            protocol=r.protocol,
+            description=r.description,
+            is_async=r.is_async,
+            interaction=getattr(r, "interaction", ""),
+        )
+        for r in res.relations
+    ]
+
+
+def _apply_data(ent: Entities, res: DataExtraction) -> None:
+    ent.data_entities = [
+        DataEntity(name=de.name, fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields])
+        for de in res.data_entities
+    ]
+    ent.data_relations = [
+        DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
+        for dr in res.data_relations
+    ]
+
+
+def _apply_scenarios(ent: Entities, res: ScenariosExtraction) -> None:
+    ent.scenarios = [
+        Scenario(
+            name=sc.name,
+            steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps],
+        )
+        for sc in res.scenarios
+    ]
+
+
+def _apply_deployment(ent: Entities, res: DeploymentExtraction) -> None:
+    ent.deployment = Deployment(
+        hosts=res.hosts,
+        containers=[
+            Container(
+                name=cnt.name,
+                component=cnt.component,
+                image=cnt.image,
+                host=cnt.host,
+                ports=cnt.ports,
+                volumes=cnt.volumes,
+                networks=cnt.networks,
+                env_vars=cnt.env_vars,
+            )
+            for cnt in res.containers
+        ],
+        networks=res.networks,
+        volumes=res.volumes,
+    )
+
+
+def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
+    return f"USER REQUEST:\n{prompt}\n\nRESEARCH DOCUMENT (markdown):\n{text}"
+
+
+def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
+    known_summary = (
+        f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
+        f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
+        f"Internal Components: {', '.join(c.name for c in ent.components)}"
+    )
+    return (
+        f"SYSTEM: {ent.system_name}\n"
+        f"KNOWN ENTITIES (source/target must be from this list):\n{known_summary}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+
+
+def _build_data_prompt(prompt: str, text: str, ent: Entities) -> str:
+    return (
+        f"SYSTEM: {ent.system_name}\n"
+        f"COMPONENTS:\n{', '.join(c.name for c in ent.components)}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+
+
+def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
+    known_summary = (
+        f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
+        f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
+        f"Internal Components: {', '.join(c.name for c in ent.components)}"
+    )
+    return (
+        f"SYSTEM: {ent.system_name}\n"
+        f"KNOWN ENTITIES:\n{known_summary}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+
+
+def _build_deployment_prompt(prompt: str, text: str, ent: Entities) -> str:
+    comp_names = [c.name for c in ent.components]
+    return (
+        f"SYSTEM: {ent.system_name}\n"
+        f"KNOWN COMPONENTS:\n{', '.join(comp_names)}\n\n"
+        f"USER REQUEST:\n{prompt}\n\n"
+        f"RESEARCH DOCUMENT (markdown):\n{text}"
+    )
+
+
+STAGES: list[StageSpec] = [
+    StageSpec(
+        name="extract_system",
+        system_prompt=prompts.STAGE1_SYSTEM,
+        build_user_prompt=_build_system_prompt,
+        build_schema=lambda ent: make_system_schema(),
+        model_cls=SystemExtraction,
+        apply_to_entities=_apply_system,
+        depends_on=[],
+    ),
+    StageSpec(
+        name="extract_relations",
+        system_prompt=prompts.STAGE2_RELATIONS,
+        build_user_prompt=_build_relations_prompt,
+        build_schema=lambda ent: make_relations_schema([a.name for a in ent.actors] + [x.name for x in ent.external_systems] + [c.name for c in ent.components]),
+        model_cls=RelationsExtraction,
+        apply_to_entities=_apply_relations,
+        depends_on=["extract_system"],
+    ),
+    StageSpec(
+        name="extract_data",
+        system_prompt=prompts.STAGE3_DATA,
+        build_user_prompt=_build_data_prompt,
+        build_schema=lambda ent: make_data_schema(),
+        model_cls=DataExtraction,
+        apply_to_entities=_apply_data,
+        depends_on=[],
+    ),
+    StageSpec(
+        name="extract_scenarios",
+        system_prompt=prompts.STAGE4_SCENARIOS,
+        build_user_prompt=_build_scenarios_prompt,
+        build_schema=lambda ent: make_scenarios_schema([a.name for a in ent.actors] + [x.name for x in ent.external_systems] + [c.name for c in ent.components]),
+        model_cls=ScenariosExtraction,
+        apply_to_entities=_apply_scenarios,
+        depends_on=["extract_system"],
+    ),
+    StageSpec(
+        name="extract_deployment",
+        system_prompt=prompts.STAGE5_DEPLOYMENT,
+        build_user_prompt=_build_deployment_prompt,
+        build_schema=lambda ent: make_deployment_schema([c.name for c in ent.components]),
+        model_cls=DeploymentExtraction,
+        apply_to_entities=_apply_deployment,
+        depends_on=["extract_system"],
+    ),
+]
+
+STAGE_MAP: dict[str, StageSpec] = {s.name: s for s in STAGES}
+
+
+async def _execute_stage(
+    stage: StageSpec,
+    llm: LLMClient,
+    settings: Settings,
+    prompt: str,
+    text: str,
+    entities: Entities,
+    metrics: list[CallMetric],
+    warnings: list[str],
+    attempt: int = 1,
+    error_messages: list[str] | None = None,
+) -> bool:
+    user_prompt = stage.build_user_prompt(prompt, text, entities)
+    if error_messages:
+        err_text = "\n".join(f"- {msg}" for msg in error_messages)
+        user_prompt = f"{user_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+    schema = stage.build_schema(entities)
+    try:
+        res = await _call_stage(
+            llm,
+            settings,
+            stage.name,
+            stage.system_prompt,
+            user_prompt,
+            schema,
+            stage.model_cls,
+            metrics,
+            warnings,
+            attempt=attempt,
+        )
+        stage.apply_to_entities(entities, res)
+        return True
+    except (ExtractionError, LLMError) as e:
+        if stage.name == "extract_system" and attempt == 1:
+            raise
+        log.warning("Stage %s attempt %d failed: %s", stage.name, attempt, e)
+        if attempt == 1:
+            warnings.append(f"entities: {stage.name} extraction skipped due to error: {e}")
+        return False
+
+
 async def extract_entities(
     llm: LLMClient,
     settings: Settings,
@@ -161,164 +381,19 @@ async def extract_entities(
     if clipped:
         warnings.append(f"research.md was shortened to {settings.max_research_chars} chars to fit the context window")
 
-    # Stage 1: System, actors, external systems, components
-    sys_prompt = f"USER REQUEST:\n{prompt}\n\nRESEARCH DOCUMENT (markdown):\n{text}"
-    sys_res = await _call_stage(
-        llm,
-        settings,
-        "extract_system",
-        prompts.STAGE1_SYSTEM,
-        sys_prompt,
-        SystemExtraction.model_json_schema(),
-        SystemExtraction,
-        metrics,
-        warnings,
-    )
-
-    known_names = [a.name for a in sys_res.actors] + [x.name for x in sys_res.external_systems] + [c.name for c in sys_res.components]
-    names_summary = (
-        f"Actors: {', '.join(a.name for a in sys_res.actors) or 'None'}\n"
-        f"External Systems: {', '.join(x.name for x in sys_res.external_systems) or 'None'}\n"
-        f"Internal Components: {', '.join(c.name for c in sys_res.components)}"
-    )
-
-    # Stage 2: Relations
-    rel_prompt = (
-        f"SYSTEM: {sys_res.system_name}\n"
-        f"KNOWN ENTITIES (source/target must be from this list):\n{names_summary}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
-    )
-    rel_res = await _call_stage(
-        llm,
-        settings,
-        "extract_relations",
-        prompts.STAGE2_RELATIONS,
-        rel_prompt,
-        make_relations_schema(known_names),
-        RelationsExtraction,
-        metrics,
-        warnings,
-    )
-
-    # Stage 3: Data entities and relations
-    data_prompt = (
-        f"SYSTEM: {sys_res.system_name}\n"
-        f"COMPONENTS:\n{', '.join(c.name for c in sys_res.components)}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
-    )
-    try:
-        data_res = await _call_stage(
+    entities = Entities()
+    for stage in STAGES:
+        await _execute_stage(
+            stage,
             llm,
             settings,
-            "extract_data",
-            prompts.STAGE3_DATA,
-            data_prompt,
-            DataExtraction.model_json_schema(),
-            DataExtraction,
+            prompt,
+            text,
+            entities,
             metrics,
             warnings,
+            attempt=1,
         )
-    except Exception as e:
-        log.warning("Stage extract_data failed: %s; falling back to empty data model", e)
-        warnings.append(f"entities: data extraction skipped due to error: {e}")
-        data_res = DataExtraction(data_entities=[], data_relations=[])
-
-    # Stage 4: Scenarios
-    scn_prompt = (
-        f"SYSTEM: {sys_res.system_name}\n"
-        f"KNOWN ENTITIES:\n{names_summary}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
-    )
-    try:
-        scn_res = await _call_stage(
-            llm,
-            settings,
-            "extract_scenarios",
-            prompts.STAGE4_SCENARIOS,
-            scn_prompt,
-            make_scenarios_schema(known_names),
-            ScenariosExtraction,
-            metrics,
-            warnings,
-        )
-    except (ExtractionError, LLMError) as e:
-        log.warning("Stage extract_scenarios failed: %s; falling back to empty scenarios", e)
-        warnings.append(f"entities: scenarios extraction skipped due to error: {e}")
-        scn_res = ScenariosExtraction(scenarios=[])
-
-    # Stage 5: Deployment
-    comp_names = [c.name for c in sys_res.components]
-    dep_prompt = (
-        f"SYSTEM: {sys_res.system_name}\n"
-        f"KNOWN COMPONENTS:\n{', '.join(comp_names)}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
-    )
-    try:
-        dep_res = await _call_stage(
-            llm,
-            settings,
-            "extract_deployment",
-            prompts.STAGE5_DEPLOYMENT,
-            dep_prompt,
-            make_deployment_schema(comp_names),
-            DeploymentExtraction,
-            metrics,
-            warnings,
-        )
-    except (ExtractionError, LLMError) as e:
-        log.warning("Stage extract_deployment failed: %s; falling back to empty deployment", e)
-        warnings.append(f"entities: deployment extraction skipped due to error: {e}")
-        dep_res = DeploymentExtraction(hosts=[], containers=[], networks=[], volumes=[])
-
-    entities = Entities(
-        system_name=sys_res.system_name,
-        summary=sys_res.summary,
-        actors=[Actor(name=a.name, description=a.description) for a in sys_res.actors],
-        external_systems=[ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems],
-        components=[Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components],
-        relations=[Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async, interaction=getattr(r, "interaction", "")) for r in rel_res.relations],
-        data_entities=[
-            DataEntity(
-                name=de.name,
-                fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields],
-            )
-            for de in data_res.data_entities
-        ],
-        data_relations=[
-            DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
-            for dr in data_res.data_relations
-        ],
-        scenarios=[
-            Scenario(
-                name=sc.name,
-                steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps],
-            )
-            for sc in scn_res.scenarios
-        ],
-        deployment=Deployment(
-            hosts=dep_res.hosts,
-            containers=[
-                Container(
-                    name=cnt.name,
-                    component=cnt.component,
-                    image=cnt.image,
-                    host=cnt.host,
-                    ports=cnt.ports,
-                    volumes=cnt.volumes,
-                    networks=cnt.networks,
-                    env_vars=cnt.env_vars,
-                )
-                for cnt in dep_res.containers
-            ],
-            networks=dep_res.networks,
-            volumes=dep_res.volumes,
-        ),
-        assumptions=sys_res.assumptions,
-    )
 
     # Deterministic normalization and integrity validation loop (Phase 1.5/1b)
     entities = normalize_component_kinds_and_externals(entities)
@@ -330,140 +405,21 @@ async def extract_entities(
             for err in val_res.errors:
                 stage_errors.setdefault(err.stage, []).append(err.message)
 
-            if "extract_system" in stage_errors:
-                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_system"])
-                rep_sys_prompt = f"{sys_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
-                try:
-                    sys_res = await _call_stage(
+            for stage_name, errs in stage_errors.items():
+                stage = STAGE_MAP.get(stage_name)
+                if stage:
+                    await _execute_stage(
+                        stage,
                         llm,
                         settings,
-                        "extract_system",
-                        prompts.STAGE1_SYSTEM,
-                        rep_sys_prompt,
-                        make_system_schema(),
-                        SystemExtraction,
+                        prompt,
+                        text,
+                        entities,
                         metrics,
                         warnings,
                         attempt=1 + repair_attempt,
+                        error_messages=errs,
                     )
-                    entities.system_name = sys_res.system_name
-                    entities.summary = sys_res.summary
-                    entities.actors = [Actor(name=a.name, description=a.description) for a in sys_res.actors]
-                    entities.external_systems = [ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems]
-                    entities.components = [Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components]
-                    entities.assumptions = sys_res.assumptions
-                except (ExtractionError, LLMError) as e:
-                    log.warning("Repair extract_system attempt %d failed: %s", repair_attempt, e)
-
-            if "extract_relations" in stage_errors:
-                known_names = [a.name for a in entities.actors] + [x.name for x in entities.external_systems] + [c.name for c in entities.components]
-                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_relations"])
-                rep_rel_prompt = f"{rel_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
-                try:
-                    rel_res = await _call_stage(
-                        llm,
-                        settings,
-                        "extract_relations",
-                        prompts.STAGE2_RELATIONS,
-                        rep_rel_prompt,
-                        make_relations_schema(known_names),
-                        RelationsExtraction,
-                        metrics,
-                        warnings,
-                        attempt=1 + repair_attempt,
-                    )
-                    entities.relations = [Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async, interaction=getattr(r, "interaction", "")) for r in rel_res.relations]
-                except (ExtractionError, LLMError) as e:
-                    log.warning("Repair extract_relations attempt %d failed: %s", repair_attempt, e)
-
-            if "extract_data" in stage_errors:
-                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_data"])
-                rep_data_prompt = f"{data_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
-                try:
-                    data_res = await _call_stage(
-                        llm,
-                        settings,
-                        "extract_data",
-                        prompts.STAGE3_DATA,
-                        rep_data_prompt,
-                        make_data_schema(),
-                        DataExtraction,
-                        metrics,
-                        warnings,
-                        attempt=1 + repair_attempt,
-                    )
-                    entities.data_entities = [
-                        DataEntity(name=de.name, fields=[DataField(name=f.name, type=f.type, key=f.key) for f in de.fields])
-                        for de in data_res.data_entities
-                    ]
-                    entities.data_relations = [
-                        DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
-                        for dr in data_res.data_relations
-                    ]
-                except (ExtractionError, LLMError) as e:
-                    log.warning("Repair extract_data attempt %d failed: %s", repair_attempt, e)
-
-            if "extract_scenarios" in stage_errors:
-                known_names = [a.name for a in entities.actors] + [x.name for x in entities.external_systems] + [c.name for c in entities.components]
-                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_scenarios"])
-                rep_scn_prompt = f"{scn_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
-                try:
-                    scn_res = await _call_stage(
-                        llm,
-                        settings,
-                        "extract_scenarios",
-                        prompts.STAGE4_SCENARIOS,
-                        rep_scn_prompt,
-                        make_scenarios_schema(known_names),
-                        ScenariosExtraction,
-                        metrics,
-                        warnings,
-                        attempt=1 + repair_attempt,
-                    )
-                    entities.scenarios = [
-                        Scenario(name=sc.name, steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps])
-                        for sc in scn_res.scenarios
-                    ]
-                except (ExtractionError, LLMError) as e:
-                    log.warning("Repair extract_scenarios attempt %d failed: %s", repair_attempt, e)
-
-            if "extract_deployment" in stage_errors:
-                comp_names = [c.name for c in entities.components]
-                err_text = "\n".join(f"- {msg}" for msg in stage_errors["extract_deployment"])
-                rep_dep_prompt = f"{dep_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
-                try:
-                    dep_res = await _call_stage(
-                        llm,
-                        settings,
-                        "extract_deployment",
-                        prompts.STAGE5_DEPLOYMENT,
-                        rep_dep_prompt,
-                        make_deployment_schema(comp_names),
-                        DeploymentExtraction,
-                        metrics,
-                        warnings,
-                        attempt=1 + repair_attempt,
-                    )
-                    entities.deployment = Deployment(
-                        hosts=dep_res.hosts,
-                        containers=[
-                            Container(
-                                name=cnt.name,
-                                component=cnt.component,
-                                image=cnt.image,
-                                host=cnt.host,
-                                ports=cnt.ports,
-                                volumes=cnt.volumes,
-                                networks=cnt.networks,
-                                env_vars=cnt.env_vars,
-                            )
-                            for cnt in dep_res.containers
-                        ],
-                        networks=dep_res.networks,
-                        volumes=dep_res.volumes,
-                    )
-                except (ExtractionError, LLMError) as e:
-                    log.warning("Repair extract_deployment attempt %d failed: %s", repair_attempt, e)
 
             entities = repair_entities_deterministic(entities)
             val_res = validate_entities(entities)
