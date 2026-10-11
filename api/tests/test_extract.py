@@ -12,6 +12,7 @@ from app.extraction_models import (
     DataEntityExtraction,
     DataExtraction,
     DataFieldExtraction,
+    DataRelationExtraction,
     DeploymentExtraction,
     ExternalSystemExtraction,
     RelationExtraction,
@@ -55,8 +56,16 @@ STAGE3_SAMPLE = DataExtraction(
                 DataFieldExtraction(name="customer_id", type="uuid", key="FK"),
             ],
         ),
+        DataEntityExtraction(
+            name="customers",
+            fields=[
+                DataFieldExtraction(name="id", type="uuid", key="PK"),
+            ],
+        ),
     ],
-    data_relations=[],
+    data_relations=[
+        DataRelationExtraction(source="customers", target="orders", cardinality="1:N", label="customer_id")
+    ],
 ).model_dump_json()
 
 STAGE4_SAMPLE = ScenariosExtraction(
@@ -112,7 +121,7 @@ def test_staged_extract_entities_success(settings):
     assert entities.system_name == "Lavka"
     assert len(entities.components) == 3
     assert len(entities.relations) == 3
-    assert len(entities.data_entities) == 1
+    assert len(entities.data_entities) == 2
     assert len(entities.scenarios) == 1
     assert len(entities.deployment.containers) == 1
     assert entities.deployment.containers[0].component == "API Gateway"
@@ -183,6 +192,60 @@ def test_clip_text():
     assert "[... middle of the document omitted ...]" in text
 
 
+STAGE1_BROKEN = SystemExtraction(
+    system_name="Lavka",
+    summary="eCommerce platform",
+    actors=[ActorExtraction(name="Customer", description="Shopper")],
+    external_systems=[ExternalSystemExtraction(name="Stripe", description="Payments", protocol="HTTPS")],
+    components=[
+        ComponentExtraction(name="Stripe", kind="service", tech="REST", description="Payments"),
+    ],
+    assumptions=[],
+).model_dump_json()
+
+STAGE3_BROKEN = DataExtraction(
+    data_entities=[
+        DataEntityExtraction(
+            name="invoices",
+            fields=[
+                DataFieldExtraction(name="id", type="uuid", key="PK"),
+                DataFieldExtraction(name="client_uuid", type="uuid", key="FK"),
+            ],
+        ),
+    ],
+    data_relations=[],
+).model_dump_json()
+
+STAGE4_BROKEN = ScenariosExtraction(
+    scenarios=[
+        ScenarioExtraction(
+            name="Checkout",
+            steps=[
+                StepExtraction(sender="UnknownActor", receiver="API Gateway", message="POST", kind="sync"),
+            ],
+        ),
+    ],
+).model_dump_json()
+
+STAGE5_BROKEN = DeploymentExtraction(
+    hosts=["Ubuntu 24.04"],
+    containers=[
+        ContainerExtraction(
+            name="public-net",
+            component="API Gateway",
+            image="nginx",
+            host="Ubuntu 24.04",
+            ports=[],
+            volumes=[],
+            networks=["public-net"],
+            env_vars=[],
+        ),
+    ],
+    networks=["public-net"],
+    volumes=[],
+).model_dump_json()
+
+
 def test_extract_entities_repairs_empty_relations_via_llm_loop(settings):
     # Initial 5 stages: stage 2 returns empty relations
     initial_script = [
@@ -204,6 +267,103 @@ def test_extract_entities_repairs_empty_relations_via_llm_loop(settings):
     repair_metric = metrics[-1]
     assert repair_metric.stage == "extract_relations"
     assert repair_metric.attempt == 2
+
+
+def test_extract_entities_repairs_system_stage_via_llm_loop(settings):
+    script = [
+        STAGE1_BROKEN,
+        STAGE2_SAMPLE,
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair call for extract_system
+        STAGE1_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert len(entities.components) == 3
+    repair_metric = next(m for m in metrics if m.attempt == 2)
+    assert repair_metric.stage == "extract_system"
+
+
+def test_extract_entities_repairs_data_stage_via_llm_loop(settings):
+    script = [
+        STAGE1_SAMPLE,
+        STAGE2_SAMPLE,
+        STAGE3_BROKEN,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair call for extract_data
+        STAGE3_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert len(entities.data_entities) == 2
+    repair_metric = next(m for m in metrics if m.attempt == 2)
+    assert repair_metric.stage == "extract_data"
+
+
+def test_extract_entities_repairs_scenarios_stage_via_llm_loop(settings):
+    script = [
+        STAGE1_SAMPLE,
+        STAGE2_SAMPLE,
+        STAGE3_SAMPLE,
+        STAGE4_BROKEN,
+        STAGE5_SAMPLE,
+        # Repair call for extract_scenarios
+        STAGE4_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert len(entities.scenarios[0].steps) == 1
+    assert entities.scenarios[0].steps[0].sender == "Customer"
+    repair_metric = next(m for m in metrics if m.attempt == 2)
+    assert repair_metric.stage == "extract_scenarios"
+
+
+def test_extract_entities_repairs_deployment_stage_via_llm_loop(settings):
+    script = [
+        STAGE1_SAMPLE,
+        STAGE2_SAMPLE,
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_BROKEN,
+        # Repair call for extract_deployment
+        STAGE5_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert entities.deployment.containers[0].name == "api-gateway"
+    repair_metric = next(m for m in metrics if m.attempt == 2)
+    assert repair_metric.stage == "extract_deployment"
+
+
+def test_extract_entities_does_not_swallow_programmer_error(settings, monkeypatch):
+    import app.extract as extract_mod
+
+    def bugged_schema():
+        raise NameError("make_broken_schema is not defined")
+
+    monkeypatch.setattr(extract_mod, "make_system_schema", bugged_schema)
+
+    script = [
+        STAGE1_BROKEN,
+        STAGE2_SAMPLE,
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+    ]
+    llm = ScriptableLLM(script=script)
+    with pytest.raises(NameError, match="make_broken_schema"):
+        asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
 
 
 def test_extract_entities_unfixable_errors_recorded_in_warnings_with_prefix(settings):

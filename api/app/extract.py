@@ -31,7 +31,11 @@ from .models import (
     Scenario,
     Step,
 )
-from .entities_check import repair_entities_deterministic, validate_entities
+from .entities_check import (
+    normalize_component_kinds_and_externals,
+    repair_entities_deterministic,
+    validate_entities,
+)
 from . import prompts, sanitize
 
 log = logging.getLogger("archon.extract")
@@ -54,6 +58,14 @@ def make_relations_schema(known_names: list[str]) -> dict[str, Any]:
         schema["$defs"]["RelationExtraction"]["properties"]["source"]["enum"] = known_names
         schema["$defs"]["RelationExtraction"]["properties"]["target"]["enum"] = known_names
     return schema
+
+
+def make_system_schema() -> dict[str, Any]:
+    return copy.deepcopy(SystemExtraction.model_json_schema())
+
+
+def make_data_schema() -> dict[str, Any]:
+    return copy.deepcopy(DataExtraction.model_json_schema())
 
 
 def make_scenarios_schema(known_names: list[str]) -> dict[str, Any]:
@@ -232,7 +244,7 @@ async def extract_entities(
             metrics,
             warnings,
         )
-    except Exception as e:
+    except (ExtractionError, LLMError) as e:
         log.warning("Stage extract_scenarios failed: %s; falling back to empty scenarios", e)
         warnings.append(f"entities: scenarios extraction skipped due to error: {e}")
         scn_res = ScenariosExtraction(scenarios=[])
@@ -257,7 +269,7 @@ async def extract_entities(
             metrics,
             warnings,
         )
-    except Exception as e:
+    except (ExtractionError, LLMError) as e:
         log.warning("Stage extract_deployment failed: %s; falling back to empty deployment", e)
         warnings.append(f"entities: deployment extraction skipped due to error: {e}")
         dep_res = DeploymentExtraction(hosts=[], containers=[], networks=[], volumes=[])
@@ -308,8 +320,8 @@ async def extract_entities(
         assumptions=sys_res.assumptions,
     )
 
-    # Deterministic repair and integrity validation loop (Phase 1.5)
-    entities = repair_entities_deterministic(entities)
+    # Deterministic normalization and integrity validation loop (Phase 1.5/1b)
+    entities = normalize_component_kinds_and_externals(entities)
     val_res = validate_entities(entities)
 
     if not val_res.is_valid and settings.max_repair_attempts > 0:
@@ -340,7 +352,7 @@ async def extract_entities(
                     entities.external_systems = [ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems]
                     entities.components = [Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components]
                     entities.assumptions = sys_res.assumptions
-                except Exception as e:
+                except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_system attempt %d failed: %s", repair_attempt, e)
 
             if "extract_relations" in stage_errors:
@@ -361,7 +373,7 @@ async def extract_entities(
                         attempt=1 + repair_attempt,
                     )
                     entities.relations = [Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async) for r in rel_res.relations]
-                except Exception as e:
+                except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_relations attempt %d failed: %s", repair_attempt, e)
 
             if "extract_data" in stage_errors:
@@ -388,7 +400,7 @@ async def extract_entities(
                         DataRelation(source=dr.source, target=dr.target, cardinality=dr.cardinality, label=dr.label)
                         for dr in data_res.data_relations
                     ]
-                except Exception as e:
+                except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_data attempt %d failed: %s", repair_attempt, e)
 
             if "extract_scenarios" in stage_errors:
@@ -412,7 +424,7 @@ async def extract_entities(
                         Scenario(name=sc.name, steps=[Step(sender=st.sender, receiver=st.receiver, message=st.message, kind=st.kind) for st in sc.steps])
                         for sc in scn_res.scenarios
                     ]
-                except Exception as e:
+                except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_scenarios attempt %d failed: %s", repair_attempt, e)
 
             if "extract_deployment" in stage_errors:
@@ -450,7 +462,7 @@ async def extract_entities(
                         networks=dep_res.networks,
                         volumes=dep_res.volumes,
                     )
-                except Exception as e:
+                except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_deployment attempt %d failed: %s", repair_attempt, e)
 
             entities = repair_entities_deterministic(entities)

@@ -252,21 +252,24 @@ def validate_entities(entities: Entities) -> ValidationResult:
     return ValidationResult(issues=issues)
 
 
-def repair_entities_deterministic(entities: Entities) -> Entities:
-    """Apply deterministic graph fixes to entities without LLM."""
-    # 1. Deduplicate external systems in components
+def normalize_component_kinds_and_externals(entities: Entities) -> Entities:
+    """Normalize component kinds by tech keywords and remove duplicate external systems."""
     ext_names_norm = {e.name.strip().lower() for e in entities.external_systems}
     entities.components = [
         c for c in entities.components if c.name.strip().lower() not in ext_names_norm
     ]
-
-    # 2. Auto-correct component kind using keyword rules
     for comp in entities.components:
         text = f"{comp.name} {comp.tech}".strip()
         for pattern, allowed_kinds, suggested_kind in TECH_KIND_RULES:
             if pattern.search(text) and comp.kind not in allowed_kinds:
                 comp.kind = suggested_kind  # type: ignore[assignment]
                 break
+    return entities
+
+
+def repair_entities_deterministic(entities: Entities) -> Entities:
+    """Apply deterministic graph fixes to entities without LLM."""
+    normalize_component_kinds_and_externals(entities)
 
     # 3. Remove dangling relations
     actor_names = {a.name for a in entities.actors}
