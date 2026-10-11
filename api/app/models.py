@@ -75,11 +75,19 @@ class Component(BaseModel):
 
 
 class Relation(BaseModel):
+    """Architectural relationship between entities.
+
+    Direction conventions:
+    - Synchronous calls ('calls'): initiator -> callee (e.g. Service -> PostgreSQL, Actor -> Gateway).
+    - Asynchronous message flow ('publishes'/'consumes'): producer -> broker -> consumer (e.g. Service -> Broker -> Worker).
+    - Webhook ('webhook'): sender -> receiver (e.g. Stripe API -> Gateway).
+    """
     source: str
     target: str
     protocol: str = ""
     description: str = ""
     is_async: bool = False
+    interaction: str = Field(default="", description="Interaction type: 'calls', 'publishes', 'consumes', or 'webhook'")
 
 
 class DataField(BaseModel):
@@ -94,6 +102,13 @@ class DataEntity(BaseModel):
 
 
 class DataRelation(BaseModel):
+    """Foreign key relationship between database tables.
+
+    Direction conventions:
+    - source is ALWAYS the parent/referenced table (1 side).
+    - target is ALWAYS the dependent/child table containing the foreign key (N side).
+    - cardinality is relative to parent: '1:1', '1:N', 'M:N' (canonical form uses 1:N rather than N:1).
+    """
     source: str
     target: str
     cardinality: Literal["1:1", "1:N", "N:1", "M:N"] = "1:N"

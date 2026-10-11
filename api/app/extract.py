@@ -280,7 +280,7 @@ async def extract_entities(
         actors=[Actor(name=a.name, description=a.description) for a in sys_res.actors],
         external_systems=[ExternalSystem(name=x.name, description=x.description, protocol=x.protocol) for x in sys_res.external_systems],
         components=[Component(name=c.name, kind=c.kind, tech=c.tech, description=c.description) for c in sys_res.components],
-        relations=[Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async) for r in rel_res.relations],
+        relations=[Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async, interaction=getattr(r, "interaction", "")) for r in rel_res.relations],
         data_entities=[
             DataEntity(
                 name=de.name,
@@ -372,7 +372,7 @@ async def extract_entities(
                         warnings,
                         attempt=1 + repair_attempt,
                     )
-                    entities.relations = [Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async) for r in rel_res.relations]
+                    entities.relations = [Relation(source=r.source, target=r.target, protocol=r.protocol, description=r.description, is_async=r.is_async, interaction=getattr(r, "interaction", "")) for r in rel_res.relations]
                 except (ExtractionError, LLMError) as e:
                     log.warning("Repair extract_relations attempt %d failed: %s", repair_attempt, e)
 
@@ -469,6 +469,9 @@ async def extract_entities(
             val_res = validate_entities(entities)
             if val_res.is_valid:
                 break
+
+    entities = repair_entities_deterministic(entities)
+    val_res = validate_entities(entities)
 
     for err in val_res.errors:
         warnings.append(f"entities: {err.message}")

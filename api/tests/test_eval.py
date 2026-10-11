@@ -169,3 +169,33 @@ def test_aggregate_case_runs():
     assert rel["empty_rate"] == 0.5
 
 
+def test_evaluate_case_relations_undirected():
+    # Model extracted B -> A (inverted), expected has A -> B
+    entities = Entities(
+        components=[
+            Component(name="Order Service", kind="service"),
+            Component(name="PostgreSQL", kind="database"),
+        ],
+        relations=[
+            Relation(source="PostgreSQL", target="Order Service"),
+        ],
+    )
+    expected = {
+        "components": [
+            {"name": "Order Service", "kind": "service"},
+            {"name": "PostgreSQL", "kind": "database"},
+        ],
+        "relations": [
+            {"source": "Order Service", "target": "PostgreSQL"},
+        ],
+    }
+    scores = evaluate_case(entities, expected)
+    # Directed metric fails
+    assert scores["relations"]["matched"] == 0
+    assert scores["relations"]["recall"] == 0.0
+    # Undirected diagnostic metric succeeds
+    assert scores["relations_undirected"]["matched"] == 1
+    assert scores["relations_undirected"]["recall"] == 1.0
+
+
+

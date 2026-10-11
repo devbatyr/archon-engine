@@ -159,9 +159,14 @@ STAGE2_RELATIONS = """You are a senior software architect.
 Extract all relationships and communication links between the system's entities (actors, external systems, and internal components).
 Strict rules:
 1. Every relation's `source` and `target` MUST be chosen from the provided KNOWN ENTITIES list. Do NOT invent new entity names.
-2. For each link, specify the communication protocol or method (e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook).
-3. Set `is_async: true` for asynchronous/event-driven communications (queues, message brokers, webhooks, background events) and `false` for synchronous request/response (HTTP, RPC, SQL queries).
-4. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems.
+2. Interaction patterns and directions:
+   - `interaction: "calls"`: Direct synchronous call from caller to callee (source: initiator, target: callee, e.g. Service -> Database, Actor -> Gateway).
+   - `interaction: "publishes"`: Sending messages or events to a message broker/queue (source: producing service, target: broker).
+   - `interaction: "consumes"`: Reading messages or events from a message broker/queue (source: consuming worker, target: broker). The system automatically normalizes this into canonical message flow (broker -> consumer).
+   - `interaction: "webhook"`: Webhook callback (source: webhook sender, target: receiving gateway).
+3. For each link, specify the communication protocol or method (e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook).
+4. Set `is_async: true` for asynchronous/event-driven communications (queues, message brokers, webhooks, background events) and `false` for synchronous request/response (HTTP, RPC, SQL queries).
+5. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems.
 Output ONLY the JSON object conforming to the schema."""
 
 
@@ -172,8 +177,9 @@ Strict rules:
    - Field types must be one word: string, int, uuid, decimal, timestamp, boolean, json.
    - Designate keys: "PK" for Primary Key, "FK" for Foreign Key, "UK" for Unique Key, or "" for regular columns.
 2. data_relations: Define foreign key relations between tables with cardinality:
-   - Cardinality must be one of: "1:1", "1:N", "N:1", "M:N".
-   - `source` is the parent table (1), `target` is the dependent table with FK (N), or appropriate direction.
+   - `source`: ALWAYS the parent/referenced table (1).
+   - `target`: ALWAYS the dependent table containing the FK (N).
+   - `cardinality`: ALWAYS specify cardinality from parent perspective: "1:N" (or "1:1", "M:N").
    - Both source and target MUST match table names in data_entities.
 If no database is needed by the system, return empty lists.
 Output ONLY the JSON object conforming to the schema."""

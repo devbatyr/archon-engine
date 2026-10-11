@@ -41,9 +41,9 @@ STAGE1_SAMPLE = SystemExtraction(
 
 STAGE2_SAMPLE = RelationsExtraction(
     relations=[
-        RelationExtraction(source="Customer", target="API Gateway", protocol="HTTPS", description="Browses", is_async=False),
-        RelationExtraction(source="API Gateway", target="Order Service", protocol="HTTP", description="Routes", is_async=False),
-        RelationExtraction(source="Order Service", target="PostgreSQL", protocol="SQL", description="Stores", is_async=False),
+        RelationExtraction(source="Customer", target="API Gateway", interaction="calls", protocol="HTTPS", description="Browses", is_async=False),
+        RelationExtraction(source="API Gateway", target="Order Service", interaction="calls", protocol="HTTP", description="Routes", is_async=False),
+        RelationExtraction(source="Order Service", target="PostgreSQL", interaction="calls", protocol="SQL", description="Stores", is_async=False),
     ],
 ).model_dump_json()
 

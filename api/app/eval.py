@@ -99,17 +99,31 @@ def evaluate_case(entities: Entities, expected: dict[str, Any]) -> dict[str, Any
     scores["components"] = calc_score(matched_comp_names, len(exp_comps), len(ext_comps))
     scores["components_kind"] = calc_score(matched_comp_kinds, len(exp_comps), len(ext_comps))
 
-    # 4. Relations (source -> target)
+    # 4. Relations (source -> target) and undirected diagnostic relations
     exp_rels = expected.get("relations", [])
     ext_rels = entities.relations
     matched_rels = 0
+    matched_rels_undirected = 0
     for r_exp in exp_rels:
         for r_ext in ext_rels:
             if name_matches_expected_endpoint(r_ext.source, r_exp["source"], expected) and \
                name_matches_expected_endpoint(r_ext.target, r_exp["target"], expected):
                 matched_rels += 1
                 break
+        for r_ext in ext_rels:
+            forward = (
+                name_matches_expected_endpoint(r_ext.source, r_exp["source"], expected) and
+                name_matches_expected_endpoint(r_ext.target, r_exp["target"], expected)
+            )
+            reverse = (
+                name_matches_expected_endpoint(r_ext.source, r_exp["target"], expected) and
+                name_matches_expected_endpoint(r_ext.target, r_exp["source"], expected)
+            )
+            if forward or reverse:
+                matched_rels_undirected += 1
+                break
     scores["relations"] = calc_score(matched_rels, len(exp_rels), len(ext_rels))
+    scores["relations_undirected"] = calc_score(matched_rels_undirected, len(exp_rels), len(ext_rels))
 
     # 5. Data Entities (tables)
     exp_tables = expected.get("data_entities", [])
@@ -172,7 +186,7 @@ async def run_extraction_for_case(
 
     scores = evaluate_case(entities, expected) if not parse_error else {
         cat: calc_score(0, len(expected.get(cat, [])), 0)
-        for cat in ("actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers")
+        for cat in ("actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers")
     }
 
     return {
@@ -194,6 +208,7 @@ def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "components",
         "components_kind",
         "relations",
+        "relations_undirected",
         "data_entities",
         "data_relations",
         "containers",
@@ -244,8 +259,31 @@ def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def print_table(results: list[dict[str, Any]]) -> None:
-    cats = ["actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers"]
-    header = f"{'Case':<16} | {'Time':<6} | {'P-Tok':<5} | {'C-Tok':<5} | " + " | ".join(f"{c[:10]:^11}" for c in cats)
+    cats = [
+        "actors",
+        "external_systems",
+        "components",
+        "components_kind",
+        "relations",
+        "relations_undirected",
+        "data_entities",
+        "data_relations",
+        "containers",
+    ]
+    def label_for(cat: str) -> str:
+        if cat == "relations_undirected":
+            return "rel_undir"
+        if cat == "components_kind":
+            return "comp_kind"
+        if cat == "external_systems":
+            return "ext_sys"
+        if cat == "data_entities":
+            return "data_ent"
+        if cat == "data_relations":
+            return "data_rel"
+        return cat[:10]
+
+    header = f"{'Case':<16} | {'Time':<6} | {'P-Tok':<5} | {'C-Tok':<5} | " + " | ".join(f"{label_for(c):^11}" for c in cats)
     print("=" * len(header))
     print(header)
     print("=" * len(header))
@@ -312,7 +350,7 @@ async def run_eval(
                     dur = round(time.perf_counter() - t_case_start, 2)
                     print(f"Error evaluating case {cd.name}{rep_label} after {dur}s: {e}")
                     expected = json.loads((cd / "expected.json").read_text(encoding="utf-8"))
-                    cats = ("actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers")
+                    cats = ("actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers")
                     res = {
                         "case": cd.name,
                         "duration_s": dur,
@@ -333,7 +371,7 @@ async def run_eval(
     print_table(results)
 
     # Calculate summary / macro averages
-    cats = ["actors", "external_systems", "components", "components_kind", "relations", "data_entities", "data_relations", "containers"]
+    cats = ["actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers"]
     averages: dict[str, Any] = {}
     for c in cats:
         all_rec = [r["scores"][c]["recall"] for r in results]

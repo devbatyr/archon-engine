@@ -267,11 +267,69 @@ def normalize_component_kinds_and_externals(entities: Entities) -> Entities:
     return entities
 
 
+def normalize_relations_direction(entities: Entities) -> None:
+    """Normalize async relation directions: broker -> consumer for consumes, producer -> broker for publishes."""
+    broker_names = {
+        c.name for c in entities.components if c.kind in ("broker", "queue")
+    } | {
+        c.name for c in entities.components if any(w in c.name.lower() for w in ("broker", "queue", "kafka", "rabbitmq"))
+    }
+    for r in entities.relations:
+        interaction = getattr(r, "interaction", "")
+        if interaction == "consumes":
+            if r.source not in broker_names:
+                r.source, r.target = r.target, r.source
+        elif interaction == "publishes":
+            if r.source in broker_names and r.target not in broker_names:
+                r.source, r.target = r.target, r.source
+
+
+def normalize_data_relations_direction(entities: Entities) -> None:
+    """Normalize data relations direction: source is ALWAYS parent/referenced table, target is ALWAYS table with FK."""
+    tables_map = {d.name: d.fields for d in entities.data_entities}
+    normalized: list[DataRelation] = []
+    for dr in entities.data_relations:
+        dr_source = dr.source
+        dr_target = dr.target
+        card = dr.cardinality
+
+        source_fields = tables_map.get(dr_source, [])
+        target_fields = tables_map.get(dr_target, [])
+
+        target_stem = dr_target.rstrip("s").lower()
+        source_stem = dr_source.rstrip("s").lower()
+
+        source_has_fk_to_target = any(
+            f.key == "FK" and (target_stem in f.name.lower() or dr_target.lower() in f.name.lower())
+            for f in source_fields
+        ) or (any(f.key == "FK" for f in source_fields) and not any(f.key == "FK" for f in target_fields))
+
+        target_has_fk_to_source = any(
+            f.key == "FK" and (source_stem in f.name.lower() or dr_source.lower() in f.name.lower())
+            for f in target_fields
+        ) or (any(f.key == "FK" for f in target_fields) and not any(f.key == "FK" for f in source_fields))
+
+        if source_has_fk_to_target and not target_has_fk_to_source:
+            dr_source, dr_target = dr_target, dr_source
+            card = "1:N"
+        elif card == "N:1":
+            dr_source, dr_target = dr_target, dr_source
+            card = "1:N"
+
+        normalized.append(
+            DataRelation(source=dr_source, target=dr_target, cardinality=card, label=dr.label)
+        )
+    entities.data_relations = normalized
+
+
 def repair_entities_deterministic(entities: Entities) -> Entities:
     """Apply deterministic graph fixes to entities without LLM."""
     normalize_component_kinds_and_externals(entities)
 
-    # 3. Remove dangling relations
+    # 3. Normalize relation directions by interaction
+    normalize_relations_direction(entities)
+
+    # 4. Remove dangling relations
     actor_names = {a.name for a in entities.actors}
     ext_names = {e.name for e in entities.external_systems}
     comp_names = {c.name for c in entities.components}
@@ -282,14 +340,14 @@ def repair_entities_deterministic(entities: Entities) -> Entities:
         if r.source in known_entities and r.target in known_entities
     ]
 
-    # 4. Remove dangling scenario steps
+    # 5. Remove dangling scenario steps
     for scen in entities.scenarios:
         scen.steps = [
             s for s in scen.steps
             if s.sender in known_entities and s.receiver in known_entities
         ]
 
-    # 5. Deployment fixes
+    # 6. Deployment fixes
     net_names = set(entities.deployment.networks)
     for cnt in entities.deployment.containers:
         if cnt.name in net_names:
@@ -297,12 +355,13 @@ def repair_entities_deterministic(entities: Entities) -> Entities:
         if net_names and not cnt.networks:
             cnt.networks = [entities.deployment.networks[0]]
 
-    # 6. Remove dangling data relations
+    # 7. Remove dangling data relations and normalize directions
     data_table_names = {d.name for d in entities.data_entities}
     entities.data_relations = [
         dr for dr in entities.data_relations
         if dr.source in data_table_names and dr.target in data_table_names
     ]
+    normalize_data_relations_direction(entities)
 
     # 7. Synthesize missing data_relation for FK fields if target table is identifiable
     for d in entities.data_entities:

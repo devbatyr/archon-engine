@@ -334,6 +334,9 @@ def test_entities_loads_legacy_json_and_supports_expanded_kinds(settings):
     if legacy_path.exists():
         entities = Entities.model_validate_json(legacy_path.read_text(encoding="utf-8"))
         assert len(entities.components) > 0
+        for r in entities.relations:
+            assert hasattr(r, "interaction")
+            assert r.interaction == ""
         for c in entities.deployment.containers:
             assert hasattr(c, "component")
 

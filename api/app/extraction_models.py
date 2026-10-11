@@ -64,6 +64,9 @@ class RelationExtraction(BaseModel):
     target: str = Field(
         description="Exact target entity name (must match an actor, external system, or component)",
     )
+    interaction: Literal["calls", "publishes", "consumes", "webhook"] = Field(
+        description="Interaction type: 'calls' (sync/direct call: initiator -> callee), 'publishes' (message publish: producer -> broker), 'consumes' (message consume: consumer -> broker), 'webhook' (webhook: sender -> receiver)",
+    )
     protocol: str = Field(
         description="Communication protocol or payload format, e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook",
     )

@@ -288,3 +288,50 @@ def test_deterministic_repair_synthesizes_fk_data_relation():
     assert rel is not None
     assert rel.source == "orders"
 
+
+def test_deterministic_repair_normalizes_relation_directions():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="RabbitMQ", kind="broker"))
+    entities.components.append(Component(name="Payment Worker", kind="worker"))
+    # Inverted consumes: worker connects to broker
+    entities.relations.append(
+        Relation(
+            source="Payment Worker",
+            target="RabbitMQ",
+            interaction="consumes",
+            is_async=True,
+        )
+    )
+    # Correct publishes
+    entities.relations.append(
+        Relation(
+            source="Order Service",
+            target="RabbitMQ",
+            interaction="publishes",
+            is_async=True,
+        )
+    )
+    repaired = repair_entities_deterministic(entities)
+    consumes_rel = next(r for r in repaired.relations if r.interaction == "consumes")
+    assert consumes_rel.source == "RabbitMQ"
+    assert consumes_rel.target == "Payment Worker"
+
+    publishes_rel = next(r for r in repaired.relations if r.interaction == "publishes")
+    assert publishes_rel.source == "Order Service"
+    assert publishes_rel.target == "RabbitMQ"
+
+
+def test_deterministic_repair_normalizes_data_relations_direction_and_cardinality():
+    entities = make_valid_entities()
+    # Inverted: orders -> customers (child -> parent, N:1)
+    entities.data_relations = [
+        DataRelation(source="orders", target="customers", cardinality="N:1"),
+    ]
+    repaired = repair_entities_deterministic(entities)
+    assert len(repaired.data_relations) == 1
+    rel = repaired.data_relations[0]
+    assert rel.source == "customers"
+    assert rel.target == "orders"
+    assert rel.cardinality == "1:N"
+
+

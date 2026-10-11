@@ -48,9 +48,9 @@ STAGE_MOCKS = {
     }),
     "relations": json.dumps({
         "relations": [
-            {"source": "Customer", "target": "API Gateway", "protocol": "HTTPS", "description": "", "is_async": False},
-            {"source": "API Gateway", "target": "Order Service", "protocol": "HTTP", "description": "", "is_async": False},
-            {"source": "Order Service", "target": "PostgreSQL", "protocol": "SQL", "description": "", "is_async": False},
+            {"source": "Customer", "target": "API Gateway", "interaction": "calls", "protocol": "HTTPS", "description": "", "is_async": False},
+            {"source": "API Gateway", "target": "Order Service", "interaction": "calls", "protocol": "HTTP", "description": "", "is_async": False},
+            {"source": "Order Service", "target": "PostgreSQL", "interaction": "calls", "protocol": "SQL", "description": "", "is_async": False},
         ]
     }),
     "data_entities": json.dumps({

@@ -74,8 +74,11 @@ flowchart TB
 
 1. **Фаза 1: Извлечение сущностей (Entity Extraction)**
    - Пользовательский промпт и `research.md` (с защитой от переполнения контекста через `clip_text`) передаются в Ollama.
-   - Pydantic-модель `Entities` компилируется в жесткую JSON Schema и передается в Ollama через `"format": schema`.
+   - Pydantic-модели компилируются в жесткие JSON Schema и передаются в Ollama через `"format": schema`.
    - Ollama (llama.cpp) использует **GBNF-грамматики (Grammar-Constrained Sampling)**: модель физически не может сгенерировать токен, нарушающий типы или структуру.
+   - **Соглашения о направлениях связей:**
+     - `relations`: для синхронных вызовов (`calls`) — инициатор → вызываемый (`Service → PostgreSQL`, `Actor → Gateway`); для асинхронных через брокер (`publishes` / `consumes`) — направление потока сообщений: producer → broker → consumer (`Order Service → RabbitMQ → Payment Worker`), где для подписчиков модель указывает `interaction="consumes"`, а код автоматически нормализует в поток `брокер → воркер`; для вебхуков (`webhook`) — отправитель → получатель (`Stripe API → Gateway`).
+     - `data_relations`: `source` — всегда родительская таблица (1), `target` — таблица с внешним ключом `FK` (N), кардинальность задаётся со стороны родителя (`1:N`). Направление контролируется кодом по полям с ключом `FK`, а `N:1` автоматически разворачивается в `1:N`.
    - Результат сохраняется в `data/projects/<id>/entities.json` и становится единым источником правды.
 
 2. **Фаза 2: Нарезка и генерация диаграмм (Entity Slicing & Auto-Repair)**
