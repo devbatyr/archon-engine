@@ -214,8 +214,15 @@ def _apply_deployment(ent: Entities, res: DeploymentExtraction) -> None:
     )
 
 
+def _base_user_prefix(prompt: str, text: str) -> str:
+    return f"RESEARCH DOCUMENT (markdown):\n{text}\n\nUSER REQUEST:\n{prompt}"
+
+
 def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
-    return f"USER REQUEST:\n{prompt}\n\nRESEARCH DOCUMENT (markdown):\n{text}"
+    return (
+        f"{_base_user_prefix(prompt, text)}\n\n"
+        f"INSTRUCTION:\n{prompts.STAGE1_INSTRUCTION}"
+    )
 
 
 def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
@@ -225,19 +232,19 @@ def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
         f"Internal Components: {', '.join(c.name for c in ent.components)}"
     )
     return (
+        f"{_base_user_prefix(prompt, text)}\n\n"
+        f"INSTRUCTION:\n{prompts.STAGE2_INSTRUCTION}\n\n"
         f"SYSTEM: {ent.system_name}\n"
-        f"KNOWN ENTITIES (source/target must be from this list):\n{known_summary}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
+        f"KNOWN ENTITIES (source/target must be from this list):\n{known_summary}"
     )
 
 
 def _build_data_prompt(prompt: str, text: str, ent: Entities) -> str:
     return (
+        f"{_base_user_prefix(prompt, text)}\n\n"
+        f"INSTRUCTION:\n{prompts.STAGE3_INSTRUCTION}\n\n"
         f"SYSTEM: {ent.system_name}\n"
-        f"COMPONENTS:\n{', '.join(c.name for c in ent.components)}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
+        f"COMPONENTS:\n{', '.join(c.name for c in ent.components)}"
     )
 
 
@@ -248,27 +255,27 @@ def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
         f"Internal Components: {', '.join(c.name for c in ent.components)}"
     )
     return (
+        f"{_base_user_prefix(prompt, text)}\n\n"
+        f"INSTRUCTION:\n{prompts.STAGE4_INSTRUCTION}\n\n"
         f"SYSTEM: {ent.system_name}\n"
-        f"KNOWN ENTITIES:\n{known_summary}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
+        f"KNOWN ENTITIES:\n{known_summary}"
     )
 
 
 def _build_deployment_prompt(prompt: str, text: str, ent: Entities) -> str:
     comp_names = [c.name for c in ent.components]
     return (
+        f"{_base_user_prefix(prompt, text)}\n\n"
+        f"INSTRUCTION:\n{prompts.STAGE5_INSTRUCTION}\n\n"
         f"SYSTEM: {ent.system_name}\n"
-        f"KNOWN COMPONENTS:\n{', '.join(comp_names)}\n\n"
-        f"USER REQUEST:\n{prompt}\n\n"
-        f"RESEARCH DOCUMENT (markdown):\n{text}"
+        f"KNOWN COMPONENTS:\n{', '.join(comp_names)}"
     )
 
 
 STAGES: list[StageSpec] = [
     StageSpec(
         name="extract_system",
-        system_prompt=prompts.STAGE1_SYSTEM,
+        system_prompt=prompts.EXTRACTION_COMMON_SYSTEM,
         build_user_prompt=_build_system_prompt,
         build_schema=lambda ent: make_system_schema(),
         model_cls=SystemExtraction,
@@ -277,7 +284,7 @@ STAGES: list[StageSpec] = [
     ),
     StageSpec(
         name="extract_relations",
-        system_prompt=prompts.STAGE2_RELATIONS,
+        system_prompt=prompts.EXTRACTION_COMMON_SYSTEM,
         build_user_prompt=_build_relations_prompt,
         build_schema=lambda ent: make_relations_schema([a.name for a in ent.actors] + [x.name for x in ent.external_systems] + [c.name for c in ent.components]),
         model_cls=RelationsExtraction,
@@ -286,7 +293,7 @@ STAGES: list[StageSpec] = [
     ),
     StageSpec(
         name="extract_data",
-        system_prompt=prompts.STAGE3_DATA,
+        system_prompt=prompts.EXTRACTION_COMMON_SYSTEM,
         build_user_prompt=_build_data_prompt,
         build_schema=lambda ent: make_data_schema(),
         model_cls=DataExtraction,
@@ -295,7 +302,7 @@ STAGES: list[StageSpec] = [
     ),
     StageSpec(
         name="extract_scenarios",
-        system_prompt=prompts.STAGE4_SCENARIOS,
+        system_prompt=prompts.EXTRACTION_COMMON_SYSTEM,
         build_user_prompt=_build_scenarios_prompt,
         build_schema=lambda ent: make_scenarios_schema([a.name for a in ent.actors] + [x.name for x in ent.external_systems] + [c.name for c in ent.components]),
         model_cls=ScenariosExtraction,
@@ -304,7 +311,7 @@ STAGES: list[StageSpec] = [
     ),
     StageSpec(
         name="extract_deployment",
-        system_prompt=prompts.STAGE5_DEPLOYMENT,
+        system_prompt=prompts.EXTRACTION_COMMON_SYSTEM,
         build_user_prompt=_build_deployment_prompt,
         build_schema=lambda ent: make_deployment_schema([c.name for c in ent.components]),
         model_cls=DeploymentExtraction,
