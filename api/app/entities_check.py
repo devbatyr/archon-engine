@@ -322,8 +322,14 @@ def normalize_data_relations_direction(entities: Entities) -> None:
     entities.data_relations = normalized
 
 
-def repair_entities_deterministic(entities: Entities) -> Entities:
+def repair_entities_deterministic(
+    entities: Entities,
+    warnings: list[str] | None = None,
+) -> Entities:
     """Apply deterministic graph fixes to entities without LLM."""
+    if warnings is None:
+        warnings = []
+
     normalize_component_kinds_and_externals(entities)
 
     # 3. Normalize relation directions by interaction
@@ -335,17 +341,37 @@ def repair_entities_deterministic(entities: Entities) -> Entities:
     comp_names = {c.name for c in entities.components}
     known_entities = actor_names | ext_names | comp_names
 
-    entities.relations = [
+    valid_relations = [
         r for r in entities.relations
         if r.source in known_entities and r.target in known_entities
     ]
+    dropped_rels = len(entities.relations) - len(valid_relations)
+    if dropped_rels > 0:
+        dangling = [
+            f"{r.source}->{r.target}"
+            for r in entities.relations
+            if r.source not in known_entities or r.target not in known_entities
+        ]
+        warnings.append(f"entities: dropped {dropped_rels} dangling relations: {', '.join(dangling)}")
+    entities.relations = valid_relations
 
     # 5. Remove dangling scenario steps
+    total_dropped_steps = 0
+    dangling_steps = []
     for scen in entities.scenarios:
-        scen.steps = [
+        valid_steps = [
             s for s in scen.steps
             if s.sender in known_entities and s.receiver in known_entities
         ]
+        diff = len(scen.steps) - len(valid_steps)
+        if diff > 0:
+            total_dropped_steps += diff
+            for s in scen.steps:
+                if s.sender not in known_entities or s.receiver not in known_entities:
+                    dangling_steps.append(f"{s.sender}->{s.receiver} in {scen.name}")
+        scen.steps = valid_steps
+    if total_dropped_steps > 0:
+        warnings.append(f"entities: dropped {total_dropped_steps} dangling scenario steps: {', '.join(dangling_steps)}")
 
     # 6. Deployment fixes
     net_names = set(entities.deployment.networks)
@@ -357,10 +383,19 @@ def repair_entities_deterministic(entities: Entities) -> Entities:
 
     # 7. Remove dangling data relations and normalize directions
     data_table_names = {d.name for d in entities.data_entities}
-    entities.data_relations = [
+    valid_data_rels = [
         dr for dr in entities.data_relations
         if dr.source in data_table_names and dr.target in data_table_names
     ]
+    dropped_dr = len(entities.data_relations) - len(valid_data_rels)
+    if dropped_dr > 0:
+        dangling_dr = [
+            f"{dr.source}->{dr.target}"
+            for dr in entities.data_relations
+            if dr.source not in data_table_names or dr.target not in data_table_names
+        ]
+        warnings.append(f"entities: dropped {dropped_dr} dangling data relations: {', '.join(dangling_dr)}")
+    entities.data_relations = valid_data_rels
     normalize_data_relations_direction(entities)
 
     # 7. Synthesize missing data_relation for FK fields if target table is identifiable

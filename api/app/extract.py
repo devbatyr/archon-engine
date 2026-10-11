@@ -405,10 +405,46 @@ async def extract_entities(
             for err in val_res.errors:
                 stage_errors.setdefault(err.stage, []).append(err.message)
 
-            for stage_name, errs in stage_errors.items():
-                stage = STAGE_MAP.get(stage_name)
-                if stage:
-                    await _execute_stage(
+            repaired_stages: set[str] = set()
+
+            # REVIEW-1.4: If extract_system has errors, repair it first and cascade dependent stages
+            if "extract_system" in stage_errors:
+                sys_stage = STAGE_MAP["extract_system"]
+                ok = await _execute_stage(
+                    sys_stage,
+                    llm,
+                    settings,
+                    prompt,
+                    text,
+                    entities,
+                    metrics,
+                    warnings,
+                    attempt=1 + repair_attempt,
+                    error_messages=stage_errors["extract_system"],
+                )
+                if ok:
+                    repaired_stages.add("extract_system")
+                    for dep_stage in STAGES:
+                        if "extract_system" in dep_stage.depends_on:
+                            log.info("Cascading re-extraction for %s after extract_system repair", dep_stage.name)
+                            await _execute_stage(
+                                dep_stage,
+                                llm,
+                                settings,
+                                prompt,
+                                text,
+                                entities,
+                                metrics,
+                                warnings,
+                                attempt=1 + repair_attempt,
+                                error_messages=None,
+                            )
+                            repaired_stages.add(dep_stage.name)
+
+            # Repair remaining stages with errors that were not re-extracted
+            for stage in STAGES:
+                if stage.name in stage_errors and stage.name not in repaired_stages:
+                    ok = await _execute_stage(
                         stage,
                         llm,
                         settings,
@@ -418,15 +454,17 @@ async def extract_entities(
                         metrics,
                         warnings,
                         attempt=1 + repair_attempt,
-                        error_messages=errs,
+                        error_messages=stage_errors[stage.name],
                     )
+                    if ok:
+                        repaired_stages.add(stage.name)
 
-            entities = repair_entities_deterministic(entities)
+            entities = repair_entities_deterministic(entities, warnings)
             val_res = validate_entities(entities)
             if val_res.is_valid:
                 break
 
-    entities = repair_entities_deterministic(entities)
+    entities = repair_entities_deterministic(entities, warnings)
     val_res = validate_entities(entities)
 
     for err in val_res.errors:

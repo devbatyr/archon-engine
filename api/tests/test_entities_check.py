@@ -256,9 +256,15 @@ def test_deterministic_repair_removes_dangling_relations_and_steps():
     entities = make_valid_entities()
     entities.relations.append(Relation(source="Ghost", target="API Gateway"))
     entities.scenarios[0].steps.append(Step(sender="Customer", receiver="Ghost", message="ping"))
-    repaired = repair_entities_deterministic(entities)
+    entities.data_relations.append(DataRelation(source="ghost_table", target="orders"))
+    warnings: list[str] = []
+    repaired = repair_entities_deterministic(entities, warnings)
     assert not any(r.source == "Ghost" for r in repaired.relations)
     assert not any(s.receiver == "Ghost" for s in repaired.scenarios[0].steps)
+    assert not any(dr.source == "ghost_table" for dr in repaired.data_relations)
+    assert any("entities: dropped 1 dangling relations: Ghost->API Gateway" in w for w in warnings)
+    assert any("entities: dropped 1 dangling scenario steps: Customer->Ghost in Checkout" in w for w in warnings)
+    assert any("entities: dropped 1 dangling data relations: ghost_table->orders" in w for w in warnings)
 
 
 def test_deterministic_repair_assigns_missing_network_and_resolves_collision():

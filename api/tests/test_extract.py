@@ -278,14 +278,134 @@ def test_extract_entities_repairs_system_stage_via_llm_loop(settings):
         STAGE5_SAMPLE,
         # Repair call for extract_system
         STAGE1_SAMPLE,
+        # Cascaded dependent stages
+        STAGE2_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
     ]
     llm = ScriptableLLM(script=script)
     entities, warnings, metrics = asyncio.run(
         extract_entities(llm, settings, "Create arch", "Short research")
     )
     assert len(entities.components) == 3
-    repair_metric = next(m for m in metrics if m.attempt == 2)
+    repair_metric = next(m for m in metrics if m.attempt == 2 and m.stage == "extract_system")
     assert repair_metric.stage == "extract_system"
+    cascaded = [m.stage for m in metrics if m.attempt == 2]
+    assert cascaded == ["extract_system", "extract_relations", "extract_scenarios", "extract_deployment"]
+
+
+def test_system_repair_renames_component_and_reassembles_relations(settings):
+    initial_sys = SystemExtraction(
+        system_name="Lavka",
+        summary="eCommerce platform",
+        actors=[ActorExtraction(name="Customer", description="Shopper")],
+        external_systems=[ExternalSystemExtraction(name="Stripe", description="Payments", protocol="HTTPS")],
+        components=[
+            ComponentExtraction(name="Stripe", kind="service", tech="REST", description="Payments"),
+        ],
+        assumptions=[],
+    ).model_dump_json()
+
+    initial_rel = RelationsExtraction(
+        relations=[
+            RelationExtraction(source="Customer", target="Stripe", interaction="calls", protocol="HTTPS", description="Pay", is_async=False),
+        ]
+    ).model_dump_json()
+
+    initial_scen = ScenariosExtraction(
+        scenarios=[
+            ScenarioExtraction(
+                name="Payment",
+                steps=[StepExtraction(sender="Customer", receiver="Stripe", message="pay", kind="sync")],
+            )
+        ]
+    ).model_dump_json()
+
+    initial_deploy = DeploymentExtraction(
+        hosts=["Ubuntu"],
+        containers=[
+            ContainerExtraction(
+                name="stripe-cnt",
+                image="stripe:latest",
+                component="Stripe",
+                host="Ubuntu",
+                ports=[],
+                volumes=[],
+                networks=["net"],
+                env_vars=[],
+            ),
+        ],
+        networks=["net"],
+        volumes=[],
+    ).model_dump_json()
+
+    repaired_sys = SystemExtraction(
+        system_name="Lavka",
+        summary="eCommerce platform",
+        actors=[ActorExtraction(name="Customer", description="Shopper")],
+        external_systems=[ExternalSystemExtraction(name="Stripe", description="Payments", protocol="HTTPS")],
+        components=[
+            ComponentExtraction(name="Payment Gateway", kind="gateway", tech="FastAPI", description="Payments"),
+        ],
+        assumptions=[],
+    ).model_dump_json()
+
+    cascaded_rel = RelationsExtraction(
+        relations=[
+            RelationExtraction(source="Customer", target="Payment Gateway", interaction="calls", protocol="HTTPS", description="Pay", is_async=False),
+        ]
+    ).model_dump_json()
+
+    cascaded_scen = ScenariosExtraction(
+        scenarios=[
+            ScenarioExtraction(
+                name="Payment",
+                steps=[StepExtraction(sender="Customer", receiver="Payment Gateway", message="pay", kind="sync")],
+            )
+        ]
+    ).model_dump_json()
+
+    cascaded_deploy = DeploymentExtraction(
+        hosts=["Ubuntu"],
+        containers=[
+            ContainerExtraction(
+                name="gateway-cnt",
+                image="gateway:latest",
+                component="Payment Gateway",
+                host="Ubuntu",
+                ports=[],
+                volumes=[],
+                networks=["net"],
+                env_vars=[],
+            ),
+        ],
+        networks=["net"],
+        volumes=[],
+    ).model_dump_json()
+
+    script = [
+        initial_sys,
+        initial_rel,
+        STAGE3_SAMPLE,
+        initial_scen,
+        initial_deploy,
+        # Repair call for extract_system
+        repaired_sys,
+        # Cascaded calls
+        cascaded_rel,
+        cascaded_scen,
+        cascaded_deploy,
+    ]
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+    assert len(entities.relations) == 1
+    assert entities.relations[0].target == "Payment Gateway"
+    assert entities.relations[0].source == "Customer"
+    assert len(entities.scenarios[0].steps) == 1
+    assert entities.scenarios[0].steps[0].receiver == "Payment Gateway"
+    assert entities.deployment.containers[0].component == "Payment Gateway"
 
 
 def test_extract_entities_repairs_data_stage_via_llm_loop(settings):
