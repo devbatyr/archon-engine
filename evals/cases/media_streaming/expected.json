@@ -13,18 +13,18 @@
   "external_systems": [
     {
       "name": "CDN Provider",
-      "aliases": ["cdn provider", "cdn", "fastly", "cloudflare"]
+      "aliases": ["cdn provider", "cdn", "fastly", "cloudflare", "сеть доставки контента"]
     },
     {
       "name": "DRM License API",
-      "aliases": ["drm license api", "drm", "widevine", "fairplay", "drm api"]
+      "aliases": ["drm license api", "drm", "widevine", "fairplay", "drm api", "служба лицензирования"]
     }
   ],
   "components": [
     {
       "name": "Edge Proxy",
       "kind": "gateway",
-      "aliases": ["edge proxy", "nginx", "api gateway", "proxy"]
+      "aliases": ["edge proxy", "nginx", "api gateway", "proxy", "прокси", "входной прокси"]
     },
     {
       "name": "Catalog Service",
@@ -34,27 +34,27 @@
     {
       "name": "Upload Service",
       "kind": "service",
-      "aliases": ["upload service", "сервис загрузки"]
+      "aliases": ["upload service", "сервис загрузки", "сервис приёма файлов"]
     },
     {
       "name": "Transcoding Worker",
       "kind": "worker",
-      "aliases": ["transcoding worker", "воркер транскодирования", "ffmpeg worker"]
+      "aliases": ["transcoding worker", "воркер транскодирования", "ffmpeg worker", "транскодер"]
     },
     {
       "name": "Apache Kafka",
       "kind": "broker",
-      "aliases": ["apache kafka", "kafka", "брокер сообщений"]
+      "aliases": ["apache kafka", "kafka", "брокер сообщений", "шина событий"]
     },
     {
       "name": "PostgreSQL",
       "kind": "database",
-      "aliases": ["postgresql", "postgres", "база данных", "бд postgresql"]
+      "aliases": ["postgresql", "postgres", "база данных", "бд postgresql", "субд postgresql"]
     },
     {
       "name": "Redis",
       "kind": "cache",
-      "aliases": ["redis", "кэш redis"]
+      "aliases": ["redis", "кэш redis", "кэш"]
     },
     {
       "name": "MinIO Storage",

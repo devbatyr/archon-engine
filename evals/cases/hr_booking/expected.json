@@ -13,18 +13,18 @@
   "external_systems": [
     {
       "name": "Google Calendar API",
-      "aliases": ["google calendar api", "google calendar", "calendar api"]
+      "aliases": ["google calendar api", "google calendar", "calendar api", "служба календарей"]
     },
     {
       "name": "BambooHR API",
-      "aliases": ["bamboohr api", "bamboohr", "hris"]
+      "aliases": ["bamboohr api", "bamboohr", "hris", "hr-система", "корпоративная hr-система"]
     }
   ],
   "components": [
     {
       "name": "API Gateway",
       "kind": "gateway",
-      "aliases": ["api gateway", "traefik", "gateway"]
+      "aliases": ["api gateway", "traefik", "gateway", "входной шлюз", "шлюз"]
     },
     {
       "name": "Booking Service",
@@ -44,12 +44,12 @@
     {
       "name": "RabbitMQ",
       "kind": "queue",
-      "aliases": ["rabbitmq", "брокер сообщений", "message queue"]
+      "aliases": ["rabbitmq", "брокер сообщений", "message queue", "шина событий"]
     },
     {
       "name": "PostgreSQL",
       "kind": "database",
-      "aliases": ["postgresql", "postgres", "база данных"]
+      "aliases": ["postgresql", "postgres", "база данных", "субд postgresql"]
     },
     {
       "name": "Redis",
