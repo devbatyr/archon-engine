@@ -349,17 +349,18 @@ def normalize_component_names_grounded(
         old_name = comp.name.strip()
         if not old_name:
             continue
-        if old_name.lower() in text_lower:
+        # Use word boundary search so short names like "API" don't match arbitrary words
+        if re.search(rf"\b{re.escape(old_name)}\b", research_text, re.IGNORECASE):
             continue
 
         found_target: str | None = None
 
-        # 1. Check if name ends with common suffix
+        # 1. Check if name ends with common suffix (e.g. "Kafka Cluster" -> "Apache Kafka" or "Kafka")
         for suffix in COMMON_NAME_SUFFIXES:
             pattern = rf"(?i)[-\s_]+{re.escape(suffix)}$"
             if re.search(pattern, old_name):
                 candidate = re.sub(pattern, "", old_name).strip()
-                if candidate and candidate.lower() in text_lower:
+                if candidate and re.search(rf"\b{re.escape(candidate)}\b", research_text, re.IGNORECASE):
                     m_prefix = re.search(
                         rf"\b(?:Apache\s+)?{re.escape(candidate)}\b",
                         research_text,
@@ -380,13 +381,13 @@ def normalize_component_names_grounded(
         if not found_target and "-" in old_name:
             parts = [p.strip() for p in old_name.split("-") if p.strip()]
             for part in parts:
-                if part.lower() not in COMMON_NAME_SUFFIXES and part.lower() in text_lower:
+                if part.lower() not in COMMON_NAME_SUFFIXES and re.search(rf"\b{re.escape(part)}\b", research_text, re.IGNORECASE):
                     m = re.search(rf"\b{re.escape(part)}\b", research_text, re.IGNORECASE)
                     if m:
                         found_target = m.group(0)
                         break
 
-        # 3. Check postgresql / postgres
+        # 3. Check postgresql / postgres variants
         if not found_target and old_name.lower() in ("postgres", "postgresql"):
             m_pg = re.search(
                 r"\b(?:PostgreSQL|Postgres)(?:\s+\d+)?\b",

@@ -621,3 +621,14 @@ def test_repair_and_validate_does_not_fail_on_react_nginx_no_repair_loop():
     val2 = validate_entities(repaired)
     assert val2.is_valid
     assert len(val2.errors) == 0
+
+
+def test_ground_component_names_respects_word_boundaries():
+    entities = make_valid_entities()
+    # "Sub" should not match substring in "Substring", only exact word
+    entities.components.append(Component(name="Billing-cluster", kind="service"))
+    research_text = "The system runs inside Substring city and has a Billing node."
+    warnings = []
+    repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+    comp = next(c for c in entities.components if "Billing" in c.name)
+    assert comp.name == "Billing"
