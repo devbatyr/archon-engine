@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from ..models import Container, Entities
+from .utils import escape_label, to_ascii_id
+
+
+def render_deployment_runtime(entities: Entities) -> str:
+    """Generate Mermaid flowchart TB for Deployment & Runtime diagram.
+
+    Rules:
+    - host -> network -> container
+    - container in multiple networks: node rendered in its first network, dashed edge/reference in other networks.
+    - label: name, image, ports, env-vars via <br/>
+    - volumes in separate subgraph with cylinder shape [("vol_name")], edge `mount <path>`
+    """
+    dep = entities.deployment
+    if not dep or not dep.containers:
+        raise ValueError("no deployment containers extracted")
+
+    lines = ["flowchart TB"]
+
+    host_name = dep.hosts[0] if dep.hosts else "Host Infrastructure"
+    host_id = to_ascii_id(host_name, prefix="host")
+    host_label = escape_label(f"Сервер: {host_name}")
+
+    lines.append(f'    subgraph {host_id} ["{host_label}"]')
+    lines.append("        direction TB")
+
+    # Group containers by their primary network
+    networks = dep.networks or ["default-net"]
+    net_containers: dict[str, list[Container]] = {n: [] for n in networks}
+    unassigned: list[Container] = []
+
+    for cnt in dep.containers:
+        if cnt.networks:
+            primary_net = cnt.networks[0]
+            if primary_net not in net_containers:
+                net_containers[primary_net] = []
+            net_containers[primary_net].append(cnt)
+        else:
+            unassigned.append(cnt)
+
+    if unassigned:
+        fallback_net = networks[0] if networks else "default-net"
+        if fallback_net not in net_containers:
+            net_containers[fallback_net] = []
+        net_containers[fallback_net].extend(unassigned)
+
+    # Render network subgraphs
+    for net_name, cnt_list in net_containers.items():
+        if not cnt_list:
+            continue
+        net_id = to_ascii_id(net_name, prefix="net")
+        net_label = escape_label(f"Сеть: {net_name}")
+        lines.append(f'        subgraph {net_id} ["{net_label}"]')
+
+        for cnt in cnt_list:
+            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            # Build label: name, image, ports, envs
+            parts = [f"<b>{escape_label(cnt.name)}</b>"]
+            if cnt.image:
+                parts.append(f"образ: {escape_label(cnt.image)}")
+            if cnt.ports:
+                parts.append(f"порты: {escape_label(', '.join(cnt.ports))}")
+            if cnt.env_vars:
+                parts.append(f"env: {escape_label(', '.join(cnt.env_vars[:3]))}")
+
+            label_content = "<br/>".join(parts)
+            lines.append(f'            {cnt_id}["{label_content}"]')
+
+        lines.append("        end")
+
+    # Volumes subgraph
+    container_vols = [v.split(":")[0].strip() for c in dep.containers for v in c.volumes if v]
+    all_volumes = list(dict.fromkeys((dep.volumes or []) + container_vols))
+    if all_volumes:
+        lines.append('        subgraph Volumes ["Дисковые тома"]')
+        for v in all_volumes:
+            v_id = to_ascii_id(v, prefix="vol")
+            v_lbl = escape_label(v)
+            lines.append(f'            {v_id}[("{v_lbl}")]')
+        lines.append("        end")
+
+    lines.append("    end")
+
+    # Additional network memberships (secondary networks) as dashed edges
+    for cnt in dep.containers:
+        if len(cnt.networks) > 1:
+            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            for secondary_net in cnt.networks[1:]:
+                sec_net_id = to_ascii_id(secondary_net, prefix="net")
+                lines.append(f'    {cnt_id} -.->|"в сети"| {sec_net_id}')
+
+    # Mount edges to volumes
+    if all_volumes:
+        for cnt in dep.containers:
+            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            for v_mount in cnt.volumes:
+                # Format: volume:/path
+                parts = v_mount.split(":")
+                v_name = parts[0].strip()
+                mount_path = parts[1].strip() if len(parts) > 1 else ""
+                v_id = to_ascii_id(v_name, prefix="vol")
+                edge_label = escape_label(f"mount {mount_path}" if mount_path else "mount")
+                lines.append(f'    {cnt_id} -->|"{edge_label}"| {v_id}')
+
+    return "\n".join(lines) + "\n"
