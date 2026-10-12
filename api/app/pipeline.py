@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import prompts, sanitize
 from .config import Settings
+from .render import render_diagram
 from .errors import (
     BuildFailed,
     DiagramBusy,
@@ -185,6 +186,37 @@ class Engine:
     async def _generate_one(self, pid: str, dtype: DiagramType, entities: Entities) -> None:
         async with self.store.diagram_lock(pid, dtype):
             await self.store.mutate(pid, lambda p: setattr(p.diagrams[dtype], "status", DiagramStatus.running))
+            cand_mmd, cand_png = self.store.candidate_paths(pid)
+
+            # Phase 2.1 / 2.3: Deterministic generation directly from Entities without LLM
+            try:
+                code = render_diagram(dtype, entities)
+                code = sanitize.clean(code, dtype)
+                problem = sanitize.validate(code, dtype)
+                if problem:
+                    raise BuildFailed(problem, 1, code)
+                cand_mmd.write_text(code, encoding="utf-8")
+                res = await self.renderer.render(self.store.rel(cand_mmd), self.store.rel(cand_png))
+                if not res.ok:
+                    raise BuildFailed(res.error, 1, code)
+
+                try:
+                    await self._commit(pid, dtype, code, cand_png, VersionKind.generate, attempts=1)
+                    return
+                finally:
+                    cand_png.unlink(missing_ok=True)
+            except ValueError as ve:
+                # Missing mandatory entity sections (e.g. no data entities or scenarios)
+                log.warning("Deterministic generator skipped %s: %s", dtype.value, ve)
+                await self._record_failure(pid, dtype, BuildFailed(str(ve), 1, ""))
+                return
+            except Exception as ex:
+                log.warning("Deterministic generator failed for %s, falling back to LLM: %s", dtype.value, ex)
+            finally:
+                cand_mmd.unlink(missing_ok=True)
+                cand_png.unlink(missing_ok=True)
+
+            # Fallback to LLM-based generation with repair loop
             project = self.store.load(pid)
             system, user = prompts.generation_prompt(dtype, project.prompt, entities)
             try:

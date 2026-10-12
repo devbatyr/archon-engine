@@ -81,6 +81,13 @@ services:
     build: ./api
     profiles: ["tools"]
     user: *user
+    environment:
+      RENDERER_URL: http://renderer:8081
+      DATA_DIR: /data
     volumes:
+      - ./data:/data
       - ./evals:/srv/evals:ro
+      - ./api/app:/srv/app
+      - ./api/tests:/srv/tests
+      - ./api/pytest.ini:/srv/pytest.ini
     command: ["pytest", "-q"]

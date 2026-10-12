@@ -54,7 +54,7 @@ STAGE_MOCKS = {
         ]
     }),
     "data_entities": json.dumps({
-        "data_entities": [{"name": "USERS", "fields": [{"name": "id", "type": "uuid", "key": "PK"}]}],
+        "data_entities": [{"name": "USERS", "fields": [{"name": "id", "type": "uuid", "key": "PK", "references": ""}]}],
         "data_relations": [],
     }),
     "scenarios": json.dumps({

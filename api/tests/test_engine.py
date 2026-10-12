@@ -29,9 +29,9 @@ def test_full_generation_creates_five_versioned_diagrams(client, settings, llm):
     assert (pdir / "research.md").is_file() and (pdir / "entities.json").is_file()
     assert (pdir / "diagrams" / "data_model_erd" / "v0001.png").is_file()
     assert not list((pdir / "tmp").iterdir()), "render candidates must be cleaned up"
-    # 5 extraction stages + 5 diagrams, strictly sequential
-    assert len(llm.calls) == 10 and llm.calls[0]["schema"] is not None
-
+    # Phase 2 AC: deterministic generation of 5 diagrams without LLM calls.
+    # 5 extraction stages (with schema), 0 LLM calls for diagram generation.
+    assert len(llm.calls) == 5 and all(c["schema"] is not None for c in llm.calls)
 
 
 def test_container_and_context_headers_are_enforced(client):
@@ -41,7 +41,15 @@ def test_container_and_context_headers_are_enforced(client):
     assert "subgraph" in client.get(f"/projects/{p['id']}/diagrams/container_services/mmd").text
 
 
-def test_render_error_triggers_repair_loop(client, llm):
+def test_render_error_triggers_repair_loop(client, llm, monkeypatch):
+    import app.pipeline as pipeline_mod
+    orig_render = pipeline_mod.render_diagram
+    def failing_render(dtype, entities):
+        if dtype == DiagramType.system_context:
+            raise RuntimeError("deterministic failure, fallback to LLM")
+        return orig_render(dtype, entities)
+    monkeypatch.setattr(pipeline_mod, "render_diagram", failing_render)
+
     llm.script = ["flowchart LR\n  A --> B\n  B[BROKEN\n"]  # first diagram, first attempt only
     p = create_ready(client)
     st = p["diagrams"]["system_context"]
@@ -51,7 +59,15 @@ def test_render_error_triggers_repair_loop(client, llm):
     assert len(repair_calls) == 1 and "Parse error" in repair_calls[0]["prompt"]
 
 
-def test_diagram_that_never_renders_fails_without_breaking_others(client, llm):
+def test_diagram_that_never_renders_fails_without_breaking_others(client, llm, monkeypatch):
+    import app.pipeline as pipeline_mod
+    orig_render = pipeline_mod.render_diagram
+    def failing_render(dtype, entities):
+        if dtype == DiagramType.system_context:
+            raise RuntimeError("deterministic failure, fallback to LLM")
+        return orig_render(dtype, entities)
+    monkeypatch.setattr(pipeline_mod, "render_diagram", failing_render)
+
     llm.script = ["flowchart LR\n  BROKEN --> A\n  A --> B\n"] * 3  # 1 try + 2 repairs
     p = create_ready(client)
     assert p["status"] == "partial"
@@ -152,7 +168,8 @@ def test_recovery_settles_interrupted_projects(settings):
 def test_llm_metrics_recorded_in_project(client, llm):
     p = create_ready(client)
     metrics = p.get("metrics", [])
-    assert len(metrics) == 10  # 5 extraction + 5 diagram generations
+    # Phase 2: 5 extraction stages (deterministic diagram generation makes 0 LLM calls)
+    assert len(metrics) == 5
     extraction_stages = [m["stage"] for m in metrics[:5]]
     assert extraction_stages == [
         "extract_system",
@@ -165,16 +182,11 @@ def test_llm_metrics_recorded_in_project(client, llm):
     assert all(m["attempt"] == 1 for m in metrics[:5])
     assert all("duration_s" in m and "wait_s" in m and m["ok"] is True for m in metrics[:5])
 
-    diagram_metrics = metrics[5:]
-    assert all(m["stage"] == "generation" for m in diagram_metrics)
-    assert all(m["diagram"] is not None for m in diagram_metrics)
-    assert all(m["attempt"] == 1 for m in diagram_metrics)
-
     # Test refine records refine stage metric
     llm.script = ['flowchart LR\n  U["User"] --> S["System"]\n  S --> P["Partner"]\n']
     client.post(f"/projects/{p['id']}/diagrams/system_context/refine", json={"instruction": "update"})
     updated = client.get(f"/projects/{p['id']}").json()
-    assert len(updated["metrics"]) == 11
+    assert len(updated["metrics"]) == 6
     assert updated["metrics"][-1]["stage"] == "refine"
     assert updated["metrics"][-1]["diagram"] == "system_context"
 
@@ -213,19 +225,26 @@ def test_ollama_client_generate_cutoff_creates_failed_metric(settings):
     assert metric.load_s == 1.2
 
 
-def test_pipeline_records_metric_on_generation_failure(settings, tmp_path):
+def test_pipeline_records_metric_on_generation_failure(settings, tmp_path, monkeypatch):
     import httpx
     from app.llm import OllamaClient
     from app.pipeline import Engine
+    import app.pipeline as pipeline_mod
     from app.storage import ProjectStore
     from .conftest import FakeRenderer, STAGE_MOCKS
+
+    def failing_render(dtype, entities):
+        raise RuntimeError("deterministic failure, fallback to LLM")
+    monkeypatch.setattr(pipeline_mod, "render_diagram", failing_render)
 
     def handler(request: httpx.Request) -> httpx.Response:
         content_str = request.content.decode("utf-8", errors="ignore")
         if "format" in content_str:
-            for k, mock_val in STAGE_MOCKS.items():
-                if k in content_str:
-                    return httpx.Response(200, json={"response": mock_val, "done_reason": "stop"})
+            data = json.loads(content_str)
+            props = data.get("format", {}).get("properties", {})
+            for k in ["data_entities", "scenarios", "containers", "relations", "system_name"]:
+                if k in props:
+                    return httpx.Response(200, json={"response": STAGE_MOCKS[k], "done_reason": "stop"})
             return httpx.Response(200, json={"response": STAGE_MOCKS["system_name"], "done_reason": "stop"})
         return httpx.Response(
             200,
