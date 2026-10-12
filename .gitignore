@@ -7,6 +7,7 @@ evals/results/*
 !evals/results/baseline_phase0.json
 !evals/results/baseline_v2.json
 !evals/results/baseline_v3.json
+!evals/results/phase3_live_verification.json
 .env
 __pycache__/
 
