@@ -251,10 +251,12 @@ Supported operations:
 
 Rules:
 1. Return ONLY the patch JSON conforming to the schema.
-2. When replacing a technology (e.g. 'replace RabbitMQ with Kafka'):
-   - Rename or replace the component, update its tech and kind.
-   - Update or add corresponding relations, scenario steps, and containers.
-3. Be concise and precise: keep all unaffected entities untouched."""
+2. For renaming or replacing a technology (e.g. 'replace RabbitMQ with Kafka'):
+   - Prefer op "rename" for components: section="components", target="RabbitMQ", new_name="Kafka", payload={"tech": "Kafka", "kind": "broker"}.
+   - Relations, scenarios, and container component references are cascaded automatically.
+3. Be concise and minimal: emit only the necessary changes (usually 1-5 operations).
+4. CRITICAL: NEVER repeat operations. Each target must be modified at most ONCE. Close the operations list immediately after stating the changes.
+5. Keep all unaffected entities untouched."""
 
     lang_note = (
         "All new description or message fields must be written in Russian."

@@ -707,7 +707,11 @@ def repair_entities_deterministic(
     research_text: str = "",
 ) -> Entities:
     """Apply deterministic graph fixes to entities without LLM."""
-    if warnings is None:
+    if isinstance(warnings, str):
+        if not research_text:
+            research_text = warnings
+        warnings = []
+    elif warnings is None:
         warnings = []
 
     normalize_component_names_grounded(entities, research_text=research_text, warnings=warnings)

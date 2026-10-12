@@ -465,7 +465,7 @@ class Engine:
                 raw_json = sanitize.extract_json(res.text)
                 patch = EntitiesPatch.model_validate_json(raw_json)
                 cand_entities, touched = apply_entities_patch(entities, patch)
-                cand_entities = repair_entities_deterministic(cand_entities, research_text)
+                cand_entities = repair_entities_deterministic(cand_entities, research_text=research_text)
                 validation_res = validate_entities(cand_entities)
                 warns = validation_res.warning_messages()
                 for w in warns:
