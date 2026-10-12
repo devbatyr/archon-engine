@@ -656,3 +656,52 @@ def test_no_eval_leakage():
     assert not leaks, f"Eval leakage detected in prompts/models: {leaks}"
 
 
+def test_cascade_skipped_when_names_unchanged_and_no_errors(settings, monkeypatch):
+    import app.extract as extract_mod
+    from app.entities_check import ValidationIssue, ValidationResult
+
+    # Simulate an error on extract_system that doesn't alter actor/component names when repaired
+    orig_validate = extract_mod.validate_entities
+    call_count = {"count": 0}
+
+    def mock_validate(ent):
+        call_count["count"] += 1
+        if call_count["count"] == 1:
+            # On first validation, inject an extract_system error
+            return ValidationResult(
+                issues=[
+                    ValidationIssue(
+                        severity="error",
+                        stage="extract_system",
+                        message="Simulated system issue",
+                    )
+                ]
+            )
+        return orig_validate(ent)
+
+    monkeypatch.setattr(extract_mod, "validate_entities", mock_validate)
+
+    script = [
+        STAGE1_SAMPLE,
+        STAGE2_SAMPLE,
+        STAGE3_SAMPLE,
+        STAGE4_SAMPLE,
+        STAGE5_SAMPLE,
+        # Repair call for extract_system ONLY (returning the same names)
+        STAGE1_SAMPLE,
+    ]
+
+    llm = ScriptableLLM(script=script)
+    entities, warnings, metrics = asyncio.run(
+        extract_entities(llm, settings, "Create arch", "Short research")
+    )
+
+    # 5 initial calls + 1 repair call for extract_system = 6 calls total
+    assert len(metrics) == 6
+    assert metrics[-1].stage == "extract_system"
+    assert metrics[-1].attempt == 2
+    cascade_stages = [m.stage for m in metrics if m.attempt == 2]
+    # Dependent stages (relations, scenarios, deployment) were NOT cascaded because names did not change
+    assert cascade_stages == ["extract_system"]
+
+

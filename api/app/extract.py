@@ -427,8 +427,12 @@ async def extract_entities(
 
             repaired_stages: set[str] = set()
 
-            # REVIEW-1.4: If extract_system has errors, repair it first and cascade dependent stages
+            # REVIEW-1.4 / REVIEW-1d.2: If extract_system has errors, repair it first and cascade dependent stages only if names changed or stage has errors
             if "extract_system" in stage_errors:
+                old_actor_names = {a.name for a in entities.actors}
+                old_ext_names = {x.name for x in entities.external_systems}
+                old_comp_names = {c.name for c in entities.components}
+
                 sys_stage = STAGE_MAP["extract_system"]
                 ok = await _execute_stage(
                     sys_stage,
@@ -444,22 +448,44 @@ async def extract_entities(
                 )
                 if ok:
                     repaired_stages.add("extract_system")
+                    new_actor_names = {a.name for a in entities.actors}
+                    new_ext_names = {x.name for x in entities.external_systems}
+                    new_comp_names = {c.name for c in entities.components}
+                    names_changed = (
+                        new_actor_names != old_actor_names
+                        or new_ext_names != old_ext_names
+                        or new_comp_names != old_comp_names
+                    )
+
                     for dep_stage in STAGES:
                         if "extract_system" in dep_stage.depends_on:
-                            log.info("Cascading re-extraction for %s after extract_system repair", dep_stage.name)
-                            await _execute_stage(
-                                dep_stage,
-                                llm,
-                                settings,
-                                prompt,
-                                text,
-                                entities,
-                                metrics,
-                                warnings,
-                                attempt=1 + repair_attempt,
-                                error_messages=stage_errors.get(dep_stage.name),
-                            )
-                            repaired_stages.add(dep_stage.name)
+                            # REVIEW-1d.2: Cascade only if entity names changed or the stage had its own errors
+                            should_rerun = names_changed or (dep_stage.name in stage_errors)
+                            if should_rerun:
+                                log.info(
+                                    "Cascading re-extraction for %s after extract_system repair (names_changed=%s, has_errors=%s)",
+                                    dep_stage.name,
+                                    names_changed,
+                                    dep_stage.name in stage_errors,
+                                )
+                                await _execute_stage(
+                                    dep_stage,
+                                    llm,
+                                    settings,
+                                    prompt,
+                                    text,
+                                    entities,
+                                    metrics,
+                                    warnings,
+                                    attempt=1 + repair_attempt,
+                                    error_messages=stage_errors.get(dep_stage.name),
+                                )
+                                repaired_stages.add(dep_stage.name)
+                            else:
+                                log.info(
+                                    "Skipping cascade for %s after extract_system repair: entity names did not change and stage has no errors",
+                                    dep_stage.name,
+                                )
 
             # Repair remaining stages with errors that were not re-extracted
             for stage in STAGES:
