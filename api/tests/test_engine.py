@@ -55,6 +55,9 @@ def test_render_error_triggers_repair_loop(client, llm, monkeypatch):
     st = p["diagrams"]["system_context"]
     assert st["status"] == "ready"
     assert st["versions"][0]["attempts"] == 2
+    assert st["versions"][0]["source"] == "llm_fallback"
+    assert p["diagrams"]["container_services"]["versions"][0]["source"] == "deterministic"
+    assert any("fell back to LLM" in w for w in p["warnings"])
     repair_calls = [c for c in llm.calls if "failed to render" in c["prompt"]]
     assert len(repair_calls) == 1 and "Parse error" in repair_calls[0]["prompt"]
 

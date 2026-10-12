@@ -173,6 +173,7 @@ class VersionRecord(BaseModel):
     parent_version: int | None = None
     attempts: int = 1
     sha256: str = ""
+    source: Literal["deterministic", "llm_fallback"] | str = "deterministic"
 
 
 class DiagramState(BaseModel):

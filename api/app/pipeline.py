@@ -201,7 +201,7 @@ class Engine:
                     raise BuildFailed(res.error, 1, code)
 
                 try:
-                    await self._commit(pid, dtype, code, cand_png, VersionKind.generate, attempts=1)
+                    await self._commit(pid, dtype, code, cand_png, VersionKind.generate, attempts=1, source="deterministic")
                     return
                 finally:
                     cand_png.unlink(missing_ok=True)
@@ -212,6 +212,7 @@ class Engine:
                 return
             except Exception as ex:
                 log.warning("Deterministic generator failed for %s, falling back to LLM: %s", dtype.value, ex)
+                await self._warn(pid, f"diagram:{dtype.value}: deterministic generation failed, fell back to LLM ({ex})")
             finally:
                 cand_mmd.unlink(missing_ok=True)
                 cand_png.unlink(missing_ok=True)
@@ -225,7 +226,7 @@ class Engine:
                 await self._record_failure(pid, dtype, e)
                 return
             try:
-                await self._commit(pid, dtype, code, png, VersionKind.generate, attempts=attempts)
+                await self._commit(pid, dtype, code, png, VersionKind.generate, attempts=attempts, source="llm_fallback")
             finally:
                 png.unlink(missing_ok=True)
 
@@ -294,6 +295,7 @@ class Engine:
         parent: int | None = None,
         attempts: int = 1,
         copy: bool = False,
+        source: str = "deterministic",
     ) -> VersionRecord:
         def fn(p: Project) -> VersionRecord:
             st = p.diagrams[dtype]
@@ -310,6 +312,7 @@ class Engine:
                 parent_version=parent,
                 attempts=attempts,
                 sha256=hashlib.sha256(code.encode()).hexdigest()[:16],
+                source=source,
             )
             st.versions.append(rec)
             st.current_version = version
