@@ -78,7 +78,6 @@ class DataFieldExtraction(BaseModel):
         description="Key constraint: 'PK' (Primary Key), 'FK' (Foreign Key), 'UK' (Unique Key), or '' (regular attribute)",
     )
     references: str = Field(
-        default="",
         description="Referenced parent table name if this field is an FK (e.g. 'users', 'courses', 'departments'). Empty string if not FK or unknown.",
     )
 

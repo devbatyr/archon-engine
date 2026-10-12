@@ -52,14 +52,14 @@ STAGE3_SAMPLE = DataExtraction(
         DataEntityExtraction(
             name="orders",
             fields=[
-                DataFieldExtraction(name="id", type="uuid", key="PK"),
-                DataFieldExtraction(name="customer_id", type="uuid", key="FK"),
+                DataFieldExtraction(name="id", type="uuid", key="PK", references=""),
+                DataFieldExtraction(name="customer_id", type="uuid", key="FK", references="customers"),
             ],
         ),
         DataEntityExtraction(
             name="customers",
             fields=[
-                DataFieldExtraction(name="id", type="uuid", key="PK"),
+                DataFieldExtraction(name="id", type="uuid", key="PK", references=""),
             ],
         ),
     ],
@@ -208,8 +208,8 @@ STAGE3_BROKEN = DataExtraction(
         DataEntityExtraction(
             name="invoices",
             fields=[
-                DataFieldExtraction(name="id", type="uuid", key="PK"),
-                DataFieldExtraction(name="client_uuid", type="uuid", key="FK"),
+                DataFieldExtraction(name="id", type="uuid", key="PK", references=""),
+                DataFieldExtraction(name="client_uuid", type="uuid", key="FK", references=""),
             ],
         ),
     ],
@@ -703,5 +703,25 @@ def test_cascade_skipped_when_names_unchanged_and_no_errors(settings, monkeypatc
     cascade_stages = [m.stage for m in metrics if m.attempt == 2]
     # Dependent stages (relations, scenarios, deployment) were NOT cascaded because names did not change
     assert cascade_stages == ["extract_system"]
+
+
+def test_references_field_is_required_in_extraction_schema():
+    from app.extraction_models import DataExtraction, DataFieldExtraction
+    from app.models import DataField
+
+    schema = DataExtraction.model_json_schema()
+    defs = schema.get("$defs", {})
+    field_schema = defs.get("DataFieldExtraction", {})
+    required_fields = field_schema.get("required", [])
+
+    # In DataFieldExtraction, references MUST be in required
+    assert "references" in required_fields
+    assert "name" in required_fields
+    assert "type" in required_fields
+    assert "key" in required_fields
+
+    # In stored DataField, references has default="" for backward compatibility
+    stored_df = DataField(name="order_id")
+    assert stored_df.references == ""
 
 
