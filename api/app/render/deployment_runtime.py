@@ -29,8 +29,10 @@ def render_deployment_runtime(entities: Entities, id_map: EntityIdMap | None = N
     lines.append(f'    subgraph {host_id} ["{host_label}"]')
     lines.append("        direction TB")
 
-    # Group containers by their primary network
-    networks = dep.networks or ["default-net"]
+    # Group containers by their primary network across all known networks
+    networks = list(dict.fromkeys((dep.networks or []) + [n for c in dep.containers for n in c.networks if n]))
+    if not networks:
+        networks = ["default-net"]
     net_containers: dict[str, list[Container]] = {n: [] for n in networks}
     unassigned: list[Container] = []
 
@@ -49,27 +51,31 @@ def render_deployment_runtime(entities: Entities, id_map: EntityIdMap | None = N
             net_containers[fallback_net] = []
         net_containers[fallback_net].extend(unassigned)
 
-    # Render network subgraphs
+    has_empty_subgraph = False
+    # Render network subgraphs for ALL networks
     for net_name, cnt_list in net_containers.items():
-        if not cnt_list:
-            continue
         net_id = id_map.networks.get(net_name, to_ascii_id(net_name, prefix="net"))
         net_label = escape_label(f"Сеть: {net_name}")
         lines.append(f'        subgraph {net_id} ["{net_label}"]')
 
-        for cnt in cnt_list:
-            cnt_id = id_map.containers.get(cnt.name, to_ascii_id(cnt.name, prefix="cnt"))
-            # Build label: name, image, ports, envs
-            parts = [f"<b>{escape_label(cnt.name)}</b>"]
-            if cnt.image:
-                parts.append(f"образ: {escape_label(cnt.image)}")
-            if cnt.ports:
-                parts.append(f"порты: {escape_label(', '.join(cnt.ports))}")
-            if cnt.env_vars:
-                parts.append(f"env: {escape_label(', '.join(cnt.env_vars[:3]))}")
+        if not cnt_list:
+            has_empty_subgraph = True
+            dummy_id = f"{net_id}_dummy"
+            lines.append(f'            {dummy_id}[" "]:::empty_net')
+        else:
+            for cnt in cnt_list:
+                cnt_id = id_map.containers.get(cnt.name, to_ascii_id(cnt.name, prefix="cnt"))
+                # Build label: name, image, ports, envs
+                parts = [f"<b>{escape_label(cnt.name)}</b>"]
+                if cnt.image:
+                    parts.append(f"образ: {escape_label(cnt.image)}")
+                if cnt.ports:
+                    parts.append(f"порты: {escape_label(', '.join(cnt.ports))}")
+                if cnt.env_vars:
+                    parts.append(f"env: {escape_label(', '.join(cnt.env_vars[:3]))}")
 
-            label_content = "<br/>".join(parts)
-            lines.append(f'            {cnt_id}["{label_content}"]')
+                label_content = "<br/>".join(parts)
+                lines.append(f'            {cnt_id}["{label_content}"]')
 
         lines.append("        end")
 
@@ -106,5 +112,8 @@ def render_deployment_runtime(entities: Entities, id_map: EntityIdMap | None = N
                 v_id = id_map.volumes.get(v_name, to_ascii_id(v_name, prefix="vol"))
                 edge_label = escape_label(f"mount {mount_path}" if mount_path else "mount")
                 lines.append(f'    {cnt_id} -->|"{edge_label}"| {v_id}')
+
+    if has_empty_subgraph:
+        lines.append("    classDef empty_net fill:none,stroke:none;")
 
     return "\n".join(lines) + "\n"

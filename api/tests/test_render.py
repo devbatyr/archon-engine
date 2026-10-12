@@ -318,6 +318,30 @@ def test_render_deployment_runtime_empty_raises(sample_entities):
         render_deployment_runtime(sample_entities)
 
 
+def test_render_deployment_runtime_secondary_only_network():
+    """Verify that secondary-only network gets its own subgraph with a dummy node."""
+    entities = Entities(
+        system_name="Test System",
+        deployment=Deployment(
+            hosts=["Main Host"],
+            networks=["primary-net", "secondary-net"],
+            containers=[
+                Container(
+                    name="api-app",
+                    component="API App",
+                    networks=["primary-net", "secondary-net"],
+                )
+            ],
+        ),
+    )
+    code = render_deployment_runtime(entities)
+    assert 'subgraph net_primary_net ["Сеть: primary-net"]' in code
+    assert 'subgraph net_secondary_net ["Сеть: secondary-net"]' in code
+    assert 'net_secondary_net_dummy[" "]:::empty_net' in code
+    assert 'cnt_api_app -.->|"в сети"| net_secondary_net' in code
+    assert "classDef empty_net fill:none,stroke:none;" in code
+
+
 def test_render_diagram_dispatcher(sample_entities):
     for dtype in DiagramType:
         code = render_diagram(dtype, sample_entities)
