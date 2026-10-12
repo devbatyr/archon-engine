@@ -465,6 +465,17 @@ CONTAINER_SUFFIXES = [
 ]
 
 
+def is_name_in_text_normalized(name: str, text: str) -> bool:
+    """Check if name appears in text, matching flexibly across case and separators (- / _ / space)."""
+    if not name or not text:
+        return False
+    parts = [re.escape(p) for p in re.split(r"[-_\s]+", name.strip()) if p]
+    if not parts:
+        return False
+    pattern = r"\b" + r"[-_\s]+".join(parts) + r"\b"
+    return bool(re.search(pattern, text, re.IGNORECASE))
+
+
 def normalize_container_names_grounded(
     entities: Entities,
     research_text: str = "",
@@ -485,8 +496,8 @@ def normalize_container_names_grounded(
         if not old_cnt_name:
             continue
 
-        # If name is already verbatim in text as a word/token, keep it
-        if research_text and re.search(rf"\b{re.escape(old_cnt_name)}\b", research_text, re.IGNORECASE):
+        # If name is already in text in normalized form (case, - / _ / space), keep it
+        if research_text and is_name_in_text_normalized(old_cnt_name, research_text):
             continue
 
         found_candidate: str | None = None
@@ -497,7 +508,7 @@ def normalize_container_names_grounded(
                 cand = old_cnt_name[:-len(sfx)].strip()
                 if cand:
                     # Check if cand appears in research text or is a known standard tech name
-                    if not research_text or re.search(rf"\b{re.escape(cand)}\b", research_text, re.IGNORECASE) or cand.lower() in ("postgres", "redis", "rabbitmq", "minio", "kafka"):
+                    if not research_text or is_name_in_text_normalized(cand, research_text) or cand.lower() in ("postgres", "redis", "rabbitmq", "minio", "kafka"):
                         found_candidate = cand.lower()
                         break
 
@@ -506,7 +517,7 @@ def normalize_container_names_grounded(
             parts = [p.strip().lower() for p in old_cnt_name.split("-") if p.strip()]
             for p in parts:
                 if p in ("postgres", "redis", "rabbitmq", "minio", "kafka", "traefik", "nginx"):
-                    if not research_text or re.search(rf"\b{re.escape(p)}\b", research_text, re.IGNORECASE):
+                    if not research_text or is_name_in_text_normalized(p, research_text):
                         found_candidate = p
                         break
 

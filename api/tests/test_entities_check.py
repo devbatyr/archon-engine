@@ -679,3 +679,21 @@ def test_grounding_collision_protection_merges_containers():
     assert "net-2" in pg_cnts[0].networks
     assert any("duplicate container 'postgres' detected after grounding; merging" in w for w in warnings)
 
+
+def test_ground_container_name_preserves_suffix_when_normalized_form_matches_text():
+    """REVIEW-2.5: Container names like payment-worker must not be stripped if 'Payment Worker' exists in text."""
+    entities = make_valid_entities()
+    entities.deployment.containers = [
+        Container(name="payment-worker", networks=["backend-net"]),
+        Container(name="celery-worker", networks=["backend-net"]),
+    ]
+    research_text = "Сервер выполняет фоновые задачи: Payment Worker и Celery Worker."
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+    cnt_names = [c.name for c in repaired.deployment.containers]
+    assert "payment-worker" in cnt_names
+    assert "celery-worker" in cnt_names
+    assert not any("normalized container name 'payment-worker'" in w for w in warnings)
+    assert not any("normalized container name 'celery-worker'" in w for w in warnings)
+
+
