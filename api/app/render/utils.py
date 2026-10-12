@@ -58,11 +58,13 @@ def to_ascii_id(name: str, prefix: str = "") -> str:
     return slug
 
 
-def escape_label(text: str) -> str:
+def escape_label(text: str, is_sequence: bool = False) -> str:
     """Escape text for Mermaid node and relation labels.
 
     - Escapes double quotes as #quot;
     - Replaces pipe characters with / (to avoid breaking |"..."| syntax)
+    - Replaces < with #lt; and > with #gt; to prevent broken HTML tags
+    - In sequence diagrams, escapes ; with #59; and # with #35;
     - Replaces newlines with <br/>
     - Strips unsupported control characters.
     """
@@ -70,11 +72,12 @@ def escape_label(text: str) -> str:
         return ""
     # Strip carriage returns and leading/trailing whitespace
     s = text.replace("\r\n", "\n").replace("\r", "").strip()
-    # Replace double quotes with HTML entity to avoid breaking ["label"]
     s = s.replace('"', "#quot;")
-    # Replace pipes which break Mermaid edge syntax |"..."|
     s = s.replace("|", "/")
-    # Replace newlines with <br/>
+    s = s.replace("<", "#lt;").replace(">", "#gt;")
+    if is_sequence:
+        s = s.replace(";", "#59;")
+        s = re.sub(r"#(?!quot;|lt;|gt;|59;|35;)", "#35;", s)
     s = s.replace("\n", "<br/>")
     return s
 

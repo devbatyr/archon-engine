@@ -50,7 +50,7 @@ def render_data_flow_sequence(entities: Entities, id_map: EntityIdMap | None = N
 
     # Declare participants
     for name in participant_names:
-        escaped_name = escape_label(name)
+        escaped_name = escape_label(name, is_sequence=True)
         p_id = get_id(name)
         if name in actor_names:
             lines.append(f'    actor {p_id} as {escaped_name}')
@@ -61,7 +61,7 @@ def render_data_flow_sequence(entities: Entities, id_map: EntityIdMap | None = N
     for st in scen.steps:
         s_id = get_id(st.sender)
         r_id = get_id(st.receiver)
-        msg = escape_label(st.message or "message")
+        msg = escape_label(st.message or "message", is_sequence=True)
 
         if st.kind == "async":
             lines.append(f"    {s_id}-){r_id}: {msg}")

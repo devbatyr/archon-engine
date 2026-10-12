@@ -409,3 +409,78 @@ def test_lavka_diagrams_contain_no_hallucinated_nodes():
                 assert step.sender in known_entity_names
             if step.receiver:
                 assert step.receiver in known_entity_names
+
+
+@pytest.mark.render
+@pytest.mark.anyio
+async def test_special_characters_stress_test_all_five_diagrams():
+    """Stress-test that all 5 diagram generators safely escape ;, #, <, >, quotes, and pipes in real mmdc."""
+    stress_entities = Entities(
+        system_name='Shop <Corp> #1; "Core"',
+        actors=[
+            Actor(name='Customer <VIP> #1; test', description='Desc; with <tags> & "quotes"'),
+        ],
+        external_systems=[
+            ExternalSystem(name='Payment Gateway #2; <v1>', protocol='HTTPS; v1.2'),
+        ],
+        components=[
+            Component(name='API <Gateway> #1; front', kind='gateway', tech='Nginx; v1.2'),
+            Component(name='Order "Service" #2; <backend>', kind='service', tech='Go <1.22>'),
+            Component(name='PostgreSQL #3; <db>', kind='database', tech='Postgres; 16'),
+        ],
+        relations=[
+            Relation(source='Customer <VIP> #1; test', target='API <Gateway> #1; front', protocol='HTTPS; REST', interaction='calls'),
+            Relation(source='API <Gateway> #1; front', target='Order "Service" #2; <backend>', protocol='gRPC; v2', interaction='calls'),
+            Relation(source='Order "Service" #2; <backend>', target='PostgreSQL #3; <db>', protocol='SQL; pool', interaction='calls'),
+            Relation(source='Order "Service" #2; <backend>', target='Payment Gateway #2; <v1>', protocol='HTTPS; hook', interaction='calls'),
+        ],
+        data_entities=[
+            DataEntity(
+                name='order_items',
+                fields=[
+                    DataField(name='id', type='uuid', key='PK'),
+                    DataField(name='price_amount', type='decimal', key=''),
+                ],
+            ),
+        ],
+        data_relations=[],
+        scenarios=[
+            Scenario(
+                name='Checkout flow; with #tags',
+                steps=[
+                    Step(sender='Customer <VIP> #1; test', receiver='API <Gateway> #1; front', message='POST /orders; {id: 1, tag: "<vip>"} #ready', kind='sync'),
+                    Step(sender='API <Gateway> #1; front', receiver='Customer <VIP> #1; test', message='201 Created; "ok" #order_1', kind='reply'),
+                ],
+            ),
+        ],
+        deployment=Deployment(
+            hosts=['Server #1; <main>'],
+            networks=['net-1; web'],
+            volumes=['vol-1; data'],
+            containers=[
+                Container(name='api-cnt #1', component='API <Gateway> #1; front', networks=['net-1; web'], ports=['80:80; 443:443']),
+            ],
+        ),
+    )
+
+    settings = Settings(data_dir=Path("/data"), renderer_url="http://renderer:8081")
+    client = RendererClient(settings)
+    test_dir = Path("/data") / "tmp_test_stress"
+    test_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        for dt in DiagramType:
+            code = render_diagram(dt, stress_entities)
+            in_rel = f"tmp_test_stress/{dt.value}.mmd"
+            out_rel = f"tmp_test_stress/{dt.value}.png"
+            (Path("/data") / in_rel).write_text(code, encoding="utf-8")
+
+            res = await client.render(in_rel, out_rel)
+            assert res.ok is True, f"Diagram {dt.value} failed render with special chars: {res.error}"
+            assert (Path("/data") / out_rel).is_file()
+            assert (Path("/data") / out_rel).stat().st_size > 0
+    finally:
+        for p in test_dir.iterdir():
+            p.unlink(missing_ok=True)
+        test_dir.rmdir()
+        await client.aclose()
