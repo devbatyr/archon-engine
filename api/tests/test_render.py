@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import pytest
 
 from app.config import Settings
@@ -271,6 +272,46 @@ def test_render_container_services(sample_entities):
     assert '[["RabbitMQ' in code  # Broker shape
 
 
+def test_container_services_sanitizes_tech_labels_and_truncates_edge_descriptions():
+    entities = Entities(
+        system_name="Shop",
+        components=[
+            Component(name="RabbitMQ", kind="broker", tech="RabbitMQ"),
+            Component(name="PostgreSQL 16", kind="database", tech="PostgreSQL 16"),
+            Component(name="Service A", kind="service", tech="Not specified"),
+            Component(name="Service B", kind="service", tech="unknown"),
+            Component(name="Order Service", kind="service", tech="Go 1.22"),
+        ],
+        relations=[
+            Relation(
+                source="Order Service",
+                target="RabbitMQ",
+                protocol="AMQP",
+                description="This is a very long edge description that definitely exceeds forty characters in total length",
+            )
+        ],
+    )
+    code = render_container_services(entities)
+    # Tech matching name should NOT be duplicated
+    assert "RabbitMQ<br/>(RabbitMQ)" not in code
+    assert 'comp_RabbitMQ[["RabbitMQ"]]' in code
+    assert "PostgreSQL 16<br/>(PostgreSQL 16)" not in code
+    assert 'comp_PostgreSQL_16[("PostgreSQL 16")]' in code
+
+    # Placeholder tech should be omitted
+    assert "Not specified" not in code
+    assert 'comp_Service_A["Service A"]' in code
+    assert "unknown" not in code
+    assert 'comp_Service_B["Service B"]' in code
+
+    # Non-matching real tech should be preserved
+    assert "Order Service<br/>(Go 1.22)" in code
+
+    # Long description truncated to ~40 chars with ellipsis
+    assert "This is a very long edge description that definitely exceeds forty characters in total length" not in code
+    assert "This is a very long edge description ..." in code
+
+
 def test_render_data_flow_sequence(sample_entities):
     code = render_data_flow_sequence(sample_entities)
     assert code.startswith("sequenceDiagram")
@@ -390,9 +431,58 @@ async def test_real_renderer_compiles_all_five_diagrams_for_lavka(tmp_path):
         await client.aclose()
 
 
-@pytest.mark.render
-def test_lavka_diagrams_contain_no_hallucinated_nodes():
-    # Phase 2 AC: на «Лавке» нет ни одного узла, отсутствующего в entities
+def extract_diagram_node_ids(dtype: DiagramType, code: str) -> set[str]:
+    """Parse node, participant, and table IDs from generated Mermaid diagram code."""
+    nodes = set()
+    for line in code.splitlines():
+        line = line.strip()
+        if not line or line.startswith("%%") or line.startswith("classDef") or line.startswith("direction"):
+            continue
+        if dtype in (DiagramType.system_context, DiagramType.container_services, DiagramType.deployment_runtime):
+            if line.startswith("flowchart") or line == "end":
+                continue
+            m_sub = re.match(r"^subgraph\s+([A-Za-z0-9_]+)", line)
+            if m_sub:
+                nodes.add(m_sub.group(1))
+                continue
+            m_edge = re.match(r"^([A-Za-z0-9_]+)\s*(?:-->|-\.->)(?:\|.*?\|\s*)?([A-Za-z0-9_]+)", line)
+            if m_edge:
+                nodes.add(m_edge.group(1))
+                nodes.add(m_edge.group(2))
+                continue
+            m_node = re.match(r"^([A-Za-z0-9_]+)(?:\[|\[\(|\[\[)", line)
+            if m_node:
+                nodes.add(m_node.group(1))
+                continue
+        elif dtype == DiagramType.data_flow_sequence:
+            if line.startswith("sequenceDiagram"):
+                continue
+            m_part = re.match(r"^(?:actor|participant)\s+([A-Za-z0-9_]+)", line)
+            if m_part:
+                nodes.add(m_part.group(1))
+                continue
+            m_msg = re.match(r"^([A-Za-z0-9_]+)\s*(?:->>|-->>|-\))\s*([A-Za-z0-9_]+):", line)
+            if m_msg:
+                nodes.add(m_msg.group(1))
+                nodes.add(m_msg.group(2))
+                continue
+        elif dtype == DiagramType.data_model_erd:
+            if line.startswith("erDiagram") or line == "}":
+                continue
+            m_tbl = re.match(r"^([A-Za-z0-9_]+)\s*\{", line)
+            if m_tbl:
+                nodes.add(m_tbl.group(1))
+                continue
+            m_rel = re.match(r"^([A-Za-z0-9_]+)\s*(?:\|\||\}\||\}o|\|o).*?(?:\|\||\|\{|o\{|o\|)\s*([A-Za-z0-9_]+)\s*:", line)
+            if m_rel:
+                nodes.add(m_rel.group(1))
+                nodes.add(m_rel.group(2))
+                continue
+    return nodes
+
+
+def test_baseline_v3_strict_node_containment_all_105_diagrams():
+    """REVIEW-2.7 AC verification: zero nodes outside entities across all 105 diagrams in baseline_v3."""
     baseline_path = Path("/srv/evals/results/baseline_v3.json")
     if not baseline_path.is_file():
         pytest.skip("baseline_v3.json not available")
@@ -400,39 +490,90 @@ def test_lavka_diagrams_contain_no_hallucinated_nodes():
     with baseline_path.open() as f:
         data = json.load(f)
 
-    lavka_run = next(r for r in data["results"] if r["case"] == "lavka")["runs"][0]
-    entities = Entities.model_validate(lavka_run["entities"])
+    total_diagrams = 0
+    for item in data["results"]:
+        case_name = item.get("case")
+        for run_idx, run in enumerate(item.get("runs", [])):
+            ent_dict = run.get("entities")
+            if not ent_dict:
+                continue
+            entities = Entities.model_validate(ent_dict)
+            id_map = build_entity_id_map(entities)
 
-    known_entity_names = {
-        entities.system_name,
-        *(a.name for a in entities.actors),
-        *(e.name for e in entities.external_systems),
-        *(c.name for c in entities.components),
-    }
+            for dt in DiagramType:
+                code = render_diagram(dt, entities, id_map)
+                found_nodes = extract_diagram_node_ids(dt, code)
 
-    # Verify system context
-    sys_code = render_system_context(entities)
-    assert entities.system_name in sys_code
-    for a in entities.actors:
-        assert a.name in sys_code
-    for e in entities.external_systems:
-        assert e.name in sys_code
+                if dt == DiagramType.system_context:
+                    allowed = set(id_map.entities.values()) | {id_map.sys_id, "Actors_Group", "External_Group"}
+                elif dt == DiagramType.container_services:
+                    allowed = set(id_map.entities.values()) | {"External", "Ingress", "Services", "Workers", "Messaging", "Data"}
+                elif dt == DiagramType.data_flow_sequence:
+                    allowed = set(id_map.entities.values())
+                elif dt == DiagramType.data_model_erd:
+                    allowed = set(id_map.tables.values())
+                elif dt == DiagramType.deployment_runtime:
+                    allowed = (
+                        set(id_map.hosts.values())
+                        | set(id_map.networks.values())
+                        | {f"{nid}_dummy" for nid in id_map.networks.values()}
+                        | set(id_map.containers.values())
+                        | set(id_map.volumes.values())
+                        | {"Volumes"}
+                    )
 
-    # Verify container services
-    cont_code = render_container_services(entities)
-    for c in entities.components:
-        assert c.name in cont_code
-    for e in entities.external_systems:
-        assert e.name in cont_code
+                unexpected = found_nodes - allowed
+                assert not unexpected, f"Unexpected node IDs in {case_name} run {run_idx} {dt.value}: {unexpected}"
+                total_diagrams += 1
 
-    # Verify sequence diagram participants belong to known entities
-    seq_code = render_data_flow_sequence(entities)
-    for scen in entities.scenarios:
-        for step in scen.steps:
-            if step.sender:
-                assert step.sender in known_entity_names
-            if step.receiver:
-                assert step.receiver in known_entity_names
+    assert total_diagrams == 105, f"Expected 105 diagrams checked, got {total_diagrams}"
+
+
+@pytest.mark.render
+@pytest.mark.anyio
+async def test_baseline_v3_real_render_all_105_diagrams():
+    """REVIEW-2.7: Render all 105 diagrams from baseline_v3 through real headless mmdc sidecar."""
+    baseline_path = Path("/srv/evals/results/baseline_v3.json")
+    if not baseline_path.is_file():
+        pytest.skip("baseline_v3.json not available")
+
+    with baseline_path.open() as f:
+        data = json.load(f)
+
+    settings = Settings(data_dir=Path("/data"), renderer_url="http://renderer:8081")
+    client = RendererClient(settings)
+
+    test_dir = Path("/data") / "tmp_test_all_105"
+    test_dir.mkdir(parents=True, exist_ok=True)
+
+    total_diagrams = 0
+    try:
+        for item in data["results"]:
+            case_name = item.get("case")
+            for run_idx, run in enumerate(item.get("runs", [])):
+                ent_dict = run.get("entities")
+                if not ent_dict:
+                    continue
+                entities = Entities.model_validate(ent_dict)
+                id_map = build_entity_id_map(entities)
+
+                for dt in DiagramType:
+                    code = render_diagram(dt, entities, id_map)
+                    in_rel = f"tmp_test_all_105/{case_name}_{run_idx}_{dt.value}.mmd"
+                    out_rel = f"tmp_test_all_105/{case_name}_{run_idx}_{dt.value}.png"
+                    (Path("/data") / in_rel).write_text(code, encoding="utf-8")
+                    res = await client.render(in_rel, out_rel)
+                    assert res.ok is True, f"Render failed for {case_name} run {run_idx} {dt.value}: {res.error}"
+                    assert (Path("/data") / out_rel).is_file()
+                    assert (Path("/data") / out_rel).stat().st_size > 0
+                    total_diagrams += 1
+
+        assert total_diagrams == 105, f"Expected 105 diagrams rendered, got {total_diagrams}"
+    finally:
+        for p in test_dir.iterdir():
+            p.unlink(missing_ok=True)
+        test_dir.rmdir()
+        await client.aclose()
 
 
 @pytest.mark.render

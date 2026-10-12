@@ -1,4 +1,4 @@
-from __future__ import annotations
+import re
 
 from ..models import Component, Entities
 from .utils import EntityIdMap, build_entity_id_map, escape_label
@@ -29,7 +29,14 @@ LAYER_TITLES: dict[str, str] = {
 def render_node(comp: Component, id_map: EntityIdMap) -> str:
     c_id = id_map.entities[comp.name]
     name_escaped = escape_label(comp.name)
-    tech_escaped = escape_label(comp.tech) if comp.tech else ""
+    tech = (comp.tech or "").strip()
+    tech_clean = tech
+    if tech_clean:
+        norm_tech = re.sub(r"[^a-z0-9а-яё]", "", tech_clean.lower())
+        norm_name = re.sub(r"[^a-z0-9а-яё]", "", comp.name.lower())
+        if norm_tech == norm_name or norm_tech in ("notspecified", "unknown", "none", "na", "undefined", ""):
+            tech_clean = ""
+    tech_escaped = escape_label(tech_clean) if tech_clean else ""
     label = f"{name_escaped}<br/>({tech_escaped})" if tech_escaped else name_escaped
 
     if comp.kind in ("database", "cache", "object_storage"):
@@ -111,7 +118,10 @@ def render_container_services(entities: Entities, id_map: EntityIdMap | None = N
         if r.protocol:
             lbl_parts.append(r.protocol)
         if r.description:
-            lbl_parts.append(r.description)
+            desc = r.description.strip()
+            if len(desc) > 40:
+                desc = desc[:37] + "..."
+            lbl_parts.append(desc)
         elif r.interaction:
             lbl_parts.append(r.interaction)
         lbl_str = escape_label(" / ".join(lbl_parts))
