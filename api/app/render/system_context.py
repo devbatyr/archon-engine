@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from ..models import Entities
-from .utils import escape_label, to_ascii_id
+from .utils import EntityIdMap, build_entity_id_map, escape_label
 
 
-def render_system_context(entities: Entities) -> str:
+def render_system_context(entities: Entities, id_map: EntityIdMap | None = None) -> str:
     """Generate Mermaid flowchart LR for System Context diagram.
 
     Rules:
@@ -14,8 +14,11 @@ def render_system_context(entities: Entities) -> str:
     - Edges from relations where one end is external/actor, collapsed into the system node.
     - Duplicate edges merged, protocol on arrows, async dashed.
     """
+    if id_map is None:
+        id_map = build_entity_id_map(entities)
+
     sys_name = entities.system_name or "System"
-    sys_id = "System_Boundary"
+    sys_id = id_map.sys_id
 
     actor_names = {a.name for a in entities.actors}
     ext_names = {e.name for e in entities.external_systems}
@@ -29,28 +32,26 @@ def render_system_context(entities: Entities) -> str:
 
     # Actors
     if entities.actors:
-        lines.append("    subgraph Actors_Group [\"Пользователи\"]")
+        lines.append('    subgraph Actors_Group ["Пользователи"]')
         for a in entities.actors:
-            a_id = to_ascii_id(a.name, prefix="act")
+            a_id = id_map.entities[a.name]
             a_label = escape_label(a.name)
             lines.append(f'        {a_id}["{a_label}"]')
         lines.append("    end")
 
     # External Systems
     if entities.external_systems:
-        lines.append("    subgraph External_Group [\"Внешние системы\"]")
+        lines.append('    subgraph External_Group ["Внешние системы"]')
         for e in entities.external_systems:
-            e_id = to_ascii_id(e.name, prefix="ext")
+            e_id = id_map.entities[e.name]
             e_label = escape_label(e.name)
             lines.append(f'        {e_id}["{e_label}"]')
         lines.append("    end")
 
     # Map entity names to diagram IDs
     def map_id(name: str) -> str:
-        if name in actor_names:
-            return to_ascii_id(name, prefix="act")
-        if name in ext_names:
-            return to_ascii_id(name, prefix="ext")
+        if name in actor_names or name in ext_names:
+            return id_map.entities.get(name, sys_id)
         return sys_id
 
     # Deduplicate and aggregate collapsed relations

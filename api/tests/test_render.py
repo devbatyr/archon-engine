@@ -29,6 +29,7 @@ from app.render import (
     render_system_context,
 )
 from app.render.utils import (
+    build_entity_id_map,
     escape_label,
     make_id_map,
     normalize_field_type,
@@ -69,6 +70,68 @@ def test_make_id_map_resolves_collisions():
     assert len(set(id_map.values())) == 3
     for name in names:
         assert name in id_map
+
+
+def test_unified_id_map_resolves_entity_collisions():
+    entities = Entities(
+        system_name="Shop",
+        components=[
+            Component(name="Order Service", kind="service"),
+            Component(name="Order-Service", kind="service"),
+        ],
+        relations=[
+            Relation(source="Order Service", target="Order-Service", protocol="gRPC"),
+        ],
+    )
+    id_map = build_entity_id_map(entities)
+    c1_id = id_map.entities["Order Service"]
+    c2_id = id_map.entities["Order-Service"]
+    assert c1_id != c2_id
+    assert c1_id == "comp_Order_Service"
+    assert c2_id == "comp_Order_Service_2"
+
+    code = render_container_services(entities, id_map)
+    # The relation must connect two different nodes, not form a self-loop
+    assert f"{c1_id} -->" in code
+    assert f"--> {c2_id}" in code or f'-->|"gRPC"| {c2_id}' in code
+
+
+def test_unified_id_map_resolves_table_and_field_collisions():
+    entities = Entities(
+        system_name="Shop",
+        data_entities=[
+            DataEntity(
+                name="order-items",
+                fields=[
+                    DataField(name="id", type="uuid", key="PK"),
+                    DataField(name="ид", type="uuid"),  # transliterates to id
+                ],
+            ),
+            DataEntity(name="order_items", fields=[DataField(name="id", type="uuid", key="PK")]),
+        ],
+        data_relations=[
+            DataRelation(source="order-items", target="order_items", cardinality="1:1"),
+        ],
+    )
+    id_map = build_entity_id_map(entities)
+    t1 = id_map.tables["order-items"]
+    t2 = id_map.tables["order_items"]
+    assert t1 != t2
+    assert t1 == "ORDER_ITEMS"
+    assert t2 == "ORDER_ITEMS_2"
+
+    f1 = id_map.table_fields["order-items"]["id"]
+    f2 = id_map.table_fields["order-items"]["ид"]
+    assert f1 != f2
+    assert f1 == "id"
+    assert f2 == "id_2"
+
+    code = render_data_model_erd(entities, id_map)
+    assert "ORDER_ITEMS {" in code
+    assert "ORDER_ITEMS_2 {" in code
+    assert "uuid id PK" in code
+    assert "uuid id_2" in code
+    assert "ORDER_ITEMS ||--|| ORDER_ITEMS_2" in code
 
 
 def test_escape_label_handles_quotes_pipes_and_newlines():

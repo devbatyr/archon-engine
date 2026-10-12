@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from ..models import Entities, Scenario
-from .utils import escape_label, to_ascii_id
+from .utils import EntityIdMap, build_entity_id_map, escape_label, to_ascii_id
 
 
-def render_data_flow_sequence(entities: Entities) -> str:
+def render_data_flow_sequence(entities: Entities, id_map: EntityIdMap | None = None) -> str:
     """Generate Mermaid sequenceDiagram for Data Flow & Sequence diagram.
 
     Rules:
@@ -19,6 +19,9 @@ def render_data_flow_sequence(entities: Entities) -> str:
     """
     if not entities.scenarios:
         raise ValueError("no scenarios extracted")
+
+    if id_map is None:
+        id_map = build_entity_id_map(entities)
 
     # Pick longest scenario by number of steps
     scen = max(entities.scenarios, key=lambda s: len(s.steps))
@@ -39,25 +42,20 @@ def render_data_flow_sequence(entities: Entities) -> str:
 
     lines = ["sequenceDiagram"]
 
+    def get_id(name: str) -> str:
+        if name in id_map.entities:
+            return id_map.entities[name]
+        prefix = "act" if name in actor_names else ("ext" if name in ext_names else "comp")
+        return to_ascii_id(name, prefix=prefix)
+
     # Declare participants
     for name in participant_names:
         escaped_name = escape_label(name)
+        p_id = get_id(name)
         if name in actor_names:
-            p_id = to_ascii_id(name, prefix="act")
             lines.append(f'    actor {p_id} as {escaped_name}')
-        elif name in ext_names:
-            p_id = to_ascii_id(name, prefix="ext")
-            lines.append(f'    participant {p_id} as {escaped_name}')
         else:
-            p_id = to_ascii_id(name, prefix="comp")
             lines.append(f'    participant {p_id} as {escaped_name}')
-
-    def get_id(name: str) -> str:
-        if name in actor_names:
-            return to_ascii_id(name, prefix="act")
-        if name in ext_names:
-            return to_ascii_id(name, prefix="ext")
-        return to_ascii_id(name, prefix="comp")
 
     # Render steps
     for st in scen.steps:

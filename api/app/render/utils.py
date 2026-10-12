@@ -79,20 +79,108 @@ def escape_label(text: str) -> str:
     return s
 
 
-def make_id_map(names: list[str] | set[str], prefix: str = "") -> dict[str, str]:
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Iterable
+
+if TYPE_CHECKING:
+    from ..models import Entities
+
+
+@dataclass
+class EntityIdMap:
+    entities: dict[str, str] = field(default_factory=dict)
+    tables: dict[str, str] = field(default_factory=dict)
+    table_fields: dict[str, dict[str, str]] = field(default_factory=dict)
+    hosts: dict[str, str] = field(default_factory=dict)
+    networks: dict[str, str] = field(default_factory=dict)
+    containers: dict[str, str] = field(default_factory=dict)
+    volumes: dict[str, str] = field(default_factory=dict)
+    sys_id: str = "System_Boundary"
+
+    def get_entity_id(self, name: str, default: str = "") -> str:
+        return self.entities.get(name, default or self.sys_id)
+
+
+def make_id_map(
+    names: Iterable[str], prefix: str = "", uppercase: bool = False, used_ids: set[str] | None = None
+) -> dict[str, str]:
     """Build collision-free mapping from original names to valid Mermaid ASCII IDs."""
     mapping: dict[str, str] = {}
-    used_ids: set[str] = set()
+    used = used_ids if used_ids is not None else set()
     for name in names:
+        if name in mapping:
+            continue
         base = to_ascii_id(name, prefix=prefix)
+        if uppercase:
+            base = base.upper()
         candidate = base
         counter = 2
-        while candidate in used_ids:
+        while candidate in used:
             candidate = f"{base}_{counter}"
             counter += 1
         mapping[name] = candidate
-        used_ids.add(candidate)
+        used.add(candidate)
     return mapping
+
+
+def build_entity_id_map(entities: Entities) -> EntityIdMap:
+    """Build a single, consistent, collision-free ID map for the entire Entities object."""
+    used_ids: set[str] = set()
+    sys_id = "System_Boundary"
+    used_ids.add(sys_id)
+
+    ent_map: dict[str, str] = {}
+    ent_map.update(make_id_map([a.name for a in entities.actors], prefix="act", used_ids=used_ids))
+    ent_map.update(make_id_map([e.name for e in entities.external_systems], prefix="ext", used_ids=used_ids))
+    ent_map.update(make_id_map([c.name for c in entities.components], prefix="comp", used_ids=used_ids))
+
+    if entities.scenarios:
+        scen_participants = [
+            st.sender for s in entities.scenarios for st in s.steps if st.sender and st.sender not in ent_map
+        ] + [
+            st.receiver for s in entities.scenarios for st in s.steps if st.receiver and st.receiver not in ent_map
+        ]
+        ent_map.update(make_id_map(scen_participants, prefix="comp", used_ids=used_ids))
+
+    table_map: dict[str, str] = {}
+    table_fields: dict[str, dict[str, str]] = {}
+    if entities.data_entities:
+        table_map = make_id_map([d.name for d in entities.data_entities], uppercase=True, used_ids=used_ids)
+        for d in entities.data_entities:
+            f_used: set[str] = set()
+            table_fields[d.name] = make_id_map([f.name for f in d.fields], used_ids=f_used)
+
+    dep = entities.deployment
+    hosts_map: dict[str, str] = {}
+    nets_map: dict[str, str] = {}
+    cnts_map: dict[str, str] = {}
+    vols_map: dict[str, str] = {}
+
+    if dep:
+        h_names = dep.hosts or ["Host Infrastructure"]
+        hosts_map = make_id_map(h_names, prefix="host", used_ids=used_ids)
+
+        all_nets = list(dict.fromkeys((dep.networks or []) + [n for c in dep.containers for n in c.networks if n]))
+        if not all_nets:
+            all_nets = ["default-net"]
+        nets_map = make_id_map(all_nets, prefix="net", used_ids=used_ids)
+
+        cnts_map = make_id_map([c.name for c in dep.containers], prefix="cnt", used_ids=used_ids)
+
+        cnt_vols = [v.split(":")[0].strip() for c in dep.containers for v in c.volumes if v]
+        all_vols = list(dict.fromkeys((dep.volumes or []) + cnt_vols))
+        vols_map = make_id_map(all_vols, prefix="vol", used_ids=used_ids)
+
+    return EntityIdMap(
+        entities=ent_map,
+        tables=table_map,
+        table_fields=table_fields,
+        hosts=hosts_map,
+        networks=nets_map,
+        containers=cnts_map,
+        volumes=vols_map,
+        sys_id=sys_id,
+    )
 
 
 def normalize_field_type(raw_type: str) -> str:

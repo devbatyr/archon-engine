@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from ..models import Component, Entities
-from .utils import escape_label, to_ascii_id
+from .utils import EntityIdMap, build_entity_id_map, escape_label
 
 KIND_TO_LAYER: dict[str, str] = {
     "frontend": "Ingress",
@@ -26,8 +26,8 @@ LAYER_TITLES: dict[str, str] = {
 }
 
 
-def render_node(comp: Component) -> str:
-    c_id = to_ascii_id(comp.name, prefix="comp")
+def render_node(comp: Component, id_map: EntityIdMap) -> str:
+    c_id = id_map.entities[comp.name]
     name_escaped = escape_label(comp.name)
     tech_escaped = escape_label(comp.tech) if comp.tech else ""
     label = f"{name_escaped}<br/>({tech_escaped})" if tech_escaped else name_escaped
@@ -40,7 +40,7 @@ def render_node(comp: Component) -> str:
         return f'        {c_id}["{label}"]'
 
 
-def render_container_services(entities: Entities) -> str:
+def render_container_services(entities: Entities, id_map: EntityIdMap | None = None) -> str:
     """Generate Mermaid flowchart TB for Container & Services diagram.
 
     Rules:
@@ -55,12 +55,15 @@ def render_container_services(entities: Entities) -> str:
     - shapes: DB [("...")], broker [["..."]], others ["..."]
     - all relations rendered
     """
+    if id_map is None:
+        id_map = build_entity_id_map(entities)
+
     lines = ["flowchart TB"]
 
     # Actors outside subgraphs
     if entities.actors:
         for a in entities.actors:
-            a_id = to_ascii_id(a.name, prefix="act")
+            a_id = id_map.entities[a.name]
             a_lbl = escape_label(a.name)
             lines.append(f'    {a_id}["{a_lbl}"]')
 
@@ -68,7 +71,7 @@ def render_container_services(entities: Entities) -> str:
     if entities.external_systems:
         lines.append('    subgraph External ["Внешние системы"]')
         for ext in entities.external_systems:
-            ext_id = to_ascii_id(ext.name, prefix="ext")
+            ext_id = id_map.entities[ext.name]
             ext_lbl = escape_label(ext.name)
             lines.append(f'        {ext_id}["{ext_lbl}"]')
         lines.append("    end")
@@ -94,22 +97,13 @@ def render_container_services(entities: Entities) -> str:
         title = LAYER_TITLES.get(l_key, l_key)
         lines.append(f'    subgraph {l_key} ["{title}"]')
         for c in comps:
-            lines.append(render_node(c))
+            lines.append(render_node(c, id_map))
         lines.append("    end")
-
-    # ID lookup map for all entities
-    id_map: dict[str, str] = {}
-    for a in entities.actors:
-        id_map[a.name] = to_ascii_id(a.name, prefix="act")
-    for ext in entities.external_systems:
-        id_map[ext.name] = to_ascii_id(ext.name, prefix="ext")
-    for comp in entities.components:
-        id_map[comp.name] = to_ascii_id(comp.name, prefix="comp")
 
     # Render relations
     for r in entities.relations:
-        src_id = id_map.get(r.source)
-        tgt_id = id_map.get(r.target)
+        src_id = id_map.entities.get(r.source)
+        tgt_id = id_map.entities.get(r.target)
         if not src_id or not tgt_id:
             continue
 

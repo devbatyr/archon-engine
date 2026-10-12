@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from ..models import Container, Entities
-from .utils import escape_label, to_ascii_id
+from .utils import EntityIdMap, build_entity_id_map, escape_label, to_ascii_id
 
 
-def render_deployment_runtime(entities: Entities) -> str:
+def render_deployment_runtime(entities: Entities, id_map: EntityIdMap | None = None) -> str:
     """Generate Mermaid flowchart TB for Deployment & Runtime diagram.
 
     Rules:
@@ -17,10 +17,13 @@ def render_deployment_runtime(entities: Entities) -> str:
     if not dep or not dep.containers:
         raise ValueError("no deployment containers extracted")
 
+    if id_map is None:
+        id_map = build_entity_id_map(entities)
+
     lines = ["flowchart TB"]
 
     host_name = dep.hosts[0] if dep.hosts else "Host Infrastructure"
-    host_id = to_ascii_id(host_name, prefix="host")
+    host_id = id_map.hosts.get(host_name, to_ascii_id(host_name, prefix="host"))
     host_label = escape_label(f"Сервер: {host_name}")
 
     lines.append(f'    subgraph {host_id} ["{host_label}"]')
@@ -50,12 +53,12 @@ def render_deployment_runtime(entities: Entities) -> str:
     for net_name, cnt_list in net_containers.items():
         if not cnt_list:
             continue
-        net_id = to_ascii_id(net_name, prefix="net")
+        net_id = id_map.networks.get(net_name, to_ascii_id(net_name, prefix="net"))
         net_label = escape_label(f"Сеть: {net_name}")
         lines.append(f'        subgraph {net_id} ["{net_label}"]')
 
         for cnt in cnt_list:
-            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            cnt_id = id_map.containers.get(cnt.name, to_ascii_id(cnt.name, prefix="cnt"))
             # Build label: name, image, ports, envs
             parts = [f"<b>{escape_label(cnt.name)}</b>"]
             if cnt.image:
@@ -76,7 +79,7 @@ def render_deployment_runtime(entities: Entities) -> str:
     if all_volumes:
         lines.append('        subgraph Volumes ["Дисковые тома"]')
         for v in all_volumes:
-            v_id = to_ascii_id(v, prefix="vol")
+            v_id = id_map.volumes.get(v, to_ascii_id(v, prefix="vol"))
             v_lbl = escape_label(v)
             lines.append(f'            {v_id}[("{v_lbl}")]')
         lines.append("        end")
@@ -86,21 +89,21 @@ def render_deployment_runtime(entities: Entities) -> str:
     # Additional network memberships (secondary networks) as dashed edges
     for cnt in dep.containers:
         if len(cnt.networks) > 1:
-            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            cnt_id = id_map.containers.get(cnt.name, to_ascii_id(cnt.name, prefix="cnt"))
             for secondary_net in cnt.networks[1:]:
-                sec_net_id = to_ascii_id(secondary_net, prefix="net")
+                sec_net_id = id_map.networks.get(secondary_net, to_ascii_id(secondary_net, prefix="net"))
                 lines.append(f'    {cnt_id} -.->|"в сети"| {sec_net_id}')
 
     # Mount edges to volumes
     if all_volumes:
         for cnt in dep.containers:
-            cnt_id = to_ascii_id(cnt.name, prefix="cnt")
+            cnt_id = id_map.containers.get(cnt.name, to_ascii_id(cnt.name, prefix="cnt"))
             for v_mount in cnt.volumes:
                 # Format: volume:/path
                 parts = v_mount.split(":")
                 v_name = parts[0].strip()
                 mount_path = parts[1].strip() if len(parts) > 1 else ""
-                v_id = to_ascii_id(v_name, prefix="vol")
+                v_id = id_map.volumes.get(v_name, to_ascii_id(v_name, prefix="vol"))
                 edge_label = escape_label(f"mount {mount_path}" if mount_path else "mount")
                 lines.append(f'    {cnt_id} -->|"{edge_label}"| {v_id}')
 
