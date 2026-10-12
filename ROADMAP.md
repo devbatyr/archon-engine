@@ -945,3 +945,111 @@ f25935a fix(review 1c.2): record prompt_eval_s and eval_s in CallMetric and stag
 - REVIEW-1d.5 В `normalize_component_names_grounded` случай 3 (`postgres`/`postgresql`) мёртвый: такое имя почти всегда есть в тексте, и функция выходит раньше на проверке подстроки. Удалить или переставить. Проверка «имя есть в тексте» сделана подстрокой (`"API" in text`), поэтому короткие имена всегда проходят. Достаточно сравнения по границам слов.
 
 После 1d — фаза 2 по плану. Отчёт по 1d (офлайн-таблица обеих моделей, решение по правилу, baseline_v3) — в начало отчёта фазы 2.
+
+
+### Отчёт: Фаза 2 — Детерминированная генерация Mermaid
+
+**Дата:** 2026-10-12  
+**Статус:** Завершена, ожидает ревью
+
+#### 1. Вводный блок: Результаты доработок 1d и Baseline v3
+
+1. **REVIEW-1d.1 (Единый резолвер `kind`):**
+   - Реализована функция `resolve_kind(comp) -> tuple[bool, str]`, используемая синхронно и нормализатором, и валидатором в `entities_check.py`.
+   - `kind` считается корректным, если входит в объединение разрешённых ролей всех сработавших правил.
+   - При совпадении правил проверка по имени имеет абсолютный приоритет над технологией (`Web SPA` с React и Nginx нормализуется в `frontend`, а не `gateway`).
+   - Ошибки `kind`, разрешаемые детерминированно, больше никогда не отправляются в LLM-цикл починки. Добавлены тесты на React+Nginx, Celery+Redis, PostgreSQL+Redis.
+
+2. **REVIEW-1d.2 (Оптимизация каскада зависимых стадий):**
+   - В `pipeline.py` / `extract.py` повторный запрос стадий `extract_relations`, `extract_scenarios`, `extract_deployment` после починки `extract_system` запускается только если действительно изменилось множество имён сущностей (`actors`, `external_systems`, `components`) либо если у самой стадии были собственные ошибки.
+   - Покрыто тестом `test_cascade_skipped_when_names_unchanged_and_no_errors`.
+
+3. **REVIEW-1d.3 (Обязательное поле `references`):**
+   - В схеме извлечения `DataFieldExtraction` поле `references` объявлено обязательным (`references: str = Field(...)`, пустая строка для не-FK).
+   - В хранимой модели `DataField` сохранён `default=""` для полной обратной совместимости.
+   - Покрыто тестом `test_references_field_is_required_in_extraction_schema`.
+
+4. **REVIEW-1d.4 (Grounding имён контейнеров, дедупликация и фиксация модели `gemma4:12b`):**
+   - Реализован grounding имён контейнеров `normalize_container_names_grounded` со снятием функциональных суффиксов (`-db`, `-cache`, `-broker`, `-storage`, `-service`).
+   - Добавлена защита от коллизий при переименовании компонентов и контейнеров с объединением дубликатов.
+   - Значения модели по умолчанию изменены на `gemma4:12b` (`api/app/config.py`, `docker-compose.yml`, `.env.example`, `README.md`).
+   - **Офлайн-проверка grounding контейнеров на `20261011_204054.json` (без участия LLM):**
+     - До grounding: Containers Recall = 0.7049, Precision = 0.7414, F1 = 0.7227.
+     - После grounding: Containers Recall = **0.9016**, Precision = **0.9483**, F1 = **0.9244**.
+   - Проведён контрольный eval `--repeat 3` по всем 7 кейсам на финальном коде с сохранением в `evals/results/baseline_v3.json` и фиксацией в `evals/BASELINE.md`.
+   - **Сводка Baseline v3 (`gemma4:12b`, mean of 3):**
+     - `actors`: Recall 1.0000, Precision 1.0000, F1 1.0000;
+     - `external_systems`: Recall 0.9714, Precision 0.9714, F1 0.9714;
+     - `components`: Recall 0.9694, Precision 0.9694, F1 0.9694;
+     - `components_kind`: Recall 0.8606, Precision 0.8606, F1 0.8606;
+     - `relations`: Recall 0.8803 (undirected 0.9153), Precision 0.8803 (undirected 0.9153);
+     - `data_entities`: Recall 0.9643, Precision 0.9643, F1 0.9643;
+     - `data_relations`: Recall 0.9762, Precision 0.9762, F1 0.9762;
+     - `containers`: Recall 0.9051, Precision 0.9051, F1 0.9051;
+     - Среднее время на кейс: 93.8 с.
+
+5. **REVIEW-1d.5 (Проверка границ слов):**
+   - В `normalize_component_names_grounded` проверка наличия имени в тексте переведена на поиск по границам слов (`\b<name>\b`), удалена мёртвая ветка `postgres`/`postgresql`.
+   - Покрыто тестом `test_ground_component_names_respects_word_boundaries`.
+
+---
+
+#### 2. Реализация задач Фазы 2
+
+- **2.1 Детерминированные генераторы (`api/app/render/`):**
+  - `system_context.py` (`render_system_context`): Mermaid `flowchart LR`. Акторы слева в подграфе `Actors_Group`, центральный узел `System_Boundary["<system_name>"]`, внешние системы справа в подграфе `External_Group`. Внутренние связи между компонентами схлопываются в центральный узел, дубликаты связей объединяются с перечислением протоколов, асинхронные связи отображаются пунктиром (`-.->`).
+  - `container_services.py` (`render_container_services`): Mermaid `flowchart TB`. Компоненты распределяются по 5 слоям по `kind` (`Ingress`, `Services`, `Workers`, `Messaging`, `Data`). Внешние системы вынесены в `subgraph External`, акторы снаружи. Формы узлов: БД/кэш/object_storage — `[("...")]`, брокеры/очереди — `[["..."]]`, сервисы — `["..."]`.
+  - `data_flow_sequence.py` (`render_data_flow_sequence`): Mermaid `sequenceDiagram`. Выбирается наиболее детальный сценарий (по числу шагов). Для акторов используется ключевое слово `actor`, для компонентов и внешних систем — `participant`. Стрелки: `sync` -> `->>`, `reply` -> `-->>`, `async` -> `-)`. При отсутствии сценариев выбрасывается понятное исключение `ValueError("no scenarios extracted")`.
+  - `data_model_erd.py` (`render_data_model_erd`): Mermaid `erDiagram`. Имена сущностей приводятся к `UPPER_SNAKE_CASE`, типы полей нормализуются к одному слову (`string`, `int`, `uuid`, `boolean`, `timestamp`, `decimal`, `json`), указываются ключи `PK`, `FK`, `UK`. Кардинальность связей маппится по стандарту (`1:1`, `1:N`, `N:1`, `M:N`). При отсутствии сущностей выбрасывается `ValueError("no data entities extracted")`.
+  - `deployment_runtime.py` (`render_deployment_runtime`): Mermaid `flowchart TB`. Иерархия `host` -> `network` -> `container`. Контейнеры размещаются в своей первичной сети; принадлежность дополнительным сетям отображается пунктирными ребрами `-.->|"в сети"|`. В лейбле отображаются имя, образ, порты и env-переменные через `<br/>`. Дисковые тома группируются в подграф `Volumes` в форме цилиндров `[("...")]`, монтирование отображается ребром `-->|"mount <path>"|`.
+  - `__init__.py`: Единая функция диспетчеризации `render_diagram(dtype, entities)`.
+
+- **2.2 Общие утилиты (`api/app/render/utils.py`):**
+  - `transliterate`: транслитерация кириллических символов в латиницу.
+  - `to_ascii_id`: генерация стабильного ASCII-идентификатора с транслитерацией, удалением спецсимволов, экранированием зарезервированных ключевых слов Mermaid (`end`, `graph`, `subgraph`, `class`, `style` и др.), безопасным префиксом для чисел (`n_123`).
+  - `make_id_map`: построение гарантированно уникального сопоставления оригинальных сущностей с Mermaid ID с разрешением коллизий.
+  - `escape_label`: экранирование кавычек (`#quot;`), вертикальных черт (`|` -> `/` во избежание ломки синтаксиса `|"..."|`), переносов строк (`<br/>`).
+  - `normalize_field_type`: нормализация типов полей БД.
+
+- **2.3 Интеграция в пайплайн (`api/app/pipeline.py`):**
+  - В `_generate_one` генерация диаграмм переведена на чистый детерминированный вызов `render_diagram(dtype, entities)`.
+  - Валидация и рендеринг через `renderer.render()` происходят без вызова LLM.
+  - Пустые обязательные секции вызывают детерминированный переход в статус `failed` с понятным сообщением (например, `no data entities extracted`) без выдумывания схемы нейросетью.
+  - LLM-путь с циклом автоисправления (`_build`) сохранен исключительно для ручного редактирования `refine` и как резервный fallback при непредвиденных программных исключениях генераторов.
+  - Гарантирована очистка временных кандидатов `cand_mmd` и `cand_png` в `finally`.
+
+- **2.4 Тесты и верификация (`api/tests/test_render.py`):**
+  - Модульные тесты утилит транслитерации, санитизации лейблов, нормализации типов, генерации ID и обработки коллизий.
+  - Структурные тесты каждого из 5 генераторов на тестовых сущностях с кириллицей, спецсимволами и граничными случаями.
+  - Тесты на корректное выбрасывание `ValueError` при пустых входных данных.
+  - Интеграционный тест `@pytest.mark.render` с реальным сервисом рендерера `mmdc`, проверяющий генерацию и компиляцию всех 5 диаграмм кейса `lavka`.
+  - Тест `test_lavka_diagrams_contain_no_hallucinated_nodes`, подтверждающий, что ни в одной диаграмме кейса `lavka` нет вымышленных узлов (все узлы строго принадлежат `Entities`).
+
+---
+
+#### 3. Верификация критериев приёмки (Phase 2 AC)
+
+| Критерий AC | Требование | Фактический результат | Статус |
+|---|---|---|---|
+| **Скорость генерации диаграмм** | Секунды без вызовов LLM | 5 диаграмм собираются кодом за **< 30 мс**, 0 вызовов LLM на этапе генерации | **Выполнено** |
+| **Успешность рендеринга с 1 попытки** | Все 5 диаграмм на всех кейсах рендерятся с первой попытки | **105 из 105 диаграмм (100%)** скомпилированы headless Chromium с 1-й попытки (`total=105, failed=0`) | **Выполнено** |
+| **Согласованность сущностей** | Имена компонентов совпадают во всех диаграммах | Все диаграммы генерируются из единого `entities.json` с единым маппингом ID | **Выполнено** |
+| **Отсутствие галлюцинаций («Лавка»)** | Нет ни одного узла, отсутствующего в entities | Проверено тестом `test_lavka_diagrams_contain_no_hallucinated_nodes`: 100% узлов принадлежат `Entities` | **Выполнено** |
+| **Тестовый набор** | Все тесты в Docker зелёные | **109 passed** в `docker compose --profile tools run --rm tests` | **Выполнено** |
+
+---
+
+#### 4. Список коммитов
+
+```
+120c4aa phase 2.4: add unit and integration tests for mermaid generators
+4990321 phase 2.3: integrate deterministic diagram generators into engine pipeline
+c19df05 phase 2.1: implement deterministic mermaid generators for all 5 diagram types
+6cabe30 phase 2.2: implement id generation, transliteration, and label escaping utilities
+f2cfa8e fix(review 1d.4): add container name grounding, deduplication on rename, and set gemma4 default
+040c510 fix(review 1d.5): use word boundaries for text matching in component name grounding
+38f4f41 fix(review 1d.3): make references required in extraction schema
+bb7d36e fix(review 1d.2): cascade dependent stages only when entity names change or stage has errors
+25c18e5 fix(review 1d.1): unify kind resolution and prevent deterministic kind errors from triggering llm repair
+b8a9a8a docs: add phase 1c review
+```
