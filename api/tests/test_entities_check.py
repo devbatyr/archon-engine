@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.entities_check import repair_entities_deterministic, validate_entities
+from app.entities_check import repair_entities_deterministic, resolve_kind, validate_entities
 from app.models import (
     Actor,
     Component,
@@ -127,48 +127,48 @@ def test_component_kind_keyword_database_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="User DB", kind="service", tech="PostgreSQL"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("User DB" in e.message and "database" in e.message for e in res.errors)
+    assert res.is_valid  # REVIEW-1d.1: kind suggestions are warnings, not errors
+    assert any("User DB" in w.message and "database" in w.message for w in res.warnings)
 
 
 def test_component_kind_keyword_broker_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="Events", kind="service", tech="RabbitMQ"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("Events" in e.message and "broker" in e.message for e in res.errors)
+    assert res.is_valid
+    assert any("Events" in w.message and "broker" in w.message for w in res.warnings)
 
 
 def test_component_kind_keyword_cache_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="Session Store", kind="service", tech="Redis"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("Session Store" in e.message and "cache" in e.message for e in res.errors)
+    assert res.is_valid
+    assert any("Session Store" in w.message and "cache" in w.message for w in res.warnings)
 
 
 def test_component_kind_keyword_object_storage_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="Media Store", kind="service", tech="MinIO"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("Media Store" in e.message and "object_storage" in e.message for e in res.errors)
+    assert res.is_valid
+    assert any("Media Store" in w.message and "object_storage" in w.message for w in res.warnings)
 
 
 def test_component_kind_keyword_gateway_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="Proxy", kind="service", tech="Nginx"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("Proxy" in e.message and "gateway" in e.message for e in res.errors)
+    assert res.is_valid
+    assert any("Proxy" in w.message and "gateway" in w.message for w in res.warnings)
 
 
 def test_component_kind_keyword_frontend_mismatch():
     entities = make_valid_entities()
     entities.components.append(Component(name="Web App", kind="service", tech="React SPA"))
     res = validate_entities(entities)
-    assert not res.is_valid
-    assert any("Web App" in e.message and "frontend" in e.message for e in res.errors)
+    assert res.is_valid
+    assert any("Web App" in w.message and "frontend" in w.message for w in res.warnings)
 
 
 def test_external_system_duplicated_in_components_returns_error():
@@ -578,4 +578,46 @@ def test_ground_component_names_from_research_text():
     assert any("normalized component name 'Kafka Cluster' -> 'Apache Kafka'" in w for w in warnings)
 
 
+def test_resolve_kind_react_nginx_frontend():
+    # React + Nginx: name matches frontend, tech matches gateway
+    comp = Component(name="Web SPA", kind="frontend", tech="React, Nginx")
+    is_ok, suggested = resolve_kind(comp)
+    # Kind is valid because both 'frontend' and 'gateway' are allowed in union
+    assert is_ok
+    assert suggested == "frontend"
 
+
+def test_resolve_kind_redis_celery_broker():
+    # Redis used as broker for Celery worker
+    comp = Component(name="Redis", kind="broker", tech="Redis 7")
+    is_ok, suggested = resolve_kind(comp)
+    assert is_ok
+    assert suggested == "broker"
+
+
+def test_resolve_kind_name_priority_over_tech_service():
+    # Order Service with PostgreSQL and Redis in tech
+    comp = Component(name="Order Service", kind="service", tech="Python, PostgreSQL, Redis")
+    is_ok, suggested = resolve_kind(comp)
+    assert is_ok
+    assert suggested == "service"
+
+
+def test_repair_and_validate_does_not_fail_on_react_nginx_no_repair_loop():
+    entities = make_valid_entities()
+    entities.components.append(Component(name="Web SPA", kind="frontend", tech="React в Nginx"))
+    entities.relations.append(Relation(source="Customer", target="Web SPA"))
+
+    # Validate before repair
+    val1 = validate_entities(entities)
+    assert val1.is_valid  # No errors!
+    assert len(val1.errors) == 0
+
+    # Deterministic repair should preserve 'frontend' kind
+    repaired = repair_entities_deterministic(entities)
+    spa = next(c for c in repaired.components if c.name == "Web SPA")
+    assert spa.kind == "frontend"
+
+    val2 = validate_entities(repaired)
+    assert val2.is_valid
+    assert len(val2.errors) == 0

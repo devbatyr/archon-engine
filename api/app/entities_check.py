@@ -51,7 +51,7 @@ TECH_KIND_RULES: list[tuple[re.Pattern, set[str], str]] = [
     ),
     (
         re.compile(r"\b(redis|memcached|valkey)\b", re.IGNORECASE),
-        {"cache", "database"},
+        {"cache", "database", "broker", "queue"},
         "cache",
     ),
     (
@@ -69,7 +69,50 @@ TECH_KIND_RULES: list[tuple[re.Pattern, set[str], str]] = [
         {"frontend"},
         "frontend",
     ),
+    (
+        re.compile(r"\b(worker|consumer|celery)\b", re.IGNORECASE),
+        {"worker", "service"},
+        "worker",
+    ),
+    (
+        re.compile(r"\b(service|microservice|monolith|backend|api)\b", re.IGNORECASE),
+        {"service", "monolith", "worker", "gateway"},
+        "service",
+    ),
 ]
+
+
+def resolve_kind(comp: Component) -> tuple[bool, str]:
+    """Resolve component kind against rules.
+
+    A kind is valid if it belongs to the union of allowed kinds across ALL matching rules.
+    If invalid, suggested kind prioritizes matching rules on comp.name over comp.tech.
+    Returns (is_valid, suggested_kind).
+    """
+    name_matches: list[tuple[set[str], str]] = []
+    tech_matches: list[tuple[set[str], str]] = []
+
+    for pattern, allowed_kinds, suggested in TECH_KIND_RULES:
+        if pattern.search(comp.name):
+            name_matches.append((allowed_kinds, suggested))
+        if pattern.search(comp.tech or ""):
+            tech_matches.append((allowed_kinds, suggested))
+
+    all_matches = name_matches + tech_matches
+    if not all_matches:
+        return True, comp.kind
+
+    union_allowed: set[str] = set()
+    for allowed_kinds, _ in all_matches:
+        union_allowed.update(allowed_kinds)
+
+    if comp.kind in union_allowed:
+        return True, comp.kind
+
+    # Pick suggestion: priority to name matches, then tech matches
+    suggested = name_matches[0][1] if name_matches else tech_matches[0][1]
+    return False, suggested
+
 
 
 def validate_entities(entities: Entities) -> ValidationResult:
@@ -174,23 +217,21 @@ def validate_entities(entities: Entities) -> ValidationResult:
                     )
                 )
 
-    # 4. Component kinds by technology keywords
+    # 4. Component kinds by technology keywords (REVIEW-1d.1: warning only, never error)
     for comp in entities.components:
-        text = f"{comp.name} {comp.tech}".strip()
-        for pattern, allowed_kinds, suggested_kind in TECH_KIND_RULES:
-            if pattern.search(text) and comp.kind not in allowed_kinds:
-                issues.append(
-                    ValidationIssue(
-                        severity="error",
-                        stage="extract_system",
-                        target=comp.name,
-                        message=(
-                            f"Component '{comp.name}' has kind '{comp.kind}' "
-                            f"but tech/name matches {suggested_kind}."
-                        ),
-                    )
+        is_ok, suggested_kind = resolve_kind(comp)
+        if not is_ok:
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    stage="extract_system",
+                    target=comp.name,
+                    message=(
+                        f"Component '{comp.name}' has kind '{comp.kind}' "
+                        f"but tech/name suggests '{suggested_kind}'."
+                    ),
                 )
-                break
+            )
 
     # 5. External systems duplicated in components
     ext_names_norm = {e.name.strip().lower(): e.name for e in entities.external_systems}
@@ -397,11 +438,9 @@ def normalize_component_kinds_and_externals(entities: Entities) -> Entities:
         c for c in entities.components if c.name.strip().lower() not in ext_names_norm
     ]
     for comp in entities.components:
-        text = f"{comp.name} {comp.tech}".strip()
-        for pattern, allowed_kinds, suggested_kind in TECH_KIND_RULES:
-            if pattern.search(text) and comp.kind not in allowed_kinds:
-                comp.kind = suggested_kind  # type: ignore[assignment]
-                break
+        is_ok, suggested_kind = resolve_kind(comp)
+        if not is_ok:
+            comp.kind = suggested_kind  # type: ignore[assignment]
     return entities
 
 
