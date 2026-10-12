@@ -75,6 +75,7 @@ services:
       EVALS_DIR: /srv/evals
     volumes:
       - ./evals:/srv/evals
+      - ./api/app:/srv/app
     entrypoint: ["python", "-m", "app.eval"]
 
   tests:

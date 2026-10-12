@@ -226,5 +226,34 @@ def test_aggregate_case_runs_metrics():
     assert agg["duration_s"] == 11.0
 
 
+def test_evaluate_case_label_language_match():
+    from app.models import Scenario, Step
+    entities = Entities(
+        relations=[
+            Relation(source="Customer", target="API Gateway", description="Создание заказа"),
+            Relation(source="API Gateway", target="Order Service", description="Order creation request"),
+        ],
+        scenarios=[
+            Scenario(
+                name="Order Flow",
+                steps=[
+                    Step(sender="Customer", receiver="API Gateway", message="POST /orders (создать)"),
+                    Step(sender="API Gateway", receiver="Order Service", message="Forward order"),
+                ],
+            )
+        ],
+    )
+    # Russian document: 2 Russian labels, 2 English labels -> 50%
+    scores_ru = evaluate_case(entities, expected={}, research_text="Текст архитектурного документа на русском языке.")
+    assert scores_ru["label_language_match"]["expected"] == 4
+    assert scores_ru["label_language_match"]["matched"] == 2
+    assert scores_ru["label_language_match"]["recall"] == 0.5
+
+    # English document: 2 English labels match English doc -> 50%
+    scores_en = evaluate_case(entities, expected={}, research_text="Architecture research document in English.")
+    assert scores_en["label_language_match"]["matched"] == 2
+    assert scores_en["label_language_match"]["recall"] == 0.5
+
+
 
 

@@ -120,6 +120,30 @@ def repair_prompt(dtype: DiagramType, code: str, error: str) -> str:
     )
 
 
+def detect_document_language(text: str) -> str:
+    """Detect document language by fraction of Cyrillic letters. Returns 'ru' or 'en'."""
+    cyrillic_count = sum(1 for ch in text if "\u0400" <= ch <= "\u04ff")
+    alpha_count = sum(1 for ch in text if ch.isalpha())
+    if alpha_count > 0 and (cyrillic_count / alpha_count) >= 0.15:
+        return "ru"
+    return "en"
+
+
+def language_instruction(lang: str) -> str:
+    if lang == "ru":
+        return (
+            "LANGUAGE REQUIREMENT (STRICT):\n"
+            "- The research document is in Russian.\n"
+            "- Write all `description` and `message` fields in Russian (do NOT write them in English).\n"
+            "- Do NOT translate entity names (actors, external systems, components) or technology names."
+        )
+    return (
+        "LANGUAGE REQUIREMENT (STRICT):\n"
+        "- The research document is in English.\n"
+        "- Write all `description` and `message` fields in English."
+    )
+
+
 EXTRACTION_COMMON_SYSTEM = """You are a senior software architect.
 Analyze the provided research document and user request to extract architectural specifications into JSON.
 Output ONLY the JSON object conforming to the schema."""
@@ -142,7 +166,7 @@ Strict rules:
    - object/file storage like MinIO, S3 (kind: "object_storage")
    Assign accurate kinds according to technologies (e.g. PostgreSQL is ALWAYS database, RabbitMQ is ALWAYS broker/queue, Redis is ALWAYS cache/database).
    At least 1 component must be extracted!
-5. Use the same language (e.g. Russian / English) as in the source document for names and descriptions.
+5. Language: If the document is in Russian, write all `description` and `summary` fields in Russian. Do NOT translate entity names or technology names.
 6. Take entity names VERBATIM from the document text! Do NOT append words like 'Cluster', 'Service', 'Server', 'Broker', 'DB', or 'Database' unless they explicitly appear in the document text (e.g. if text says 'Apache Kafka' or 'Kafka', use that exact name, NOT 'Kafka Cluster'; if text says 'RabbitMQ', do NOT write 'rabbitmq-broker')."""
 
 
@@ -157,7 +181,8 @@ Strict rules:
    - `interaction: "webhook"`: Webhook callback (source: webhook sender, target: receiving gateway).
 3. For each link, specify the communication protocol or method (e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook).
 4. Set `is_async: true` for asynchronous/event-driven communications (queues, message brokers, webhooks, background events) and `false` for synchronous request/response (HTTP, RPC, SQL queries).
-5. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems."""
+5. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems.
+6. Language: Write all `description` fields in Russian if the document is in Russian (e.g. "Создание заказа", "Сохранение корзины в БД", "Публикация события в брокер"), explaining the purpose of communication. Do NOT leave them in English."""
 
 
 STAGE3_INSTRUCTION = """STAGE 3: DATA MODEL (ERD)
@@ -182,7 +207,8 @@ Strict rules:
 2. In each step:
    - `sender` and `receiver` MUST be from the provided KNOWN ENTITIES list.
    - `message` describes the action or call (e.g. "POST /enrollments", "Publish VideoUploaded", "Verify transaction").
-   - `kind` must be "sync" (request), "reply" (response), or "async" (event notification)."""
+   - `kind` must be "sync" (request), "reply" (response), or "async" (event notification).
+3. Language: Write all `message` fields in Russian if the document is in Russian (e.g. "Запрос на создание заказа", "Публикация события order.created", "Ответ с подтверждением"), keeping technical paths or event identifiers intact."""
 
 
 STAGE5_INSTRUCTION = """STAGE 5: DEPLOYMENT & RUNTIME

@@ -232,13 +232,16 @@ def _base_user_prefix(prompt: str, text: str) -> str:
 
 
 def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
+    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
-        f"INSTRUCTION:\n{prompts.STAGE1_INSTRUCTION}"
+        f"INSTRUCTION:\n{prompts.STAGE1_INSTRUCTION}\n\n"
+        f"{lang_inst}"
     )
 
 
 def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
+    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -247,6 +250,7 @@ def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE2_INSTRUCTION}\n\n"
+        f"{lang_inst}\n\n"
         f"SYSTEM: {ent.system_name}\n"
         f"KNOWN ENTITIES (source/target must be from this list):\n{known_summary}"
     )
@@ -262,6 +266,7 @@ def _build_data_prompt(prompt: str, text: str, ent: Entities) -> str:
 
 
 def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
+    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -270,6 +275,7 @@ def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE4_INSTRUCTION}\n\n"
+        f"{lang_inst}\n\n"
         f"SYSTEM: {ent.system_name}\n"
         f"KNOWN ENTITIES:\n{known_summary}"
     )

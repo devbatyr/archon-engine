@@ -16,6 +16,7 @@ from .config import Settings
 from .extract import extract_entities
 from .llm import LLMResult, OllamaClient
 from .models import CallMetric, Entities
+from . import prompts
 
 log = logging.getLogger("archon.eval")
 
@@ -70,7 +71,7 @@ def calc_score(matched: int, total_expected: int, total_extracted: int) -> dict[
     }
 
 
-def evaluate_case(entities: Entities, expected: dict[str, Any]) -> dict[str, Any]:
+def evaluate_case(entities: Entities, expected: dict[str, Any], research_text: str = "") -> dict[str, Any]:
     scores: dict[str, Any] = {}
 
     # 1. Actors
@@ -157,6 +158,26 @@ def evaluate_case(entities: Entities, expected: dict[str, Any]) -> dict[str, Any
                     break
     scores["containers"] = calc_score(matched_containers, len(exp_containers), len(ext_containers))
 
+    # 8. Label Language Match (fraction of description and message matching document language)
+    doc_lang = prompts.detect_document_language(research_text) if research_text else "en"
+    labels = []
+    for r in entities.relations:
+        if r.description and r.description.strip():
+            labels.append(r.description.strip())
+    for scen in entities.scenarios:
+        for st in scen.steps:
+            if st.message and st.message.strip():
+                labels.append(st.message.strip())
+
+    if labels and research_text:
+        if doc_lang == "ru":
+            matched_labels = sum(1 for l in labels if any("\u0400" <= ch <= "\u04ff" for ch in l))
+        else:
+            matched_labels = sum(1 for l in labels if not any("\u0400" <= ch <= "\u04ff" for ch in l))
+        scores["label_language_match"] = calc_score(matched_labels, len(labels), len(labels))
+    else:
+        scores["label_language_match"] = calc_score(len(labels), len(labels), len(labels))
+
     return scores
 
 
@@ -186,9 +207,20 @@ async def run_extraction_for_case(
     repair_attempts = max((m.attempt for m in metrics), default=1) - 1
     stage_metrics = [m.model_dump(mode="json") for m in metrics]
 
-    scores = evaluate_case(entities, expected) if not parse_error else {
+    scores = evaluate_case(entities, expected, research_text=research_text) if not parse_error else {
         cat: calc_score(0, len(expected.get(cat, [])), 0)
-        for cat in ("actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers")
+        for cat in (
+            "actors",
+            "external_systems",
+            "components",
+            "components_kind",
+            "relations",
+            "relations_undirected",
+            "data_entities",
+            "data_relations",
+            "containers",
+            "label_language_match",
+        )
     }
 
     return {
@@ -216,6 +248,7 @@ def aggregate_case_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "data_entities",
         "data_relations",
         "containers",
+        "label_language_match",
     ]
     if not runs:
         return {}
@@ -275,6 +308,7 @@ def print_table(results: list[dict[str, Any]]) -> None:
         "data_entities",
         "data_relations",
         "containers",
+        "label_language_match",
     ]
     def label_for(cat: str) -> str:
         if cat == "relations_undirected":
@@ -287,6 +321,8 @@ def print_table(results: list[dict[str, Any]]) -> None:
             return "data_ent"
         if cat == "data_relations":
             return "data_rel"
+        if cat == "label_language_match":
+            return "lang_match"
         return cat[:10]
 
     header = f"{'Case':<16} | {'Time':<6} | {'P-Tok':<5} | {'C-Tok':<5} | " + " | ".join(f"{label_for(c):^11}" for c in cats)
@@ -356,7 +392,7 @@ async def run_eval(
                     dur = round(time.perf_counter() - t_case_start, 2)
                     print(f"Error evaluating case {cd.name}{rep_label} after {dur}s: {e}")
                     expected = json.loads((cd / "expected.json").read_text(encoding="utf-8"))
-                    cats = ("actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers")
+                    cats = ("actors", "external_systems", "components", "components_kind", "relations", "relations_undirected", "data_entities", "data_relations", "containers", "label_language_match")
                     res = {
                         "case": cd.name,
                         "duration_s": dur,
