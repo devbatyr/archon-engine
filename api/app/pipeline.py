@@ -31,6 +31,7 @@ from .models import (
     DiagramType,
     Entities,
     EntitiesPatch,
+    EntitiesVersionRecord,
     Project,
     ProjectStatus,
     VersionKind,
@@ -148,7 +149,21 @@ class Engine:
                 await self._warn(pid, w)
             for m in metrics:
                 await self.store.mutate(pid, lambda p: p.metrics.append(m))
-            self.store.save_entities(pid, entities)
+            self.store.save_entities(pid, entities, version=1)
+            sha = hashlib.sha256(entities.model_dump_json().encode()).hexdigest()[:16]
+            rec = EntitiesVersionRecord(
+                version=1,
+                created_at=utcnow(),
+                instruction=None,
+                parent_version=None,
+                sha256=sha,
+                affected_diagrams=list(DiagramType),
+            )
+            def _update_ent(p: Project) -> None:
+                p.entities_version = 1
+                if not p.entities_versions:
+                    p.entities_versions.append(rec)
+            await self.store.mutate(pid, _update_ent)
             return entities
         except ExtractionError as e:
             for w in getattr(e, "warnings", []) or []:
@@ -441,11 +456,65 @@ class Engine:
         if patched_entities is None or patch is None:
             raise EngineError("Failed to apply project refinement: could not produce valid patch")
 
-        self.store.save_entities(pid, patched_entities)
-        await self.store.mutate(pid, lambda p: setattr(p, "updated_at", utcnow()))
+        new_ver = project.entities_version + 1
+        self.store.save_entities_version(pid, patched_entities, new_ver)
+        sha = hashlib.sha256(patched_entities.model_dump_json().encode()).hexdigest()[:16]
+        rec = EntitiesVersionRecord(
+            version=new_ver,
+            created_at=utcnow(),
+            instruction=instruction,
+            parent_version=project.entities_version,
+            sha256=sha,
+            affected_diagrams=[],
+        )
+
+        def update_proj(p: Project) -> None:
+            p.entities_version = new_ver
+            p.entities_versions.append(rec)
+            p.updated_at = utcnow()
+
+        await self.store.mutate(pid, update_proj)
 
         return {
+            "entities_version": new_ver,
             "summary": patch.summary_of_changes,
             "touched_sections": list(touched_sections),
-            "entities": patched_entities,
+            "record": rec,
+        }
+
+    async def revert_entities(self, pid: str, target_version: int) -> dict[str, Any]:
+        project = self.store.load(pid)
+        if not project.entities_extracted:
+            raise EngineError("entities have not been extracted yet")
+        if any(self.store.diagram_lock(pid, t).locked() for t in DiagramType):
+            raise DiagramBusy("project or diagram is currently busy")
+
+        try:
+            target_entities = self.store.load_entities_version(pid, target_version)
+        except FileNotFoundError:
+            raise NoVersion(f"entities version {target_version} not found")
+
+        new_ver = project.entities_version + 1
+        self.store.save_entities_version(pid, target_entities, new_ver)
+        sha = hashlib.sha256(target_entities.model_dump_json().encode()).hexdigest()[:16]
+        rec = EntitiesVersionRecord(
+            version=new_ver,
+            created_at=utcnow(),
+            instruction=f"revert to entities v{target_version}",
+            parent_version=project.entities_version,
+            sha256=sha,
+            affected_diagrams=[],
+        )
+
+        def update_proj(p: Project) -> None:
+            p.entities_version = new_ver
+            p.entities_versions.append(rec)
+            p.updated_at = utcnow()
+
+        await self.store.mutate(pid, update_proj)
+
+        return {
+            "entities_version": new_ver,
+            "reverted_to": target_version,
+            "record": rec,
         }

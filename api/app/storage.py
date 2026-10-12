@@ -119,8 +119,32 @@ class ProjectStore:
     def research_text(self, pid: str) -> str:
         return (self.project_dir(pid) / "research.md").read_text(encoding="utf-8")
 
-    def save_entities(self, pid: str, entities: Entities) -> None:
-        (self.project_dir(pid) / "entities.json").write_text(entities.model_dump_json(indent=2), encoding="utf-8")
+    def entities_dir(self, pid: str) -> Path:
+        d = self.project_dir(pid) / "entities"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def save_entities_version(self, pid: str, entities: Entities, version: int) -> Path:
+        edir = self.entities_dir(pid)
+        v_file = edir / f"v{version:04d}.json"
+        content = entities.model_dump_json(indent=2)
+        v_file.write_text(content, encoding="utf-8")
+        # Keep entities.json as a copy of the current version for backward compatibility
+        (self.project_dir(pid) / "entities.json").write_text(content, encoding="utf-8")
+        return v_file
+
+    def load_entities_version(self, pid: str, version: int) -> Entities:
+        v_file = self.entities_dir(pid) / f"v{version:04d}.json"
+        if not v_file.is_file():
+            if version == 1:
+                ent = self.load_entities(pid)
+                if ent is not None:
+                    return ent
+            raise FileNotFoundError(f"entities version {version} not found")
+        return Entities.model_validate_json(v_file.read_text(encoding="utf-8"))
+
+    def save_entities(self, pid: str, entities: Entities, version: int = 1) -> None:
+        self.save_entities_version(pid, entities, version)
 
     def load_entities(self, pid: str) -> Entities | None:
         p = self.project_dir(pid) / "entities.json"

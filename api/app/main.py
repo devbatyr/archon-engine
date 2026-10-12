@@ -19,6 +19,7 @@ from .models import (
     ProjectStatus,
     RefineProjectRequest,
     RefineRequest,
+    RevertEntitiesRequest,
     RevertRequest,
 )
 from .pipeline import Engine
@@ -158,12 +159,25 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         store.delete(pid)
 
     @app.get("/projects/{pid}/entities")
-    async def get_entities(pid: PID):
+    async def get_entities(pid: PID, version: Annotated[int | None, Query(ge=1)] = None):
         store.load(pid)
+        if version is not None:
+            try:
+                return store.load_entities_version(pid, version)
+            except FileNotFoundError:
+                raise HTTPException(404, f"entities version {version} not found")
         ent = store.load_entities(pid)
         if ent is None:
             raise HTTPException(404, "entities have not been extracted yet")
         return ent
+
+    @app.get("/projects/{pid}/entities/history")
+    async def get_entities_history(pid: PID):
+        return store.load(pid).entities_versions
+
+    @app.post("/projects/{pid}/entities/revert")
+    async def revert_entities(pid: PID, body: RevertEntitiesRequest):
+        return await engine.revert_entities(pid, body.version)
 
     @app.post("/projects/{pid}/refine")
     async def refine_project(pid: PID, body: RefineProjectRequest):

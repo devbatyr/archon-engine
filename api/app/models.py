@@ -201,6 +201,15 @@ class CallMetric(BaseModel):
     error: str | None = None
 
 
+class EntitiesVersionRecord(BaseModel):
+    version: int
+    created_at: datetime = Field(default_factory=utcnow)
+    instruction: str | None = None
+    parent_version: int | None = None
+    sha256: str = ""
+    affected_diagrams: list[DiagramType] = Field(default_factory=list)
+
+
 class Project(BaseModel):
     id: str
     name: str
@@ -214,6 +223,8 @@ class Project(BaseModel):
     research_chars: int = 0
     diagrams: dict[DiagramType, DiagramState]
     metrics: list[CallMetric] = Field(default_factory=list)
+    entities_version: int = 1
+    entities_versions: list[EntitiesVersionRecord] = Field(default_factory=list)
 
 
 class PatchOperation(BaseModel):
@@ -258,6 +269,10 @@ class RefineProjectRequest(BaseModel):
 
 
 class RevertRequest(BaseModel):
+    version: int = Field(ge=1)
+
+
+class RevertEntitiesRequest(BaseModel):
     version: int = Field(ge=1)
 
 
