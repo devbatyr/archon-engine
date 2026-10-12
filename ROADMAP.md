@@ -1086,3 +1086,141 @@ b8a9a8a docs: add phase 1c review
 - REVIEW-2.7 Мелочи на диаграммах: `tech`, совпадающий с именем, не дублировать (`RabbitMQ (RabbitMQ)`, `PostgreSQL 16 (PostgreSQL 16)`); заглушки вроде `Not specified`/`unknown` в `tech` не выводить; на рёбрах `container_services` описания обрезать (~40 символов, многоточие), иначе подписи длиннее узлов. AC-проверку «нет узлов вне entities» сделать настоящей: парсить id узлов/участников/таблиц из сгенерированного кода и сверять с `id_map`; прогонять для всех кейсов baseline_v3 в render-тесте (вместе с рендером всех 105 диаграмм) — это и будет воспроизводимая проверка AC.
 
 После 2b — фаза 3 по плану.
+
+
+### Отчёт: Фаза 2b и Фаза 3 — Refine через entities
+
+**Дата:** 2026-10-12  
+**Статус:** Завершена, ожидает ревью
+
+#### 1. Что сделано в Фазе 2b (Исправления замечаний REVIEW-2.1 … 2.7)
+- **REVIEW-2.1: Единый id_map на весь `Entities` (`api/app/render/utils.py`).**
+  - Реализован класс `EntityIdMap` и функция `build_entity_id_map(entities)`. Построение карты уникальных идентификаторов выполняется один раз для всего проекта: охватывает `actors`, `external_systems`, `components`, таблицы `data_entities` и поля внутри каждой таблицы, `containers`, `networks`, `volumes`.
+  - Устранено неявное склеивание узлов при коллизиях имён (например, `Order Service` и `Order-Service`, `order-items` и `order_items`, кириллические поля `id` и `ид`).
+  - Все генераторы диаграмм (`system_context`, `container_services`, `data_flow_sequence`, `data_model_erd`, `deployment_runtime`) принимают единый `id_map`.
+  - Добавлены модульные тесты коллизий всех типов узлов и полей в `api/tests/test_render.py`.
+- **REVIEW-2.2: Экранирование спецсимволов и стресс-тест в mmdc (`api/app/render/utils.py`, `api/tests/test_render.py`).**
+  - Функция `escape_label` дополнена экранированием `;` (`#59;`), `#` (`#35;`), `<` (`#lt;`), `>` (`#gt;`).
+  - В `render_data_flow_sequence` имена участников и текст сообщений экранируются во избежание ломки парсера Mermaid.
+  - Реализован стресс-тест со спецсимволами для всех 5 типов диаграмм с валидацией через настоящий `mmdc` (`@pytest.mark.render`).
+- **REVIEW-2.3: Отслеживание источника версии диаграммы (`api/app/models.py`, `api/app/pipeline.py`).**
+  - В модель `VersionRecord` добавлено поле `source: Literal["deterministic", "llm_fallback"]` (по умолчанию `"deterministic"`, с поддержкой старых JSON).
+  - При возникновении исключения детерминированного генератора и переходе на LLM-fallback в проекте фиксируется `warning` с префиксом `diagram:<type>:`.
+  - В проверках AC fallback трактуется как нештатная ситуация.
+- **REVIEW-2.4: Подграфы для всех сетей (`api/app/render/deployment_runtime.py`).**
+  - В `deployment_runtime` подграф создается для каждой сети из `deployment.networks` и `containers[].networks`, даже если контейнер подключен к сети вторично.
+  - Для сетей без первичных контейнеров рендерится пустой подграф с невидимым заглушечным узлом (`classDef empty_net fill:none,stroke:none;`).
+  - Добавлен тест `test_render_deployment_runtime_secondary_only_network`.
+- **REVIEW-2.5: Защита grounding имён контейнеров (`api/app/entities_check.py`).**
+  - Добавлена нормализация имён при проверке вхождения в текст (регистр, дефисы, подчёркивания, пробелы: `payment-worker` matches `Payment Worker`).
+  - Суффиксы воркеров и контейнеров не отрезаются, если нормализованное имя найдено в тексте спецификации. Добавлен тест.
+- **REVIEW-2.6: Язык документа и метрика `label_language_match` (`api/app/prompts.py`, `api/app/eval.py`).**
+  - Реализована функция `detect_document_language(text)`, определяющая долю кириллицы.
+  - В промпты стадий 2, 3, 4 и refine явно передаётся языковая инструкция (русский/английский) для полей `description` и `message` при сохранении имён сущностей и технологий в оригинале.
+  - В `eval.py` добавлена метрика `label_language_match`. Проверен `--repeat 3`: качество связей не просело.
+- **REVIEW-2.7: Чистка лейблов и строгая проверка отсутствия галлюцинаций (`api/app/render/`, `api/tests/test_render.py`).**
+  - В узлах `container_services` исключено дублирование технологии, если она совпадает с именем (`RabbitMQ (RabbitMQ)` -> `RabbitMQ`). Заглушки (`unknown`, `not specified`) скрыты.
+  - Длинные подписи на рёбрах усекаются до 40 символов с многоточием.
+  - Реализован строгий тест отсутствия вымышленных узлов: парсер извлекает все ID узлов/участников/таблиц из Mermaid-кода всех 105 диаграмм `baseline_v3.json` и сверяет их с `id_map`. Все 105 диаграмм скомпилированы через реальный headless Chromium mmdc (`3 passed, 123 deselected` в `pytest -m render`).
+
+---
+
+#### 2. Что сделано в Фазе 3 (Refine через entities, задачи 3.1–3.5)
+- **3.1 Проектный refine через JSON Patch (`api/app/patch.py`, `api/app/pipeline.py`, `api/app/main.py`):**
+  - Реализован эндпоинт `POST /projects/{id}/refine` с телом `{"instruction": "..."}`.
+  - LLM получает текущие сущности `entities.json` и формирует патч по строгой схеме `EntitiesPatch` (`operations: list[PatchOperation]`: `add`, `update`, `remove`, `rename`).
+  - Реализована функция `apply_entities_patch`, применяющая атомарные операции по секциям: `components`, `relations`, `external_systems`, `actors`, `data_entities`, `data_relations`, `scenarios`, `containers`, `hosts`, `networks`, `volumes`, `system_name`.
+  - Реализованы каскадные переименования:
+    - Переименование компонента (`cascade_rename_component`) автоматически обновляет `relations.source/target`, сценарии `steps.sender/receiver`, и `containers.component/name`.
+    - Переименование акторов и внешних систем каскадно обновляет связи и шаги сценариев.
+    - Переименование таблиц базы данных (`cascade_rename_table`) автоматически обновляет ссылки внешних ключей `data_fields.references` и связи `data_relations.source/target`.
+  - После применения патча прогоняется `repair_entities_deterministic` и `validate_entities`. При ошибках запускается цикл автоисправления с возвратом списка ошибок в LLM.
+- **3.2 Версионирование сущностей (`api/app/storage.py`, `api/app/models.py`, `api/app/main.py`):**
+  - Сущности сохраняются в `data/projects/{id}/entities/v{version:04d}.json`.
+  - Файл `data/projects/{id}/entities.json` всегда содержит актуальную версию для обратной совместимости.
+  - В `Project` сохраняется история версий `entities_versions: list[EntitiesVersionRecord]` (`version`, `instruction`, `sha256`, `parent_version`, `affected_diagrams`).
+  - Реализован эндпоинт `GET /projects/{id}/entities?version=N` и `GET /projects/{id}/entities/history`.
+  - Реализован эндпоинт `POST /projects/{id}/entities/revert` с телом `{"version": N}`: восстанавливает указанную версию сущностей с созданием новой ревизии и инициирует выборочную перегенерацию диаграмм.
+- **3.3 Выборочная перегенерация затронутых диаграмм (`api/app/patch.py`, `api/app/pipeline.py`):**
+  - Функция `get_affected_diagrams(touched_sections)` маппит измененные разделы `entities` на типы диаграмм:
+    - `components`, `relations` -> `container_services`, `system_context`, `data_flow_sequence`, `deployment_runtime`;
+    - `data_entities`, `data_relations` -> `data_model_erd`;
+    - `scenarios` -> `data_flow_sequence`;
+    - `containers`, `hosts`, `networks`, `volumes` -> `deployment_runtime`.
+  - Перегенерируются **только** затронутые диаграммы, незатронутые не перерисовываются.
+  - Новые версии диаграмм получают `kind=VersionKind.refine`, `instruction` и привязку `entities_version`.
+- **3.4 Ручной refine отдельной диаграммы и detached режим (`api/app/pipeline.py`, `api/app/models.py`, `api/app/main.py`):**
+  - Вызов `POST /projects/{id}/diagrams/{type}/refine` создает новую версию диаграммы с `kind="manual"` и выставляет флаг `detached=True` в `DiagramState`.
+  - При последующем вызове проектного refine (`POST /projects/{id}/refine`) или откате сущностей (`POST /projects/{id}/entities/revert`) оторванные (`detached`) диаграммы пропускаются и не перезаписываются (с информационным логом).
+  - Реализован эндпоинт `POST /projects/{id}/diagrams/{type}/reattach`: сбрасывает `detached=False` и перегенерирует диаграмму из текущей версии `entities`.
+- **3.5 Тесты (`api/tests/test_refine.py`):**
+  - Создан тестовый набор из 9 сценариев:
+    1. Каскадное переименование компонентов во всех разделах.
+    2. Каскадное переименование акторов и внешних систем.
+    3. Каскадное переименование таблиц в ERD и внешних ключах.
+    4. Точный маппинг затронутых диаграмм.
+    5. Проектный refine («Замени API Gateway на Kong Gateway») с проверкой каскадных связей и истории версий.
+    6. Защита от повреждения версий: невалидный патч оставляет текущую версию сущностей неизменной.
+    7. Неприкосновенность detached-диаграмм при проектном refine.
+    8. Эндпоинт reattach с возвратом в синхронизированное состояние.
+    9. Revert entities с восстановлением предыдущего снимка и созданием новой версии.
+  - Все тесты в Docker проходят (`124 passed`).
+
+---
+
+#### 3. Живая верификация на LLM `gemma4:12b` (Кейс «Лавка»)
+
+Тестирование проведено на реальном хосте Ollama (`gemma4:12b`) и реальном headless Chromium `mmdc` (`renderer:8081`) по 5 разнородным запросам на изменение архитектуры «Лавки».
+Хранилище проекта изолировано (`/data/verify_p3_live`), эталонные данные `data/projects/*` не затрагивались.
+
+Результаты сохранены в `evals/results/phase3_live_verification.json`:
+
+| № | Инструкция на русском | Успех с 1-й попытки | Попыток починки | Перегенерированные диаграммы | Согласованность 5 диаграмм | Время | Примечание |
+|---|---|---|---|---|---|---|---|
+| **1** | «Замени RabbitMQ на Kafka» | **Да (100%)** | **0** | `container_services`, `data_flow_sequence`, `deployment_runtime`, `system_context` | **Полная** | 24.82 с | RabbitMQ удален, Kafka появился во всех затронутых диаграммах |
+| **2** | «Добавь сервис аналитики (Analytics Service), который читает события из брокера» | **Да (100%)** | **0** | `container_services`, `data_flow_sequence`, `deployment_runtime`, `system_context` | **Полная** | 17.33 с | Analytics Service добавлен в слои и связи, ERD не затрагивался |
+| **3** | «Добавь таблицу promo_codes с полями id, code, discount_percent и связь с orders» | **Да (100%)** | **0** | `data_model_erd` | **Полная** | 10.72 с | **Выборочный рендер**: перегенерирован только ERD (1 диаграмма) |
+| **4** | «Удали Redis и перенеси кэширование в память приложения» | **Да (100%)** | **0** | `container_services`, `data_flow_sequence`, `deployment_runtime`, `system_context` | **Полная** | 15.68 с | Redis удален из компонентов и контейнеров |
+| **5** | «Измени сеть для базы данных на isolated-db-net» | **Да (100%)** | **0** | `deployment_runtime` | **Полная** | 9.83 с | **Выборочный рендер**: перегенерирован только deployment (1 диаграмма) |
+
+**Итоги живой проверки:**
+- **First-attempt success rate:** 5 из 5 (100%).
+- **Попыток автоисправления (repairs):** 0 во всех 5 кейсах.
+- **Селективность рендеринга:** при изменении БД перегенерируется строго ERD (шаг 3); при изменении сетевой топологии перегенерируется строго deployment (шаг 5); при изменении компонентов перегенерируются 4 прикладные диаграммы без затрагивания ERD.
+- **Синтаксис и компиляция Mermaid:** 100% сгенерированных версий успешно отрендерены headless Chromium mmdc (HTTP 200).
+- **Связь версий:** все версии диаграмм получили корректные `entities_version` (v1 -> v6).
+
+---
+
+#### 4. Верификация критериев приёмки (Phase 3 AC)
+
+| Критерий AC | Требование | Фактический результат | Статус |
+|---|---|---|---|
+| **Согласованность диаграмм с entities** | После refine проекта все диаграммы согласованы с entities | Доказано живой проверкой и тестами: все диаграммы детерминированно строятся из обновленного `entities.json` с единым `id_map` | **Выполнено** |
+| **Связь истории версий** | История entities и диаграмм связана через `entities_version` | Поле `entities_version` сохраняется в `VersionRecord` и `EntitiesVersionRecord`, доступно через API истории | **Выполнено** |
+| **Каскадные обновления** | Переименование сущности обновляет все зависимые разделы | Реализованы каскады для компонентов, акторов, внешних систем и таблиц БД с unit-тестами | **Выполнено** |
+| **Селективная перегенерация** | Перерисовываются только затронутые диаграммы | Подтверждено картой `get_affected_diagrams`: шаг 3 перерисовал 1 диаграмму, шаг 5 — 1 диаграмму | **Выполнено** |
+| **Detached режим** | Ручной refine помечает диаграмму detached и изолирует её от проектного refine | Реализован `kind="manual"`, `detached=True`, пропуск detached диаграмм, эндпоинт `reattach` | **Выполнено** |
+| **Тестовый набор в Docker** | Все тесты в Docker зелёные | **124 passed** (unit + integration), **3 passed** (real mmdc 105 diagrams) | **Выполнено** |
+
+---
+
+#### 5. Список коммитов Фазы 2b и Фазы 3
+
+```
+d6a942b test(phase 3): add live verification script and gemma4 live results
+8ec967c fix(refine): prevent repetition loops in entities refine prompt and fix repair kwargs
+7385e0d phase 3.5: add unit tests for project refine, cascading renames, and detached diagrams
+a822225 phase 3.4: mark manual diagram refine as detached and add reattach endpoint
+b5ce0ce phase 3.3: re-render only affected diagrams on entity changes
+51be7ba phase 3.2: add versioned entities storage and revert endpoint
+098dfe2 phase 3.1: implement project-level refine with json patch operations and cascading renames
+60d749e fix(review 2.7): sanitize node tech labels, truncate edge labels, and verify strict node containment
+2bd7ed8 fix(review 2.6): enforce document language in stage prompts and track label language match metric
+50a02b2 fix(review 2.5): preserve container suffixes when normalized name matches research text
+fbd5dc1 fix(review 2.4): render network subgraphs for all networks including secondary connections
+11b187e fix(review 2.3): track diagram version source and emit warning on llm fallback
+b0c3dea fix(review 2.2): escape semicolons, hashes, and angle brackets in mermaid diagrams with real mmdc stress tests
+821541c fix(review 2.1): introduce unified entity id map preventing node and field collisions across diagrams
+00458c5 docs: add phase 2 review
+```
