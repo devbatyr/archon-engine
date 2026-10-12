@@ -36,7 +36,7 @@ flowchart TB
     end
 
     subgraph ExternalInference ["Инференс-сервер"]
-        Ollama["Ollama API (qwen3.5:9b)"]
+        Ollama["Ollama API (gemma4:12b)"]
     end
 
     CLI -->|HTTP| FastAPI
@@ -92,7 +92,7 @@ flowchart TB
 
 ### Требования
 - Docker Engine 24+ и Docker Compose v2+
-- Доступный инференс Ollama с моделью `qwen3.5:9b` (по умолчанию: `http://192.168.1.20:11434`)
+- Доступный инференс Ollama с моделью `gemma4:12b` (по умолчанию: `http://192.168.1.20:11434`)
 
 ### 1. Настройка окружения
 Скопируйте пример переменных окружения:
@@ -103,9 +103,9 @@ cp .env.example .env
 Основные переменные в `.env`:
 ```env
 OLLAMA_URL=http://192.168.1.20:11434
-OLLAMA_MODEL=qwen3.5:9b
+OLLAMA_MODEL=gemma4:12b
 OLLAMA_TIMEOUT=600
-OLLAMA_NUM_CTX=8192
+OLLAMA_NUM_CTX=16384
 API_PORT=8088
 ```
 
@@ -248,7 +248,7 @@ docker compose --profile tools run --rm eval --case lavka
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
 | `OLLAMA_URL` | `http://192.168.1.20:11434` | Базовый URL API сервера Ollama |
-| `OLLAMA_MODEL` | `qwen3.5:9b` | Архитектурная модель LLM |
+| `OLLAMA_MODEL` | `gemma4:12b` | Архитектурная модель LLM |
 | `OLLAMA_TIMEOUT` | `600` | Таймаут ожидания инференса в секундах |
 | `OLLAMA_NUM_CTX` | `16384` | Размер контекстного окна LLM в токенах |
 | `OLLAMA_NUM_PREDICT` | `4096` | Максимальное количество генерируемых токенов |

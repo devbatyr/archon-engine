@@ -9,7 +9,7 @@ from pathlib import Path
 class Settings:
     data_dir: Path = Path("/data")
     ollama_url: str = "http://192.168.1.20:11434"
-    ollama_model: str = "qwen3.5:9b"
+    ollama_model: str = "gemma4:12b"
     ollama_timeout: float = 600.0
     # The local GPU serves other workloads too: never send parallel requests.
     ollama_concurrency: int = 1

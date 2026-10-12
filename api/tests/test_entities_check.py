@@ -632,3 +632,50 @@ def test_ground_component_names_respects_word_boundaries():
     repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
     comp = next(c for c in entities.components if "Billing" in c.name)
     assert comp.name == "Billing"
+
+
+def test_ground_container_names_and_strip_functional_suffixes():
+    entities = make_valid_entities()
+    entities.deployment.containers = [
+        Container(name="postgres-db", networks=["backend-net"]),
+        Container(name="redis-cache", networks=["backend-net"]),
+        Container(name="rabbitmq-broker", networks=["backend-net"]),
+        Container(name="minio-storage", networks=["backend-net"]),
+    ]
+    research_text = "Docker Compose запускает postgres, redis, rabbitmq и minio."
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+    cnt_names = [c.name for c in repaired.deployment.containers]
+    assert cnt_names == ["postgres", "redis", "rabbitmq", "minio"]
+    assert any("normalized container name 'postgres-db' -> 'postgres'" in w for w in warnings)
+
+
+def test_grounding_collision_protection_deduplicates_components():
+    entities = make_valid_entities()
+    # If "PostgreSQL DB" and "PostgreSQL" both exist, renaming "PostgreSQL DB" -> "PostgreSQL" should merge without duplicate
+    entities.components.append(Component(name="PostgreSQL DB", kind="database"))
+    # entities already has Component(name="PostgreSQL")
+    research_text = "PostgreSQL 16 используется как хранилище."
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+    pg_comps = [c for c in repaired.components if c.name == "PostgreSQL"]
+    assert len(pg_comps) == 1
+    assert any("collides with existing component; merging" in w for w in warnings)
+
+
+def test_grounding_collision_protection_merges_containers():
+    entities = make_valid_entities()
+    entities.deployment.containers = [
+        Container(name="postgres", networks=["net-1"]),
+        Container(name="postgres-db", networks=["net-2"]),
+    ]
+    research_text = "Сервер запускает postgres в контейнере."
+    warnings = []
+    repaired = repair_entities_deterministic(entities, warnings=warnings, research_text=research_text)
+    pg_cnts = [c for c in repaired.deployment.containers if c.name == "postgres"]
+    assert len(pg_cnts) == 1
+    # Networks merged
+    assert "net-1" in pg_cnts[0].networks
+    assert "net-2" in pg_cnts[0].networks
+    assert any("duplicate container 'postgres' detected after grounding; merging" in w for w in warnings)
+

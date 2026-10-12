@@ -6,6 +6,7 @@ evals/results/*
 !evals/results/.gitkeep
 !evals/results/baseline_phase0.json
 !evals/results/baseline_v2.json
+!evals/results/baseline_v3.json
 .env
 __pycache__/
 
