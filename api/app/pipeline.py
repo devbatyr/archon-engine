@@ -12,7 +12,7 @@ from . import prompts, sanitize
 from .config import Settings
 from .render import render_diagram
 from .entities_check import repair_entities_deterministic, validate_entities
-from .patch import apply_entities_patch
+from .patch import apply_entities_patch, get_affected_diagrams
 from .errors import (
     BuildFailed,
     DiagramBusy,
@@ -117,7 +117,7 @@ class Engine:
                 entities = self.store.load_entities(pid)
                 assert entities is not None
             for t in targets:
-                await self._generate_one(pid, t, entities)
+                await self._generate_one(pid, t, entities, entities_version=project.entities_version)
         except EngineError as e:
             log.warning("generation failed for %s: %s", pid, e)
             await self._finish(pid, error=str(e))
@@ -201,7 +201,15 @@ class Engine:
     async def _warn(self, pid: str, msg: str) -> None:
         await self.store.mutate(pid, lambda p: p.warnings.append(msg) if msg not in p.warnings else None)
 
-    async def _generate_one(self, pid: str, dtype: DiagramType, entities: Entities) -> None:
+    async def _generate_one(
+        self,
+        pid: str,
+        dtype: DiagramType,
+        entities: Entities,
+        kind: VersionKind = VersionKind.generate,
+        instruction: str | None = None,
+        entities_version: int | None = None,
+    ) -> None:
         async with self.store.diagram_lock(pid, dtype):
             await self.store.mutate(pid, lambda p: setattr(p.diagrams[dtype], "status", DiagramStatus.running))
             cand_mmd, cand_png = self.store.candidate_paths(pid)
@@ -219,7 +227,10 @@ class Engine:
                     raise BuildFailed(res.error, 1, code)
 
                 try:
-                    await self._commit(pid, dtype, code, cand_png, VersionKind.generate, attempts=1, source="deterministic")
+                    await self._commit(
+                        pid, dtype, code, cand_png, kind=kind, instruction=instruction,
+                        attempts=1, source="deterministic", entities_version=entities_version
+                    )
                     return
                 finally:
                     cand_png.unlink(missing_ok=True)
@@ -244,7 +255,10 @@ class Engine:
                 await self._record_failure(pid, dtype, e)
                 return
             try:
-                await self._commit(pid, dtype, code, png, VersionKind.generate, attempts=attempts, source="llm_fallback")
+                await self._commit(
+                    pid, dtype, code, png, kind=kind, instruction=instruction,
+                    attempts=attempts, source="llm_fallback", entities_version=entities_version
+                )
             finally:
                 png.unlink(missing_ok=True)
 
@@ -314,6 +328,7 @@ class Engine:
         attempts: int = 1,
         copy: bool = False,
         source: str = "deterministic",
+        entities_version: int | None = None,
     ) -> VersionRecord:
         def fn(p: Project) -> VersionRecord:
             st = p.diagrams[dtype]
@@ -331,6 +346,7 @@ class Engine:
                 attempts=attempts,
                 sha256=hashlib.sha256(code.encode()).hexdigest()[:16],
                 source=source,
+                entities_version=entities_version,
             )
             st.versions.append(rec)
             st.current_version = version
@@ -456,6 +472,7 @@ class Engine:
         if patched_entities is None or patch is None:
             raise EngineError("Failed to apply project refinement: could not produce valid patch")
 
+        affected = get_affected_diagrams(touched_sections)
         new_ver = project.entities_version + 1
         self.store.save_entities_version(pid, patched_entities, new_ver)
         sha = hashlib.sha256(patched_entities.model_dump_json().encode()).hexdigest()[:16]
@@ -465,7 +482,7 @@ class Engine:
             instruction=instruction,
             parent_version=project.entities_version,
             sha256=sha,
-            affected_diagrams=[],
+            affected_diagrams=list(affected),
         )
 
         def update_proj(p: Project) -> None:
@@ -475,10 +492,19 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
+        rendered_diagrams: list[str] = []
+        for dtype in affected:
+            await self._generate_one(
+                pid, dtype, patched_entities, kind=VersionKind.refine,
+                instruction=instruction, entities_version=new_ver
+            )
+            rendered_diagrams.append(dtype.value)
+
         return {
             "entities_version": new_ver,
             "summary": patch.summary_of_changes,
-            "touched_sections": list(touched_sections),
+            "affected_diagrams": [d.value for d in affected],
+            "rendered_diagrams": rendered_diagrams,
             "record": rec,
         }
 
@@ -497,13 +523,14 @@ class Engine:
         new_ver = project.entities_version + 1
         self.store.save_entities_version(pid, target_entities, new_ver)
         sha = hashlib.sha256(target_entities.model_dump_json().encode()).hexdigest()[:16]
+        affected = list(DiagramType)
         rec = EntitiesVersionRecord(
             version=new_ver,
             created_at=utcnow(),
             instruction=f"revert to entities v{target_version}",
             parent_version=project.entities_version,
             sha256=sha,
-            affected_diagrams=[],
+            affected_diagrams=affected,
         )
 
         def update_proj(p: Project) -> None:
@@ -513,8 +540,17 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
+        rendered_diagrams: list[str] = []
+        for dtype in affected:
+            await self._generate_one(
+                pid, dtype, target_entities, kind=VersionKind.revert,
+                instruction=f"revert to entities v{target_version}", entities_version=new_ver
+            )
+            rendered_diagrams.append(dtype.value)
+
         return {
             "entities_version": new_ver,
             "reverted_to": target_version,
+            "rendered_diagrams": rendered_diagrams,
             "record": rec,
         }

@@ -174,6 +174,7 @@ class VersionRecord(BaseModel):
     attempts: int = 1
     sha256: str = ""
     source: Literal["deterministic", "llm_fallback"] | str = "deterministic"
+    entities_version: int | None = None
 
 
 class DiagramState(BaseModel):
