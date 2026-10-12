@@ -93,14 +93,25 @@ class FakeLLM:
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
         if schema is not None:
             props = schema.get("properties", {})
+            if "operations" in props:
+                if self.script:
+                    return LLMResult(self.script.pop(0))
+                return LLMResult(json.dumps({"summary_of_changes": "noop", "operations": []}))
             for key, mock_json in STAGE_MOCKS.items():
                 if key in props:
                     return LLMResult(mock_json)
             return LLMResult(SAMPLE_ENTITIES.model_dump_json())
         if self.script:
             return LLMResult(self.script.pop(0))
-        header = re.search(r"exactly: (.+)", system).group(1).strip()
-        return LLMResult(GOOD[header])
+        m = re.search(r"exactly: (.+)", system)
+        if m:
+            header = m.group(1).strip()
+            if header in GOOD:
+                return LLMResult(GOOD[header])
+        for k in GOOD:
+            if k in system or k in prompt:
+                return LLMResult(GOOD[k])
+        return LLMResult(GOOD["flowchart LR"])
 
     async def ping(self):
         return True, "ok"

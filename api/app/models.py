@@ -216,6 +216,33 @@ class Project(BaseModel):
     metrics: list[CallMetric] = Field(default_factory=list)
 
 
+class PatchOperation(BaseModel):
+    op: Literal["add", "update", "remove", "rename"]
+    section: Literal[
+        "system_name",
+        "summary",
+        "actors",
+        "external_systems",
+        "components",
+        "relations",
+        "data_entities",
+        "data_relations",
+        "scenarios",
+        "containers",
+        "hosts",
+        "networks",
+        "volumes",
+    ]
+    target: str = Field(default="", description="Name or identifier of target item to update/remove/rename")
+    new_name: str = Field(default="", description="New name if renaming or changing identifier")
+    payload: dict[str, Any] = Field(default_factory=dict, description="Item data when adding or updating")
+
+
+class EntitiesPatch(BaseModel):
+    summary_of_changes: str = Field(default="", description="Short description of what was changed and why")
+    operations: list[PatchOperation] = Field(default_factory=list, description="Ordered list of patch operations to apply")
+
+
 class CreateProject(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     prompt: str = Field(min_length=1, max_length=20000)
@@ -223,6 +250,10 @@ class CreateProject(BaseModel):
 
 
 class RefineRequest(BaseModel):
+    instruction: str = Field(min_length=1, max_length=4000)
+
+
+class RefineProjectRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=4000)
 
 

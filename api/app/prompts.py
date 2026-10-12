@@ -234,3 +234,41 @@ STAGE3_DATA = STAGE3_INSTRUCTION
 STAGE4_SCENARIOS = STAGE4_INSTRUCTION
 STAGE5_DEPLOYMENT = STAGE5_INSTRUCTION
 
+
+def entities_refine_prompt(
+    entities: Entities, instruction: str, project_prompt: str, lang: str = "ru"
+) -> tuple[str, str]:
+    system = """You are a senior software architect modifying an architectural specification.
+You will receive the CURRENT architecture entities (JSON) and a CHANGE REQUEST.
+Your task is to produce a list of atomic PATCH OPERATIONS to update the entities according to the change request.
+
+Supported operations:
+- op: "add" | "update" | "remove" | "rename"
+- section: "components" | "relations" | "external_systems" | "actors" | "data_entities" | "data_relations" | "scenarios" | "containers" | "hosts" | "networks" | "volumes" | "system_name"
+- target: existing item name or identifier to update/remove/rename
+- new_name: new name when renaming
+- payload: JSON object with item fields when adding or updating
+
+Rules:
+1. Return ONLY the patch JSON conforming to the schema.
+2. When replacing a technology (e.g. 'replace RabbitMQ with Kafka'):
+   - Rename or replace the component, update its tech and kind.
+   - Update or add corresponding relations, scenario steps, and containers.
+3. Be concise and precise: keep all unaffected entities untouched."""
+
+    lang_note = (
+        "All new description or message fields must be written in Russian."
+        if lang == "ru"
+        else "All new description or message fields must be written in English."
+    )
+
+    user = (
+        f"CURRENT ARCHITECTURE ENTITIES (JSON):\n"
+        f"{entities.model_dump_json(indent=2)}\n\n"
+        f"ORIGINAL SYSTEM REQUEST:\n{project_prompt}\n\n"
+        f"CHANGE REQUEST:\n{instruction}\n\n"
+        f"{lang_note}\n\n"
+        f"Generate the patch operations now."
+    )
+    return system, user
+

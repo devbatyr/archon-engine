@@ -9,7 +9,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Path, Query, Request, Up
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .config import Settings
-from .errors import BuildFailed, DiagramBusy, LLMError, NoVersion, ProjectNotFound, RendererError
+from .errors import BuildFailed, DiagramBusy, EngineError, LLMError, NoVersion, ProjectNotFound, RendererError
 from .llm import LLMClient, OllamaClient
 from .models import (
     CreateProject,
@@ -17,6 +17,7 @@ from .models import (
     GenerateRequest,
     Project,
     ProjectStatus,
+    RefineProjectRequest,
     RefineRequest,
     RevertRequest,
 )
@@ -74,6 +75,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
              "last_error": e.message, "attempts": e.attempts},
             status_code=422,
         )
+
+    @app.exception_handler(EngineError)
+    async def _ee(_: Request, e: EngineError):
+        return JSONResponse({"detail": str(e)}, status_code=422)
 
     @app.exception_handler(LLMError)
     async def _llm(_: Request, e: LLMError):
@@ -159,6 +164,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         if ent is None:
             raise HTTPException(404, "entities have not been extracted yet")
         return ent
+
+    @app.post("/projects/{pid}/refine")
+    async def refine_project(pid: PID, body: RefineProjectRequest):
+        return await engine.refine_project(pid, body.instruction)
 
     @app.post("/projects/{pid}/generate", status_code=202, response_model=Project)
     async def regenerate(pid: PID, body: GenerateRequest | None = None):

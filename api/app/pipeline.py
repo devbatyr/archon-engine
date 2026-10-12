@@ -11,6 +11,8 @@ from pathlib import Path
 from . import prompts, sanitize
 from .config import Settings
 from .render import render_diagram
+from .entities_check import repair_entities_deterministic, validate_entities
+from .patch import apply_entities_patch
 from .errors import (
     BuildFailed,
     DiagramBusy,
@@ -28,6 +30,7 @@ from .models import (
     DiagramStatus,
     DiagramType,
     Entities,
+    EntitiesPatch,
     Project,
     ProjectStatus,
     VersionKind,
@@ -368,3 +371,81 @@ class Engine:
 
     def is_busy(self, pid: str) -> bool:
         return any(self.store.diagram_lock(pid, t).locked() for t in DiagramType)
+
+    async def refine_project(self, pid: str, instruction: str) -> dict[str, Any]:
+        project = self.store.load(pid)
+        if not project.entities_extracted:
+            raise EngineError("entities have not been extracted yet")
+        if any(self.store.diagram_lock(pid, t).locked() for t in DiagramType):
+            raise DiagramBusy("project or diagram is currently busy")
+
+        entities = self.store.load_entities(pid)
+        if entities is None:
+            raise EngineError("entities not found")
+
+        research_text = self.store.research_text(pid)
+        lang = prompts.detect_document_language(project.prompt + "\n" + instruction)
+
+        system, user_base = prompts.entities_refine_prompt(entities, instruction, project.prompt, lang=lang)
+        schema = EntitiesPatch.model_json_schema()
+
+        patch: EntitiesPatch | None = None
+        patched_entities: Entities | None = None
+        touched_sections: set[str] = set()
+        attempts = self.s.max_repair_attempts + 1
+        user_prompt = user_base
+
+        for attempt in range(1, attempts + 1):
+            try:
+                res = await self.llm.generate(system, user_prompt, schema=schema)
+            except LLMError as e:
+                if getattr(e, "metric", None):
+                    m = e.metric
+                    m.stage = "refine_project"
+                    m.attempt = attempt
+                    await self.store.mutate(pid, lambda p: p.metrics.append(m))
+                raise
+            await self._record_call(pid, "refine_project", None, attempt, res)
+            await self._check_ctx(pid, res)
+
+            try:
+                raw_json = sanitize.extract_json(res.text)
+                patch = EntitiesPatch.model_validate_json(raw_json)
+                cand_entities, touched = apply_entities_patch(entities, patch)
+                cand_entities = repair_entities_deterministic(cand_entities, research_text)
+                validation_res = validate_entities(cand_entities)
+                warns = validation_res.warning_messages()
+                for w in warns:
+                    await self._warn(pid, w)
+                errs = validation_res.error_messages()
+                if errs:
+                    log.info("refine_project attempt %d validation errors: %s", attempt, errs)
+                    user_prompt = (
+                        f"{user_base}\n\n"
+                        f"PREVIOUS ATTEMPT HAD THE FOLLOWING VALIDATION ERRORS:\n"
+                        + "\n".join(f"- {e}" for e in errs)
+                        + "\nPlease return a corrected patch resolving these issues."
+                    )
+                    continue
+                patched_entities = cand_entities
+                touched_sections = touched
+                break
+            except Exception as ex:
+                log.info("refine_project attempt %d failed: %s", attempt, ex)
+                user_prompt = (
+                    f"{user_base}\n\n"
+                    f"PREVIOUS ATTEMPT FAILED WITH ERROR: {ex}\n"
+                    f"Please produce a valid patch conforming strictly to the schema."
+                )
+
+        if patched_entities is None or patch is None:
+            raise EngineError("Failed to apply project refinement: could not produce valid patch")
+
+        self.store.save_entities(pid, patched_entities)
+        await self.store.mutate(pid, lambda p: setattr(p, "updated_at", utcnow()))
+
+        return {
+            "summary": patch.summary_of_changes,
+            "touched_sections": list(touched_sections),
+            "entities": patched_entities,
+        }
