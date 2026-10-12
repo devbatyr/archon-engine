@@ -90,7 +90,7 @@ def test_refine_creates_new_version_and_keeps_history(client, llm):
     assert "Notifier" not in client.get(f"/projects/{pid}/diagrams/system_context/mmd?version=1").text
     hist = client.get(f"/projects/{pid}/diagrams/system_context/history").json()
     assert [h["version"] for h in hist] == [1, 2]
-    assert hist[1]["kind"] == "refine" and hist[1]["instruction"] == "add notifier" and hist[1]["parent_version"] == 1
+    assert hist[1]["kind"] == "manual" and hist[1]["instruction"] == "add notifier" and hist[1]["parent_version"] == 1
     # refine prompt must carry the current diagram and the instruction
     last = llm.calls[-1]["prompt"]
     assert "add notifier" in last and "CURRENT diagram" in last
@@ -118,7 +118,7 @@ def test_revert_appends_new_version_copying_old_content(client, llm):
     assert r.status_code == 200 and r.json()["version"] == 3
     assert client.get(f"/projects/{pid}/diagrams/system_context/mmd").text == original
     hist = client.get(f"/projects/{pid}/diagrams/system_context/history").json()
-    assert [h["kind"] for h in hist] == ["generate", "refine", "revert"]
+    assert [h["kind"] for h in hist] == ["generate", "manual", "revert"]
     assert client.post(f"/projects/{pid}/diagrams/system_context/revert", json={"version": 99}).status_code == 409
 
 

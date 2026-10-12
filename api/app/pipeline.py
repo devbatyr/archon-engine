@@ -351,6 +351,8 @@ class Engine:
             st.versions.append(rec)
             st.current_version = version
             st.status = DiagramStatus.ready
+            if kind == VersionKind.manual:
+                st.detached = True
             st.last_error = None
             st.last_attempt_mmd = None
             st.updated_at = utcnow()
@@ -381,9 +383,28 @@ class Engine:
                 await self._record_failure(pid, dtype, e)  # current version stays untouched
                 raise
             try:
-                return await self._commit(pid, dtype, code, png, VersionKind.refine, instruction, cur, attempts)
+                return await self._commit(
+                    pid, dtype, code, png, VersionKind.manual, instruction, cur, attempts,
+                    entities_version=project.entities_version,
+                )
             finally:
                 png.unlink(missing_ok=True)
+
+    async def reattach(self, pid: str, dtype: DiagramType) -> DiagramState:
+        project = self.store.load(pid)
+        if not project.entities_extracted:
+            raise EngineError("cannot reattach diagram before entities are extracted")
+        lock = self.store.diagram_lock(pid, dtype)
+        if lock.locked():
+            raise DiagramBusy(f"{dtype.value} is being modified right now")
+        await self.store.mutate(pid, lambda p: setattr(p.diagrams[dtype], "detached", False))
+        entities = self.store.load_entities(pid)
+        assert entities is not None
+        await self._generate_one(
+            pid, dtype, entities, kind=VersionKind.refine,
+            instruction="reattached to entities", entities_version=project.entities_version,
+        )
+        return self.store.load(pid).diagrams[dtype]
 
     async def revert(self, pid: str, dtype: DiagramType, version: int) -> VersionRecord:
         project, cur = self._require_version(pid, dtype)
@@ -398,6 +419,7 @@ class Engine:
             return await self._commit(
                 pid, dtype, mmd.read_text(encoding="utf-8"), png, VersionKind.revert,
                 instruction=f"revert to v{version}", parent=version, copy=True,
+                entities_version=project.entities_version,
             )
 
     def is_busy(self, pid: str) -> bool:
@@ -492,8 +514,13 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
+        refreshed_project = self.store.load(pid)
         rendered_diagrams: list[str] = []
         for dtype in affected:
+            st = refreshed_project.diagrams.get(dtype)
+            if st and st.detached:
+                log.info("skipping detached diagram %s during project refine", dtype.value)
+                continue
             await self._generate_one(
                 pid, dtype, patched_entities, kind=VersionKind.refine,
                 instruction=instruction, entities_version=new_ver
@@ -540,8 +567,12 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
+        refreshed_project = self.store.load(pid)
         rendered_diagrams: list[str] = []
         for dtype in affected:
+            st = refreshed_project.diagrams.get(dtype)
+            if st and st.detached:
+                continue
             await self._generate_one(
                 pid, dtype, target_entities, kind=VersionKind.revert,
                 instruction=f"revert to entities v{target_version}", entities_version=new_ver

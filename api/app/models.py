@@ -39,6 +39,7 @@ class VersionKind(str, Enum):
     generate = "generate"
     refine = "refine"
     revert = "revert"
+    manual = "manual"
 
 
 # ---------------------------------------------------------------- entities
@@ -185,6 +186,7 @@ class DiagramState(BaseModel):
     last_error: str | None = None
     last_attempt_mmd: str | None = None
     updated_at: datetime = Field(default_factory=utcnow)
+    detached: bool = False
 
 
 class CallMetric(BaseModel):

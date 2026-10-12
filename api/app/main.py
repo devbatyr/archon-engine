@@ -229,4 +229,9 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         rec = await engine.revert(pid, dtype, body.version)
         return {"version": rec.version, "record": rec}
 
+    @app.post("/projects/{pid}/diagrams/{dtype}/reattach")
+    async def reattach(pid: PID, dtype: DiagramType):
+        st = await engine.reattach(pid, dtype)
+        return {"status": "ok", "state": st}
+
     return app
