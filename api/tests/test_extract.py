@@ -727,20 +727,25 @@ def test_references_field_is_required_in_extraction_schema():
 
 
 
-# ---------------------------------------------------------------- 3b.6: relation labels are localized after extraction
+# ---------------------------------------------------------------- 3b.6: labels are localized after extraction
 RU_RESEARCH = "Исследование: интернет-магазин. Покупатель оформляет заказ через API Gateway, Order Service сохраняет его в PostgreSQL."
-LOCALIZED = '{"items":[{"index":0,"description":"Просмотр каталога"},{"index":1,"description":"Маршрутизация запросов"},{"index":2,"description":"Сохранение заказа"}]}'
+LOCALIZED = (
+    '{"items":[{"index":0,"description":"Просмотр каталога"},{"index":1,"description":"Маршрутизация запросов"},'
+    '{"index":2,"description":"Сохранение заказа"},{"index":3,"description":"Оформление заказа: POST /checkout"}]}'
+)
 
 
 def test_russian_document_gets_a_separate_localization_call(settings):
     llm = ScriptableLLM(DEFAULT_STAGES + [LOCALIZED])
     entities, warnings, metrics = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
-    assert [m.stage for m in metrics][-1] == "localize_relations" and len(metrics) == 6
+    assert [m.stage for m in metrics][-1] == "localize_labels" and len(metrics) == 6
     assert [r.description for r in entities.relations] == ["Просмотр каталога", "Маршрутизация запросов", "Сохранение заказа"]
+    assert entities.scenarios[0].steps[0].message == "Оформление заказа: POST /checkout"
     # the relations stage itself must stay language-free: a language block there made the model drop edges
     rel_call = llm.calls[1]
     assert "Russian" not in rel_call["prompt"] and "LANGUAGE" not in rel_call["prompt"]
-    assert "Russian" in llm.calls[-1]["prompt"] and "0. Customer -> API Gateway" in llm.calls[-1]["prompt"]
+    assert "Russian" in llm.calls[-1]["prompt"] and "0. [Customer -> API Gateway]" in llm.calls[-1]["prompt"]
+    assert '3. [Customer -> API Gateway] "POST /checkout"' in llm.calls[-1]["prompt"]
 
 
 def test_english_document_is_not_localized(settings):
@@ -749,15 +754,19 @@ def test_english_document_is_not_localized(settings):
     assert len(metrics) == 5
 
 
-def test_failed_localization_keeps_english_labels_and_warns(settings):
-    llm = ScriptableLLM(DEFAULT_STAGES + ["not json at all"])
+def test_failed_localization_keeps_original_labels_and_warns(settings):
+    llm = ScriptableLLM(DEFAULT_STAGES + ["not json at all", "still not json"])
     entities, warnings, _ = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
     assert [r.description for r in entities.relations] == ["Browses", "Routes", "Stores"]
     assert any("not translated" in w for w in warnings)
 
 
-def test_localization_ignores_non_russian_answers(settings):
-    bad = '{"items":[{"index":0,"description":"Browses catalog"},{"index":1,"description":"Маршрутизация"},{"index":7,"description":"Лишнее"}]}'
-    llm = ScriptableLLM(DEFAULT_STAGES + [bad])
-    entities, _, _ = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
-    assert [r.description for r in entities.relations] == ["Browses", "Маршрутизация", "Stores"]
+def test_skipped_items_are_asked_again_and_non_russian_answers_ignored(settings):
+    first = '{"items":[{"index":0,"description":"Browses catalog"},{"index":1,"description":"Маршрутизация"},{"index":9,"description":"Лишнее"}]}'
+    second = '{"items":[{"index":0,"description":"Просмотр"},{"index":1,"description":"Сохранение"},{"index":2,"description":"Оформление: POST /checkout"}]}'
+    llm = ScriptableLLM(DEFAULT_STAGES + [first, second])
+    entities, _, metrics = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
+    # round 1 translated only "Routes"; round 2 got the remaining three (renumbered from 0)
+    assert [m.stage for m in metrics].count("localize_labels") == 2
+    assert [r.description for r in entities.relations] == ["Просмотр", "Маршрутизация", "Сохранение"]
+    assert entities.scenarios[0].steps[0].message == "Оформление: POST /checkout"

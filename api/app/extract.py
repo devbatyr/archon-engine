@@ -386,35 +386,39 @@ def _has_cyrillic(text: str) -> bool:
     return any("\u0400" <= ch <= "\u04ff" for ch in text)
 
 
-async def localize_relation_descriptions(
+async def localize_labels(
     llm: LLMClient,
     settings: Settings,
     entities: Entities,
     metrics: list[CallMetric],
     warnings: list[str],
+    rounds: int = 2,
 ) -> None:
-    """Translate English relation descriptions of a Russian document in a separate call.
+    """Translate relation descriptions and scenario messages of a Russian document in separate calls.
 
-    Asking for Russian inside the relations stage made the model drop edges (REVIEW 3b.6), so the stage itself
-    stays language-free and the labels are localized afterwards. A failure only leaves the English labels.
+    Asking for Russian inside the relations stage made the model drop edges (REVIEW 3b.6), so the extraction
+    stages stay language-free and the labels are localized afterwards. Items the model skipped are asked again;
+    a failure only leaves the original labels.
     """
-    todo = [(i, r) for i, r in enumerate(entities.relations) if r.description.strip() and not _has_cyrillic(r.description)]
-    if not todo:
-        return
-    user = prompts.localize_prompt([(i, r.source, r.target, r.description) for i, r in todo])
-    try:
-        res = await _call_stage(
-            llm, settings, "localize_relations", prompts.EXTRACTION_COMMON_SYSTEM, user,
-            copy.deepcopy(LocalizedDescriptions.model_json_schema()), LocalizedDescriptions, metrics, warnings,
-        )
-    except (ExtractionError, LLMError) as e:
-        warnings.append(f"entities: relation descriptions were not translated: {e}")
-        return
-    by_index = {it.index: it.description.strip() for it in res.items}
-    for i, r in todo:
-        new = by_index.get(i, "")
-        if new and _has_cyrillic(new):
-            r.description = new
+    refs: list[tuple[Any, str, str]] = [(r, "description", f"{r.source} -> {r.target}") for r in entities.relations]
+    refs += [(st, "message", f"{st.sender} -> {st.receiver}") for sc in entities.scenarios for st in sc.steps]
+    for _ in range(rounds):
+        todo = [(o, f, ctx) for o, f, ctx in refs if getattr(o, f).strip() and not _has_cyrillic(getattr(o, f))]
+        if not todo:
+            return
+        user = prompts.localize_prompt([(i, ctx, getattr(o, f)) for i, (o, f, ctx) in enumerate(todo)])
+        try:
+            res = await _call_stage(
+                llm, settings, "localize_labels", prompts.EXTRACTION_COMMON_SYSTEM, user,
+                copy.deepcopy(LocalizedDescriptions.model_json_schema()), LocalizedDescriptions, metrics, warnings,
+            )
+        except (ExtractionError, LLMError) as e:
+            warnings.append(f"entities: labels were not translated: {e}")
+            return
+        for it in res.items:
+            if 0 <= it.index < len(todo) and _has_cyrillic(it.description):
+                o, f, _ = todo[it.index]
+                setattr(o, f, it.description.strip())
 
 
 async def extract_entities(
@@ -559,6 +563,6 @@ async def extract_entities(
         warnings.append(f"entities: {warn.message}")
 
     if prompts.detect_document_language(text) == "ru":
-        await localize_relation_descriptions(llm, settings, entities, metrics, warnings)
+        await localize_labels(llm, settings, entities, metrics, warnings)
 
     return entities, warnings, metrics

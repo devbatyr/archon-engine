@@ -144,13 +144,14 @@ def language_instruction(lang: str) -> str:
     )
 
 
-def localize_prompt(items: list[tuple[int, str, str, str]]) -> str:
-    """items: (index, source, target, description). Translation request for relation descriptions."""
-    lines = "\n".join(f'{i}. {src} -> {tgt}: "{desc}"' for i, src, tgt, desc in items)
+def localize_prompt(items: list[tuple[int, str, str]]) -> str:
+    """items: (index, 'source -> target', text). Asks for Russian labels for diagram edges and messages."""
+    lines = "\n".join(f'{i}. [{ctx}] "{text}"' for i, ctx, text in items)
     return (
-        "Translate each relation description below into Russian.\n"
-        "Rules: keep it short (2-6 words); do NOT translate entity names or technology names "
-        "(RabbitMQ, PostgreSQL, API Gateway, ...); return every index exactly once.\n\n"
+        "Rewrite each label below in Russian (short, 2-7 words). Every label must contain Russian words.\n"
+        "Rules: do NOT translate entity names or technology names (RabbitMQ, PostgreSQL, API Gateway, ...); "
+        "keep technical identifiers (HTTP method and path, SQL, event names) verbatim and add a Russian explanation, "
+        'e.g. "POST /orders" -> "Создание заказа: POST /orders". Return every index exactly once.\n\n'
         f"{lines}"
     )
 
