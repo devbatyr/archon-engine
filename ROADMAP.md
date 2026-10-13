@@ -80,4 +80,50 @@
 
 ## Журнал
 
-_(пусто — отчёт по фазе 3b/4 пишется сюда)_
+### Фаза 3b — отчёт исполнителя (2026-10-13)
+
+Тесты: **193 passed** (было 126), `docker compose build && docker compose --profile tools run --rm tests`. Один раз в середине работы полный прогон дал `2 failed, 165 passed` (я запускал два прогона на общем `./data` одновременно); повторить не удалось, следующие прогоны зелёные. Ollama (`gemma4:12b`) была доступна на всём протяжении.
+
+**Результат AC 3b.** Живая проверка — 8 инструкций, 8/8 прошли, во всех 5 диаграммах и entities нет следов старых имён/tech/image: `evals/results/phase3b_live_verification.json`. Но это **третий прогон** скрипта: первый дал 0/8, второй 4/8 (логи: `evals/results/exp3b6/live_run1_0of8.log`, `live_run2_4of8.log`, `live_run3_8of8.log`). Между прогонами я чинил код по найденным следам (3.2 ниже) и ошибку собственной проверки (версия «устаревшей» диаграммы сравнивалась некорректно). Каждый прогон — один запуск, не среднее. Recall связей на старых 5 кейсах **0.839** (≥ 0.83), `label_language_match` **1.00** (≥ 0.9): `evals/results/baseline_v4.json`. Запас по recall 0.009, подробности и непройденные частности — в пункте 3b.6.
+
+**3b.1 Rename применяет payload** (`4702620`). Rename/update компонента применяет `tech`/`kind`/`description` из payload. Для устаревших image/env выбран вариант **ошибка патча**, а не автообновление: правильный образ и имена переменных (`KAFKA_BROKERS`, `apache/kafka:3.7`) код угадать не может, а подбор «по шаблону» дал бы выдуманные значения. Ошибка попадает в цикл починки с точной инструкцией (какой контейнер, какое поле, что добавить). Проверка включается только при смене `tech` (перевод имени на кириллицу образ не трогает). Слова «service/server/api…» не считаются следами технологии. После живого прогона проверка расширена с «контейнер этого компонента» на **все** контейнеры (`RABBITMQ_URL` оставался в env сервисов). Тесты: 4 + 1.
+
+**3b.2 Операция без цели** (`5648ca9`, доработки `22fc788`, `63c9b01`). `apply_entities_patch` переписан: `PatchError` для ненайденной цели (в тексте — список существующих имён), для пары op/section вне матрицы `SUPPORTED_OPS`, для rename без `new_name`, для rename в уже существующее имя. Старые имена внутри одного патча разрешаются картой переименований (компоненты/акторы/внешние системы, таблицы, контейнеры, сценарии), в том числе в payload связей, шагов и `component` контейнера; формат связи — `A -> B`, JSON в `target` тоже понимается. Патч без изменений (тот же sha) не создаёт версию: ответ `{"changed": false, "entities_version": <прежняя>, "record": null}`. Отклонения/решения: (а) `rename` для `scenarios` и `containers` я поддержал как `update` с новым именем, а не как ошибку; `rename`/`update` для `hosts`/`networks`/`volumes` и `rename` для связей — ошибка; (б) по живому прогону добавлено то, чего нет в ROADMAP: перезапись старого имени в свободном тексте (`description`, `message`, `summary`, `assumptions`) при rename и терпимость к «удалению связи/контейнера, которые уже ушли вместе с удалённым компонентом в этом же патче» — иначе «Убери MinIO» и «Удали Redis» не проходили (модель всегда добавляет такую операцию). Тесты: ~45.
+
+**3b.3 Технические имена** (`73401d8`). Каскад не меняет имя контейнера, если новое имя компонента не ASCII (`order-service` остаётся). Явные операции с не-ASCII именем контейнера, image, сети или тома → `PatchError`. Тесты: 8.
+
+**3b.4 Reextract** (`7714061`). Создаёт версию N+1 (`parent_version=N`, `instruction="re-extract from research document"`), v0001…vN не перезаписываются; для старых проектов без `v0001.json` сначала сохраняется `entities.json` как неизменяемая версия. Диаграммы получают корректный `entities_version` (раньше брался устаревший). Тесты: 2.
+
+**3b.5 Сериализация** (`a3e2f25`). Новый `ProjectStore.op_lock`, удерживается на весь `run_generation`, `refine_project`, `revert_entities`. Выбрано **fail-fast: второй параллельный refine получает 409 (`DiagramBusy`)**, а не ждёт — иначе HTTP-запрос висит минутами и его инструкция исполнится над неожиданным состоянием; в фазе 4 заменится очередью. `is_busy` и `POST /generate` учитывают этот lock. Тесты: параллельные refine (до исправления оба получали `new_ver=2`), refine/revert при занятом lock.
+
+**3b.6 Честные данные** (`30a14f0`, `927d8ef`, `25e8305`, `d60880e`, `22fc788`..., `01fdf44`).
+- *Разбор регрессии.* Причина — языковой блок «пиши description по-русски» с русскими примерами внутри стадии связей (2.6): модель выдавала 13 связей вместо 15–16 и переворачивала часть направлений. Контрольный эксперимент: стадия 2 без языка возвращает 15 связей, но `label_language_match` ≈ 0.4. Перепробованы 4 варианта (таблица в `evals/BASELINE.md` §6.1, файлы `evals/results/exp3b6/`). Решение: стадия 2 дословно как в v3, перевод описаний связей и сообщений сценариев — отдельным вызовом `localize_labels` после извлечения (+1 вызов, ~300 токенов; пропущенные пункты запрашиваются повторно; сбой перевода оставляет оригинальные подписи и пишет warning).
+- *Цифры* (из `baseline_v3.json` → `baseline_v4.json`, repeat 3, 7 кейсов; старые 5): relations recall/precision **0.832 / 0.824 → 0.839 / 0.812**, containers 0.867/0.910 → 0.917/0.960, components и остальное без изменений, `label_language_match` — / — → **1.00**. Все 7 кейсов: relations 0.880 / 0.874 → 0.885 / 0.866. Repair-попыток извлечения 0 на всех 21 прогоне.
+- *Что не восстановлено.* Recall связей `iot_streaming` 0.756 → **0.711** (precision 0.739 → 0.696) и `saas_multitenant` 0.804 → 0.784 остались чуть ниже v3, precision связей на старых 5 — на 0.012 ниже. Это в пределах разброса между прогонами (в самом v3 `iot_streaming` по прогонам 0.80/0.80/0.67; E при том же промпте стадии 2, что контроль B, дал 0.71 против 0.78), но «регрессия полностью устранена» я не утверждаю: устранена причина, итог AC проходит с запасом 0.009. Время кейса выросло в среднем на 7.3 с.
+- *Живой скрипт.* `api/tests/verify_phase3_live.py` переписан: 8 инструкций (Kafka, rename на кириллицу, «убери MinIO», Telegram, таблица reviews, «удали Redis», `isolated-db-net`, сервис аналитики); для каждой проверяются все 5 диаграмм и entities на следы старого (`gone`), наличие нового, ASCII-имена контейнеров/image/сетей/томов, неотрисованные диаграммы; `ok` по умолчанию не ставится. Шаг, упавший с исключением, — провал шага, а не всего прогона.
+- *Замечание к метрике.* В сводке `averages` самого `eval.py` по-прежнему нет `label_language_match` (он считается только по кейсам); я `eval.py` не менял, значения в BASELINE.md взяты из `scores`.
+
+**3b.7 Мелочи** (`dd11f06`). Язык refine определяется по `research.md`; предупреждение валидатора «компоненты связаны, но их контейнеры не имеют общей сети»; `POST /refine` и `POST /entities/revert` возвращают `unrendered_diagrams: [{diagram, reason: "detached"|"failed", error}]`, а `rendered_diagrams` теперь содержит только реально отрисованные (раньше туда попадали и упавшие). `_generate_one` возвращает bool. Новое предупреждение сработало на фикстуре `make_valid_entities` (шлюз в `frontend-net`, сервис только в `backend-net`) — фикстуру исправил (сервис подключён к обеим сетям). Тесты: 5.
+
+**Известные проблемы / вопросы ревьюеру.**
+1. Живая проверка — один успешный запуск после двух неудачных; стабильность между запусками не измерена (модель недетерминирована). Рекомендую повторить скрипт при ревью.
+2. При замене технологии модель получает `PatchError` и обычно исправляет env_vars на второй попытке (шаг 1: 2 вызова). На слабой модели 3 попыток может не хватить — тогда refine вернёт 422, версия не создаётся.
+3. Модель в шаге 8 перевела `Analytics Service` в «Сервис аналитики»; проверка принимает оба варианта. Правило «имена не переводить» в refine-промпте не усилено (вне задачи).
+4. Эксперименты A/B/D/E и промежуточные прогоны лежат в `evals/results/exp3b6/` (1.5 МБ, добавлены в `.gitignore`-исключения). Если лишние — удалить.
+5. Фаза 4 не начата.
+
+**Коммиты (`984e870..HEAD`):**
+- `984e870` docs: restructure ROADMAP and README after phase 3
+- `4702620` phase 3b.1: rename applies tech/kind/description; stale container image/env is a patch error
+- `5648ca9` phase 3b.2: missing target / unsupported op is a patch error; old names resolve within a patch; no-op patch creates no version
+- `73401d8` phase 3b.3: technical names (container, image, network, volume) never become Cyrillic
+- `7714061` phase 3b.4: reextract appends entities version N+1 instead of overwriting v0001
+- `a3e2f25` phase 3b.5: project-wide op lock for generate/refine/revert (parallel refine gets 409)
+- `30a14f0` phase 3b.6: stage 2 stays language-free (it dropped edges); relation labels are localized in a separate call
+- `dd11f06` phase 3b.7: refine language from research.md; no-shared-network warning; unrendered diagrams in refine/revert response
+- `927d8ef` phase 3b.6: localize scenario messages too and re-ask for skipped labels (label_language_match)
+- `25e8305` phase 3b.6: baseline v4 (repeat 3, 7 cases), regression analysis, BASELINE.md
+- `d60880e` phase 3b.6: fix duration overhead figure in BASELINE.md
+- `22fc788` phase 3b.2: live-run fixes: rename rewrites old name in free text, stale tech check covers all containers, edges removed with their endpoint are not errors; rewrite verify_phase3_live.py
+- `63c9b01` phase 3b.2: rename also rewrites assumptions; container remove after component remove is not an error; verifier accepts translated names
+- `01fdf44` phase 3b.6: live verification report (8/8) and logs of the two earlier runs
