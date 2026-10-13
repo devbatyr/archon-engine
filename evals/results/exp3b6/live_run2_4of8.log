@@ -1,0 +1,253 @@
+ Container archon-engine-eval-run-87f01dfefca9 Creating 
+ Container archon-engine-eval-run-87f01dfefca9 Created 
+=== initial diagrams for lavka (entities from /srv/evals/results/baseline_v4.json) ===
+2026-10-13 22:41:58,741 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:01,284 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:04,850 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:09,503 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:13,414 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+
+=== 1. Замени RabbitMQ на Kafka
+2026-10-13 22:42:31,201 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:42:31,220 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=17.80s, load=0.01s, prompt_eval=0.42s, eval=16.47s, prompt_tokens=4763, completion_tokens=1194, model=gemma4:12b
+2026-10-13 22:42:31,222 [INFO] archon.engine: refine_project attempt 1 failed: Component 'RabbitMQ' was replaced by 'Kafka', but stale traces of the old technology remain: container 'order-service': env_vars mention 'rabbitmq'; container 'payment-worker': env_vars mention 'rabbitmq'; container 'notification-worker': env_vars mention 'rabbitmq'. Add operations: section=containers, op=update, target=<container name>, payload with corrected image and/or the full env_vars list (rename e.g. XXX_URL to the new technology).
+2026-10-13 22:42:36,483 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:42:36,493 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=5.27s, load=0.01s, prompt_eval=1.38s, eval=3.84s, prompt_tokens=4888, completion_tokens=255, model=gemma4:12b
+2026-10-13 22:42:39,009 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:43,741 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:47,268 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:42:52,093 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 1,
+  "instruction": "Замени RabbitMQ на Kafka",
+  "ok": false,
+  "problems": [
+    "entities still mention 'rabbit'"
+  ],
+  "changed": true,
+  "entities_version": 2,
+  "affected_diagrams": [
+    "deployment_runtime",
+    "data_flow_sequence",
+    "system_context",
+    "container_services"
+  ],
+  "rendered_diagrams": [
+    "system_context",
+    "container_services",
+    "data_flow_sequence",
+    "deployment_runtime"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 2,
+  "duration_s": 38.7
+}
+
+=== 2. Переименуй Order Service в Сервис заказов
+2026-10-13 22:43:15,826 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:43:15,924 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=23.82s, load=0.01s, prompt_eval=4.19s, eval=18.76s, prompt_tokens=4751, completion_tokens=1368, model=gemma4:12b
+2026-10-13 22:43:18,805 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:43:23,464 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:43:27,114 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:43:31,830 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 2,
+  "instruction": "Переименуй Order Service в Сервис заказов",
+  "ok": true,
+  "problems": [],
+  "changed": true,
+  "entities_version": 3,
+  "affected_diagrams": [
+    "deployment_runtime",
+    "data_flow_sequence",
+    "system_context",
+    "container_services"
+  ],
+  "rendered_diagrams": [
+    "system_context",
+    "container_services",
+    "data_flow_sequence",
+    "deployment_runtime"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 3,
+  "duration_s": 39.7
+}
+
+=== 3. Убери MinIO
+2026-10-13 22:43:39,058 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:43:39,069 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=7.23s, load=0.01s, prompt_eval=4.24s, eval=2.07s, prompt_tokens=4773, completion_tokens=144, model=gemma4:12b
+2026-10-13 22:43:39,073 [INFO] archon.engine: refine_project attempt 1 failed: containers: target 'minio' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'redis', 'kafka'.
+2026-10-13 22:43:41,647 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:43:41,670 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=2.60s, load=0.01s, prompt_eval=0.45s, eval=2.07s, prompt_tokens=4837, completion_tokens=144, model=gemma4:12b
+2026-10-13 22:43:41,672 [INFO] archon.engine: refine_project attempt 2 failed: containers: target 'minio' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'redis', 'kafka'.
+2026-10-13 22:43:44,024 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:43:44,038 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=2.37s, load=0.01s, prompt_eval=0.23s, eval=2.08s, prompt_tokens=4837, completion_tokens=144, model=gemma4:12b
+2026-10-13 22:43:44,040 [INFO] archon.engine: refine_project attempt 3 failed: containers: target 'minio' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'redis', 'kafka'.
+{
+  "step": 3,
+  "instruction": "Убери MinIO",
+  "ok": false,
+  "problems": [
+    "EngineError: Failed to apply project refinement: could not produce valid patch"
+  ],
+  "changed": null,
+  "entities_version": null,
+  "affected_diagrams": null,
+  "rendered_diagrams": null,
+  "unrendered_diagrams": null,
+  "summary": null,
+  "llm_calls_total": 6,
+  "duration_s": 12.2
+}
+
+=== 4. Добавь уведомления в Telegram
+2026-10-13 22:43:52,330 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:43:52,346 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=8.30s, load=0.01s, prompt_eval=0.42s, eval=7.83s, prompt_tokens=4775, completion_tokens=545, model=gemma4:12b
+2026-10-13 22:43:54,977 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:43:58,868 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:44:02,520 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:44:07,183 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 4,
+  "instruction": "Добавь уведомления в Telegram",
+  "ok": true,
+  "problems": [],
+  "changed": true,
+  "entities_version": 4,
+  "affected_diagrams": [
+    "data_flow_sequence",
+    "deployment_runtime",
+    "system_context",
+    "container_services"
+  ],
+  "rendered_diagrams": [
+    "system_context",
+    "container_services",
+    "data_flow_sequence",
+    "deployment_runtime"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 7,
+  "duration_s": 23.1
+}
+
+=== 5. Добавь таблицу reviews с полями id, product_id, rating, text и связь с products
+2026-10-13 22:44:14,523 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:14,537 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=7.35s, load=0.01s, prompt_eval=4.55s, eval=1.93s, prompt_tokens=5193, completion_tokens=123, model=gemma4:12b
+2026-10-13 22:44:17,704 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 5,
+  "instruction": "Добавь таблицу reviews с полями id, product_id, rating, text и связь с products",
+  "ok": true,
+  "problems": [],
+  "changed": true,
+  "entities_version": 5,
+  "affected_diagrams": [
+    "data_model_erd"
+  ],
+  "rendered_diagrams": [
+    "data_model_erd"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 8,
+  "duration_s": 10.5
+}
+
+=== 6. Удали Redis и перенеси кэширование в память приложения
+2026-10-13 22:44:26,352 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:26,367 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=8.65s, load=0.11s, prompt_eval=4.74s, eval=3.75s, prompt_tokens=5397, completion_tokens=257, model=gemma4:12b
+2026-10-13 22:44:26,371 [INFO] archon.engine: refine_project attempt 1 failed: containers: target 'redis' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'kafka', 'minio'.
+2026-10-13 22:44:29,974 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:29,990 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=3.62s, load=0.01s, prompt_eval=0.45s, eval=3.11s, prompt_tokens=5461, completion_tokens=213, model=gemma4:12b
+2026-10-13 22:44:29,992 [INFO] archon.engine: refine_project attempt 2 failed: containers: target 'redis' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'kafka', 'minio'.
+2026-10-13 22:44:33,068 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:33,082 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=3.09s, load=0.01s, prompt_eval=0.23s, eval=2.81s, prompt_tokens=5461, completion_tokens=192, model=gemma4:12b
+2026-10-13 22:44:33,084 [INFO] archon.engine: refine_project attempt 3 failed: containers: target 'redis' not found. Existing: 'api-gateway', 'order-service', 'payment-worker', 'notification-worker', 'postgres', 'kafka', 'minio'.
+{
+  "step": 6,
+  "instruction": "Удали Redis и перенеси кэширование в память приложения",
+  "ok": false,
+  "problems": [
+    "EngineError: Failed to apply project refinement: could not produce valid patch"
+  ],
+  "changed": null,
+  "entities_version": null,
+  "affected_diagrams": null,
+  "rendered_diagrams": null,
+  "unrendered_diagrams": null,
+  "summary": null,
+  "llm_calls_total": 11,
+  "duration_s": 15.4
+}
+
+=== 7. Измени сеть для базы данных на isolated-db-net
+2026-10-13 22:44:36,434 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:36,450 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=3.36s, load=0.01s, prompt_eval=0.42s, eval=2.87s, prompt_tokens=5395, completion_tokens=202, model=gemma4:12b
+2026-10-13 22:44:39,730 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:44:44,775 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:44:49,745 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 7,
+  "instruction": "Измени сеть для базы данных на isolated-db-net",
+  "ok": true,
+  "problems": [],
+  "changed": true,
+  "entities_version": 6,
+  "affected_diagrams": [
+    "deployment_runtime",
+    "system_context",
+    "container_services"
+  ],
+  "rendered_diagrams": [
+    "system_context",
+    "container_services",
+    "deployment_runtime"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 12,
+  "duration_s": 16.7
+}
+
+=== 8. Добавь сервис аналитики (Analytics Service), который читает события из брокера
+2026-10-13 22:44:59,867 [INFO] httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-13 22:44:59,876 [INFO] archon.llm: Ollama generate: wait=0.00s, duration=10.12s, load=0.01s, prompt_eval=4.78s, eval=4.51s, prompt_tokens=5416, completion_tokens=312, model=gemma4:12b
+2026-10-13 22:45:03,034 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:45:07,523 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:45:11,458 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+2026-10-13 22:45:15,225 [INFO] httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 200 OK"
+{
+  "step": 8,
+  "instruction": "Добавь сервис аналитики (Analytics Service), который читает события из брокера",
+  "ok": false,
+  "problems": [
+    "container_services lacks 'analytics'"
+  ],
+  "changed": true,
+  "entities_version": 7,
+  "affected_diagrams": [
+    "deployment_runtime",
+    "data_flow_sequence",
+    "system_context",
+    "container_services"
+  ],
+  "rendered_diagrams": [
+    "system_context",
+    "container_services",
+    "data_flow_sequence",
+    "deployment_runtime"
+  ],
+  "unrendered_diagrams": [],
+  "summary": "",
+  "llm_calls_total": 13,
+  "duration_s": 25.5
+}
+
+4/8 steps passed. Report: /srv/evals/results/phase3b_live_verification.json
+Project kept for inspection: /data/verify_p3_live/projects/e159083d14cd
+
