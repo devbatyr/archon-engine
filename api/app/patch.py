@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import re
 from typing import Any
 
 from .models import (
@@ -23,6 +24,17 @@ from .models import (
 )
 
 log = logging.getLogger("archon.patch")
+
+
+class PatchError(ValueError):
+    """The patch cannot be applied as written; the message is fed back to the LLM repair loop."""
+
+
+# words that say nothing about the concrete technology and so never count as "stale"
+GENERIC_TECH_WORDS = {
+    "service", "server", "api", "db", "database", "cluster", "broker", "queue", "cache", "worker",
+    "gateway", "app", "web", "apache", "storage", "system",
+}
 
 SECTION_AFFECTED_DIAGRAMS: dict[str, set[DiagramType]] = {
     "system_name": {DiagramType.system_context},
@@ -116,10 +128,43 @@ def cascade_rename_table(entities: Entities, old_name: str, new_name: str) -> No
                 f.references = new_name
 
 
+def _apply_fields(obj: Any, payload: dict[str, Any], skip: tuple[str, ...] = ("name",)) -> None:
+    for k, v in payload.items():
+        if k not in skip and hasattr(obj, k):
+            setattr(obj, k, v)
+
+
+def _tech_words(*texts: str) -> set[str]:
+    words = {w.lower() for t in texts for w in re.findall(r"[A-Za-z][A-Za-z0-9.+]{2,}", t or "")}
+    return words - GENERIC_TECH_WORDS
+
+
+def _check_stale_containers(ent: Entities, replaced: list[tuple[str, str, str]]) -> None:
+    """After a technology replacement the image/env_vars of the linked container must not name the old technology."""
+    for old_name, old_tech, new_name in replaced:
+        comp = next((c for c in ent.components if c.name == new_name), None)
+        if comp is None:
+            continue
+        stale = _tech_words(old_name, old_tech) - _tech_words(comp.name, comp.tech)
+        for cnt in ent.deployment.containers:
+            if cnt.component != new_name:
+                continue
+            haystack = {"image": cnt.image.lower(), "env_vars": " ".join(cnt.env_vars).lower()}
+            for field, text in haystack.items():
+                hit = next((w for w in sorted(stale) if w in text), None)
+                if hit:
+                    raise PatchError(
+                        f"Component '{old_name}' was replaced by '{new_name}', but container '{cnt.name}' still has "
+                        f"{field} mentioning '{hit}'. Add an operation: section=containers, op=update, "
+                        f"target='{cnt.name}', payload with corrected image and env_vars."
+                    )
+
+
 def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Entities, set[str]]:
     """Apply atomic patch operations to entities and return (updated_entities, touched_sections)."""
     ent = copy.deepcopy(entities)
     touched: set[str] = set()
+    replaced: list[tuple[str, str, str]] = []  # (old name, old tech, new name) of technology replacements
 
     for op in patch.operations:
         action = op.op.lower()
@@ -142,9 +187,13 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 rename_to = new_name or payload.get("name", "")
                 c = next((c for c in ent.components if c.name == target), None)
                 if c and rename_to:
+                    old_tech = c.tech
                     c.name = rename_to
+                    _apply_fields(c, payload)
                     cascade_rename_component(ent, target, rename_to)
                     touched.update(["relations", "scenarios", "deployment"])
+                    if "tech" in payload and c.tech != old_tech:
+                        replaced.append((target, old_tech, rename_to))
             elif action == "remove":
                 ent.components = [c for c in ent.components if c.name != target]
                 ent.relations = [r for r in ent.relations if r.source != target and r.target != target]
@@ -165,14 +214,15 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
             elif action == "update":
                 c = next((c for c in ent.components if c.name == target), None)
                 if c:
+                    old_name, old_tech = c.name, c.tech
                     rename_to = new_name or payload.get("name")
                     if rename_to and rename_to != c.name:
                         cascade_rename_component(ent, c.name, rename_to)
                         c.name = rename_to
                         touched.update(["relations", "scenarios", "deployment"])
-                    for k, v in payload.items():
-                        if k != "name" and hasattr(c, k):
-                            setattr(c, k, v)
+                    _apply_fields(c, payload)
+                    if "tech" in payload and c.tech != old_tech:
+                        replaced.append((old_name, old_tech, c.name))
 
         elif sec == "actors":
             touched.add("actors")
@@ -357,4 +407,5 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 if val and val not in lst:
                     lst.append(val)
 
+    _check_stale_containers(ent, replaced)
     return ent, touched

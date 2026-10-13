@@ -23,7 +23,7 @@ from app.models import (
     Step,
     VersionKind,
 )
-from app.patch import apply_entities_patch, cascade_rename_actor, cascade_rename_component, cascade_rename_external_system, cascade_rename_table, get_affected_diagrams
+from app.patch import PatchError, apply_entities_patch, cascade_rename_actor, cascade_rename_component, cascade_rename_external_system, cascade_rename_table, get_affected_diagrams
 from tests.conftest import create_ready, wait_done
 
 
@@ -286,3 +286,73 @@ def test_entities_revert_restores_previous_version_and_rerenders(client: TestCli
     # History has 3 versions
     hist = client.get(f"/projects/{pid}/entities/history").json()
     assert len(hist) == 3
+
+
+# ---------------------------------------------------------------- 3b.1: rename applies payload
+def _broker_entities() -> Entities:
+    return Entities(
+        system_name="Лавка",
+        components=[
+            Component(name="RabbitMQ", kind="broker", tech="RabbitMQ 3.12", description="Брокер"),
+            Component(name="Order Service", kind="service", tech="Python"),
+        ],
+        relations=[Relation(source="Order Service", target="RabbitMQ", protocol="AMQP", interaction="publishes")],
+        deployment=Deployment(
+            networks=["backend-net"],
+            containers=[
+                Container(name="rabbitmq", component="RabbitMQ", image="rabbitmq:3.12", networks=["backend-net"],
+                          env_vars=["RABBITMQ_URL", "LOG_LEVEL"]),
+                Container(name="order-service", component="Order Service", image="shop/order:1", networks=["backend-net"]),
+            ],
+        ),
+    )
+
+
+def _rename_kafka(**extra) -> PatchOperation:
+    return PatchOperation(
+        op="rename", section="components", target="RabbitMQ", new_name="Kafka",
+        payload={"tech": "Kafka 3.7", "kind": "broker", "description": "Шина событий", **extra},
+    )
+
+
+def test_rename_component_applies_tech_kind_description():
+    ent, _ = apply_entities_patch(
+        _broker_entities(),
+        EntitiesPatch(operations=[
+            _rename_kafka(),
+            PatchOperation(op="update", section="containers", target="kafka",
+                           payload={"image": "apache/kafka:3.7", "env_vars": ["KAFKA_BROKERS"]}),
+        ]),
+    )
+    kafka = next(c for c in ent.components if c.name == "Kafka")
+    assert (kafka.tech, kafka.kind, kafka.description) == ("Kafka 3.7", "broker", "Шина событий")
+    assert not any("RabbitMQ" in c.name or "RabbitMQ" in c.tech for c in ent.components)
+
+
+def test_rename_with_stale_container_image_and_env_is_patch_error():
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(_broker_entities(), EntitiesPatch(operations=[_rename_kafka()]))
+    msg = str(ei.value)
+    assert "container 'kafka'" in msg and "rabbitmq" in msg and "containers" in msg
+
+
+def test_rename_with_fixed_container_in_same_patch_passes():
+    ent, _ = apply_entities_patch(
+        _broker_entities(),
+        EntitiesPatch(operations=[
+            _rename_kafka(),
+            PatchOperation(op="update", section="containers", target="kafka",
+                           payload={"image": "apache/kafka:3.7", "env_vars": ["KAFKA_BROKERS"]}),
+        ]),
+    )
+    cnt = next(c for c in ent.deployment.containers if c.component == "Kafka")
+    assert cnt.image == "apache/kafka:3.7" and cnt.env_vars == ["KAFKA_BROKERS"]
+
+
+def test_rename_without_tech_change_does_not_check_containers():
+    # translating a name must not demand image changes: the image of own services keeps its technical name
+    ent, _ = apply_entities_patch(
+        _broker_entities(),
+        EntitiesPatch(operations=[PatchOperation(op="rename", section="components", target="Order Service", new_name="Сервис заказов")]),
+    )
+    assert next(c for c in ent.deployment.containers if c.component == "Сервис заказов").image == "shop/order:1"
