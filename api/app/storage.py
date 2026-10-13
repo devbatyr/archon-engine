@@ -34,6 +34,7 @@ class ProjectStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self._plocks: dict[str, asyncio.Lock] = {}
         self._dlocks: dict[tuple[str, DiagramType], asyncio.Lock] = {}
+        self._olocks: dict[str, asyncio.Lock] = {}
 
     # ---- paths
     def project_dir(self, pid: str) -> Path:
@@ -57,6 +58,10 @@ class ProjectStore:
     # ---- locks
     def project_lock(self, pid: str) -> asyncio.Lock:
         return self._plocks.setdefault(pid, asyncio.Lock())
+
+    def op_lock(self, pid: str) -> asyncio.Lock:
+        """Held for a whole generate / refine / revert of the project (spans LLM calls, unlike project_lock)."""
+        return self._olocks.setdefault(pid, asyncio.Lock())
 
     def diagram_lock(self, pid: str, dtype: DiagramType) -> asyncio.Lock:
         return self._dlocks.setdefault((pid, dtype), asyncio.Lock())
@@ -112,6 +117,7 @@ class ProjectStore:
             raise ProjectNotFound(pid)
         shutil.rmtree(d)
         self._plocks.pop(pid, None)
+        self._olocks.pop(pid, None)
         for k in [k for k in self._dlocks if k[0] == pid]:
             self._dlocks.pop(k, None)
 

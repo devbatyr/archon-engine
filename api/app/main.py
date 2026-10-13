@@ -186,7 +186,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     @app.post("/projects/{pid}/generate", status_code=202, response_model=Project)
     async def regenerate(pid: PID, body: GenerateRequest | None = None):
         project = store.load(pid)
-        if pid in running or project.status in (ProjectStatus.extracting, ProjectStatus.generating):
+        if pid in running or engine.is_busy(pid) or project.status in (ProjectStatus.extracting, ProjectStatus.generating):
             raise DiagramBusy("generation is already in progress")
         body = body or GenerateRequest()
         _start(pid, body.types, body.reextract)

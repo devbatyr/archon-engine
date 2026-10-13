@@ -547,3 +547,68 @@ def test_reextract_of_legacy_project_without_version_files_keeps_v1(client: Test
     proj = _wait_versions(client, pid, 2)
     assert proj["entities_version"] == 2
     assert (pdir / "entities" / "v0001.json").read_bytes() == legacy
+
+
+# ---------------------------------------------------------------- 3b.5: project-wide lock for refine/revert
+def test_parallel_refines_are_serialized_no_duplicate_version(tmp_path):
+    import asyncio
+    from app.config import Settings
+    from app.errors import DiagramBusy
+    from app.llm import LLMResult
+    from app.pipeline import Engine
+    from app.storage import ProjectStore
+    from tests.conftest import FakeLLM, FakeRenderer
+
+    class SlowLLM(FakeLLM):
+        async def generate(self, system, prompt, schema=None):
+            if schema is not None and "operations" in schema.get("properties", {}):
+                await asyncio.sleep(0.3)  # long enough for the second refine to start inside the LLM call
+            return await super().generate(system, prompt, schema)
+
+    def add(name: str) -> str:
+        return _patch(PatchOperation(op="add", section="components", payload={"name": name, "kind": "cache"})).model_dump_json()
+
+    async def main():
+        llm = SlowLLM()
+        store = ProjectStore(tmp_path)
+        engine = Engine(Settings(data_dir=tmp_path, max_repair_attempts=2), store, llm, FakeRenderer(tmp_path))
+        pid = (await engine.create_project("Shop", "# Research\ntext")).id
+        await engine.run_generation(pid)
+        llm.script = [add("Redis"), add("Memcached")]
+        res = await asyncio.gather(engine.refine_project(pid, "a"), engine.refine_project(pid, "b"), return_exceptions=True)
+        ok = [r for r in res if isinstance(r, dict)]
+        busy = [r for r in res if isinstance(r, DiagramBusy)]
+        assert len(ok) == 1 and len(busy) == 1, res
+        assert not engine.is_busy(pid)
+        proj = store.load(pid)
+        assert proj.entities_version == 2 and [r.version for r in proj.entities_versions] == [1, 2]
+        # lock is released: the next refine gets version 3 and v0002 stays intact
+        v2 = (store.entities_dir(pid) / "v0002.json").read_bytes()
+        llm.script = [add("MinIO")]
+        assert (await engine.refine_project(pid, "c"))["entities_version"] == 3
+        assert (store.entities_dir(pid) / "v0002.json").read_bytes() == v2
+
+    asyncio.run(main())
+
+
+def test_refine_while_generation_runs_is_busy(tmp_path):
+    import asyncio
+    from app.config import Settings
+    from app.errors import DiagramBusy
+    from app.pipeline import Engine
+    from app.storage import ProjectStore
+    from tests.conftest import FakeLLM, FakeRenderer
+
+    async def main():
+        store = ProjectStore(tmp_path)
+        engine = Engine(Settings(data_dir=tmp_path, max_repair_attempts=2), store, FakeLLM(), FakeRenderer(tmp_path))
+        pid = (await engine.create_project("Shop", "# Research\ntext")).id
+        await engine.run_generation(pid)
+        async with store.op_lock(pid):
+            assert engine.is_busy(pid)
+            with pytest.raises(DiagramBusy):
+                await engine.refine_project(pid, "x")
+            with pytest.raises(DiagramBusy):
+                await engine.revert_entities(pid, 1)
+
+    asyncio.run(main())

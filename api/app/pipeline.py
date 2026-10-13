@@ -102,6 +102,10 @@ class Engine:
 
     # ------------------------------------------------------------ generation
     async def run_generation(self, pid: str, types: list[DiagramType] | None = None, reextract: bool = False) -> None:
+        async with self.store.op_lock(pid):
+            await self._run_generation(pid, types, reextract)
+
+    async def _run_generation(self, pid: str, types: list[DiagramType] | None, reextract: bool) -> None:
         targets = types or list(DiagramType)
         try:
             def begin(p: Project) -> None:
@@ -433,9 +437,20 @@ class Engine:
             )
 
     def is_busy(self, pid: str) -> bool:
-        return any(self.store.diagram_lock(pid, t).locked() for t in DiagramType)
+        return self.store.op_lock(pid).locked() or any(self.store.diagram_lock(pid, t).locked() for t in DiagramType)
+
+    def _exclusive(self, pid: str) -> asyncio.Lock:
+        """Project-wide lock for a refine/revert: fail fast instead of racing on the next entities version."""
+        lock = self.store.op_lock(pid)
+        if lock.locked():
+            raise DiagramBusy("project is being generated or refined right now; try again later")
+        return lock
 
     async def refine_project(self, pid: str, instruction: str) -> dict[str, Any]:
+        async with self._exclusive(pid):
+            return await self._refine_project(pid, instruction)
+
+    async def _refine_project(self, pid: str, instruction: str) -> dict[str, Any]:
         project = self.store.load(pid)
         if not project.entities_extracted:
             raise EngineError("entities have not been extracted yet")
@@ -558,6 +573,10 @@ class Engine:
         }
 
     async def revert_entities(self, pid: str, target_version: int) -> dict[str, Any]:
+        async with self._exclusive(pid):
+            return await self._revert_entities(pid, target_version)
+
+    async def _revert_entities(self, pid: str, target_version: int) -> dict[str, Any]:
         project = self.store.load(pid)
         if not project.entities_extracted:
             raise EngineError("entities have not been extracted yet")
