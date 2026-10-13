@@ -117,6 +117,7 @@ class Engine:
             if reextract or not project.entities_extracted:
                 entities = await self._extract(pid)
                 await self.store.mutate(pid, lambda p: (setattr(p, "entities_extracted", True), setattr(p, "status", ProjectStatus.generating)))
+                project = self.store.load(pid)  # entities_version moved on during extraction
             else:
                 entities = self.store.load_entities(pid)
                 assert entities is not None
@@ -153,20 +154,25 @@ class Engine:
                 await self._warn(pid, w)
             for m in metrics:
                 await self.store.mutate(pid, lambda p: p.metrics.append(m))
-            self.store.save_entities(pid, entities, version=1)
-            sha = hashlib.sha256(entities.model_dump_json().encode()).hexdigest()[:16]
+            prev = project.entities_version if project.entities_extracted else None
+            new_ver = prev + 1 if prev else 1
+            if prev and not (self.store.entities_dir(pid) / f"v{prev:04d}.json").is_file():
+                # legacy project: only entities.json exists; keep it as an immutable version before overwriting
+                self.store.save_entities_version(pid, self.store.load_entities_version(pid, prev), prev)
+            self.store.save_entities_version(pid, entities, new_ver)
             rec = EntitiesVersionRecord(
-                version=1,
+                version=new_ver,
                 created_at=utcnow(),
-                instruction=None,
-                parent_version=None,
-                sha256=sha,
+                instruction="re-extract from research document" if prev else None,
+                parent_version=prev,
+                sha256=entities_sha(entities),
                 affected_diagrams=list(DiagramType),
             )
+
             def _update_ent(p: Project) -> None:
-                p.entities_version = 1
-                if not p.entities_versions:
-                    p.entities_versions.append(rec)
+                p.entities_version = new_ver
+                p.entities_versions.append(rec)
+
             await self.store.mutate(pid, _update_ent)
             return entities
         except ExtractionError as e:

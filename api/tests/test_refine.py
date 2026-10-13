@@ -501,3 +501,49 @@ def test_cyrillic_technical_names_are_patch_error(op: PatchOperation):
     with pytest.raises(PatchError) as ei:
         apply_entities_patch(_shop(), _patch(op))
     assert "ASCII" in str(ei.value)
+
+
+# ---------------------------------------------------------------- 3b.4: reextract appends a version
+def _wait_versions(client: TestClient, pid: str, n: int, timeout: float = 10.0) -> dict:
+    import time
+    end = time.time() + timeout
+    while time.time() < end:
+        p = client.get(f"/projects/{pid}").json()
+        if len(p["entities_versions"]) >= n and p["status"] in ("ready", "partial", "failed"):
+            return p
+        time.sleep(0.05)
+    raise AssertionError("reextract did not finish")
+
+
+def test_reextract_creates_next_entities_version_and_keeps_history(client: TestClient, llm, settings):
+    pid = create_ready(client)["id"]
+    llm.script = [_patch(PatchOperation(op="add", section="components", payload={"name": "Redis", "kind": "cache"})).model_dump_json()]
+    assert client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь Redis"}).json()["entities_version"] == 2
+    edir = settings.data_dir / "projects" / pid / "entities"
+    v1, v2 = (edir / "v0001.json").read_bytes(), (edir / "v0002.json").read_bytes()
+
+    assert client.post(f"/projects/{pid}/generate", json={"reextract": True}).status_code == 202
+    proj = _wait_versions(client, pid, 3)
+
+    assert proj["entities_version"] == 3
+    assert [r["version"] for r in proj["entities_versions"]] == [1, 2, 3]
+    assert proj["entities_versions"][2]["parent_version"] == 2
+    assert (edir / "v0001.json").read_bytes() == v1 and (edir / "v0002.json").read_bytes() == v2
+    assert (edir / "v0003.json").is_file()
+    assert proj["diagrams"]["container_services"]["versions"][-1]["entities_version"] == 3
+    # the next refine goes to v4 and does not touch v0002/v0003
+    v3 = (edir / "v0003.json").read_bytes()
+    llm.script = [_patch(PatchOperation(op="add", section="components", payload={"name": "MinIO", "kind": "object_storage"})).model_dump_json()]
+    assert client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь MinIO"}).json()["entities_version"] == 4
+    assert (edir / "v0002.json").read_bytes() == v2 and (edir / "v0003.json").read_bytes() == v3
+
+
+def test_reextract_of_legacy_project_without_version_files_keeps_v1(client: TestClient, settings):
+    pid = create_ready(client)["id"]
+    pdir = settings.data_dir / "projects" / pid
+    (pdir / "entities" / "v0001.json").unlink()  # legacy layout: only entities.json
+    legacy = (pdir / "entities.json").read_bytes()
+    client.post(f"/projects/{pid}/generate", json={"reextract": True})
+    proj = _wait_versions(client, pid, 2)
+    assert proj["entities_version"] == 2
+    assert (pdir / "entities" / "v0001.json").read_bytes() == legacy
