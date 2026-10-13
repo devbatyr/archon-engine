@@ -144,6 +144,17 @@ def language_instruction(lang: str) -> str:
     )
 
 
+def localize_prompt(items: list[tuple[int, str, str, str]]) -> str:
+    """items: (index, source, target, description). Translation request for relation descriptions."""
+    lines = "\n".join(f'{i}. {src} -> {tgt}: "{desc}"' for i, src, tgt, desc in items)
+    return (
+        "Translate each relation description below into Russian.\n"
+        "Rules: keep it short (2-6 words); do NOT translate entity names or technology names "
+        "(RabbitMQ, PostgreSQL, API Gateway, ...); return every index exactly once.\n\n"
+        f"{lines}"
+    )
+
+
 EXTRACTION_COMMON_SYSTEM = """You are a senior software architect.
 Analyze the provided research document and user request to extract architectural specifications into JSON.
 Output ONLY the JSON object conforming to the schema."""
@@ -181,8 +192,7 @@ Strict rules:
    - `interaction: "webhook"`: Webhook callback (source: webhook sender, target: receiving gateway).
 3. For each link, specify the communication protocol or method (e.g. HTTPS/REST, gRPC, AMQP, SQL, Redis, WebSocket, Webhook).
 4. Set `is_async: true` for asynchronous/event-driven communications (queues, message brokers, webhooks, background events) and `false` for synchronous request/response (HTTP, RPC, SQL queries).
-5. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems.
-6. Language: Write all `description` fields in Russian if the document is in Russian (e.g. "Создание заказа", "Сохранение корзины в БД", "Публикация события в брокер"), explaining the purpose of communication. Do NOT leave them in English."""
+5. Include interactions from actors to gateways/frontends, between backend services and databases/queues/workers, and between workers and external systems."""
 
 
 STAGE3_INSTRUCTION = """STAGE 3: DATA MODEL (ERD)

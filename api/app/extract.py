@@ -12,6 +12,7 @@ from .errors import ExtractionError, LLMError
 from .extraction_models import (
     DataExtraction,
     DeploymentExtraction,
+    LocalizedDescriptions,
     RelationsExtraction,
     ScenariosExtraction,
     SystemExtraction,
@@ -241,7 +242,6 @@ def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
 
 
 def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
-    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -250,7 +250,6 @@ def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE2_INSTRUCTION}\n\n"
-        f"{lang_inst}\n\n"
         f"SYSTEM: {ent.system_name}\n"
         f"KNOWN ENTITIES (source/target must be from this list):\n{known_summary}"
     )
@@ -381,6 +380,41 @@ async def _execute_stage(
         if attempt == 1:
             warnings.append(f"entities: {stage.name} extraction skipped due to error: {e}")
         return False
+
+
+def _has_cyrillic(text: str) -> bool:
+    return any("\u0400" <= ch <= "\u04ff" for ch in text)
+
+
+async def localize_relation_descriptions(
+    llm: LLMClient,
+    settings: Settings,
+    entities: Entities,
+    metrics: list[CallMetric],
+    warnings: list[str],
+) -> None:
+    """Translate English relation descriptions of a Russian document in a separate call.
+
+    Asking for Russian inside the relations stage made the model drop edges (REVIEW 3b.6), so the stage itself
+    stays language-free and the labels are localized afterwards. A failure only leaves the English labels.
+    """
+    todo = [(i, r) for i, r in enumerate(entities.relations) if r.description.strip() and not _has_cyrillic(r.description)]
+    if not todo:
+        return
+    user = prompts.localize_prompt([(i, r.source, r.target, r.description) for i, r in todo])
+    try:
+        res = await _call_stage(
+            llm, settings, "localize_relations", prompts.EXTRACTION_COMMON_SYSTEM, user,
+            copy.deepcopy(LocalizedDescriptions.model_json_schema()), LocalizedDescriptions, metrics, warnings,
+        )
+    except (ExtractionError, LLMError) as e:
+        warnings.append(f"entities: relation descriptions were not translated: {e}")
+        return
+    by_index = {it.index: it.description.strip() for it in res.items}
+    for i, r in todo:
+        new = by_index.get(i, "")
+        if new and _has_cyrillic(new):
+            r.description = new
 
 
 async def extract_entities(
@@ -523,5 +557,8 @@ async def extract_entities(
         warnings.append(f"entities: {err.message}")
     for warn in val_res.warnings:
         warnings.append(f"entities: {warn.message}")
+
+    if prompts.detect_document_language(text) == "ru":
+        await localize_relation_descriptions(llm, settings, entities, metrics, warnings)
 
     return entities, warnings, metrics

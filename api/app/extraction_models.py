@@ -216,3 +216,12 @@ class DeploymentExtraction(BaseModel):
     volumes: list[str] = Field(
         description="Named volumes or persistent storage names, e.g. ['db_data', 'media_cache']. Empty list if none.",
     )
+
+
+class LocalizedItem(BaseModel):
+    index: int = Field(description="Index of the item exactly as given in the request")
+    description: str = Field(description="The description translated into the requested language")
+
+
+class LocalizedDescriptions(BaseModel):
+    items: list[LocalizedItem] = Field(description="One entry per requested index")

@@ -725,3 +725,39 @@ def test_references_field_is_required_in_extraction_schema():
     assert stored_df.references == ""
 
 
+
+
+# ---------------------------------------------------------------- 3b.6: relation labels are localized after extraction
+RU_RESEARCH = "Исследование: интернет-магазин. Покупатель оформляет заказ через API Gateway, Order Service сохраняет его в PostgreSQL."
+LOCALIZED = '{"items":[{"index":0,"description":"Просмотр каталога"},{"index":1,"description":"Маршрутизация запросов"},{"index":2,"description":"Сохранение заказа"}]}'
+
+
+def test_russian_document_gets_a_separate_localization_call(settings):
+    llm = ScriptableLLM(DEFAULT_STAGES + [LOCALIZED])
+    entities, warnings, metrics = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
+    assert [m.stage for m in metrics][-1] == "localize_relations" and len(metrics) == 6
+    assert [r.description for r in entities.relations] == ["Просмотр каталога", "Маршрутизация запросов", "Сохранение заказа"]
+    # the relations stage itself must stay language-free: a language block there made the model drop edges
+    rel_call = llm.calls[1]
+    assert "Russian" not in rel_call["prompt"] and "LANGUAGE" not in rel_call["prompt"]
+    assert "Russian" in llm.calls[-1]["prompt"] and "0. Customer -> API Gateway" in llm.calls[-1]["prompt"]
+
+
+def test_english_document_is_not_localized(settings):
+    llm = ScriptableLLM()
+    _, _, metrics = asyncio.run(extract_entities(llm, settings, "Create arch", "Research doc with some content"))
+    assert len(metrics) == 5
+
+
+def test_failed_localization_keeps_english_labels_and_warns(settings):
+    llm = ScriptableLLM(DEFAULT_STAGES + ["not json at all"])
+    entities, warnings, _ = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
+    assert [r.description for r in entities.relations] == ["Browses", "Routes", "Stores"]
+    assert any("not translated" in w for w in warnings)
+
+
+def test_localization_ignores_non_russian_answers(settings):
+    bad = '{"items":[{"index":0,"description":"Browses catalog"},{"index":1,"description":"Маршрутизация"},{"index":7,"description":"Лишнее"}]}'
+    llm = ScriptableLLM(DEFAULT_STAGES + [bad])
+    entities, _, _ = asyncio.run(extract_entities(llm, settings, "Создай архитектуру", RU_RESEARCH))
+    assert [r.description for r in entities.relations] == ["Browses", "Маршрутизация", "Stores"]
