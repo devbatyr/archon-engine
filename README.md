@@ -1,260 +1,287 @@
-# Archon Engine 🏛️
+# Archon Engine
 
-> Изолированный backend-сервис для генерации, валидации, компиляции и версионирования архитектурных схем на основе локальной LLM (**Ollama**) и **Mermaid CLI**.
+Backend-сервис, который по текстовому запросу и Markdown-документу (`research.md`) строит архитектурную модель системы и 5 стандартных диаграмм Mermaid (код `.mmd` + PNG), с версиями и правками на естественном языке.
 
-Archon Engine принимает пользовательский текстовый промпт и Markdown-файл исследования (`research.md`), извлекает структурированную архитектурную модель системы (`entities.json`) и генерирует **5 стандартизированных категорий диаграмм** с компиляцией в PNG, поддержкой итеративных правок промптами и полным версионированием.
+LLM работает только на этапе понимания текста: она извлекает модель (`entities`) и превращает инструкции правки в патч к этой модели. Диаграммы строятся из модели детерминированным кодом, поэтому имена совпадают во всех 5 схемах, а узлов, которых нет в модели, не бывает.
+
+Статус: фазы 0–3 из `ROADMAP.md` выполнены. До подключения к Telegram осталась фаза 4 (владельцы, токен, очередь, события).
 
 ---
 
-## 📐 Архитектура системы
-
-Сервис полностью упакован в **Docker Compose** и не требует установки локальных зависимостей на хост-машину:
+## Архитектура
 
 ```mermaid
 flowchart TB
-    subgraph Clients ["Клиенты и интерфейсы"]
-        CLI["Archon CLI (docker compose profile: tools)"]
-        TG["Telegram Bot (внешний сервис)"]
-        REST["REST API / Swagger UI (:8088/docs)"]
+    subgraph Clients ["Клиенты"]
+        CLI["CLI (compose profile tools)"]
+        REST["REST / Swagger :8088/docs"]
+        TG["Telegram-бот (фаза 4, ещё нет)"]
     end
 
-    subgraph ArchonStack ["Docker Compose Sandbox (archon-engine)"]
-        subgraph APIService ["api (:8000 -> хост :8088)"]
-            FastAPI["FastAPI Application"]
-            Pipeline["Engine Pipeline & Lifecycle Recovery"]
-            LLM["Ollama Client (think=False, temp=0.1, sem=1)"]
-            Sanitizer["Regex Sanitizer & Grammar Validator"]
-            Store["ProjectStore (File-based Append-Only)"]
+    subgraph Stack ["docker compose"]
+        subgraph API ["api (FastAPI, :8000 → 127.0.0.1:8088)"]
+            Engine["Engine: пайплайн, версии, refine"]
+            Extract["extract: 5 стадий извлечения"]
+            Check["entities_check: валидация и починка кодом"]
+            Render["render/: Entities → Mermaid (без LLM)"]
+            Patch["patch: применение патча entities"]
+            Store["ProjectStore: файлы в ./data"]
         end
-
-        subgraph RendererService ["renderer (:8081)"]
-            NodeServer["Secure HTTP Wrapper (Path Isolation)"]
-            MMDC["minlag/mermaid-cli (Chromium / mmdc)"]
+        subgraph RendererSvc ["renderer (:8081)"]
+            MMDC["HTTP-обёртка над mermaid-cli (mmdc)"]
         end
-
-        SharedVolume[("Shared Volume ./data:/data")]
+        Data[("./data:/data")]
     end
 
-    subgraph ExternalInference ["Инференс-сервер"]
-        Ollama["Ollama API (gemma4:12b)"]
-    end
+    Ollama["Ollama gemma4:12b (192.168.1.20:11434)"]
 
-    CLI -->|HTTP| FastAPI
-    TG -->|HTTP| FastAPI
-    REST -->|HTTP| FastAPI
-
-    FastAPI --> Pipeline
-    Pipeline --> LLM
-    Pipeline --> Sanitizer
-    Pipeline --> Store
-
-    LLM -->|HTTP /api/generate| Ollama
-    Pipeline -->|HTTP /render| NodeServer
-    NodeServer --> MMDC
-
-    Store --> SharedVolume
-    NodeServer --> SharedVolume
+    CLI --> Engine
+    REST --> Engine
+    TG -.-> Engine
+    Engine --> Extract --> Ollama
+    Engine --> Patch --> Ollama
+    Extract --> Check
+    Patch --> Check
+    Engine --> Render
+    Engine -->|POST /render| MMDC
+    Store --> Data
+    MMDC --> Data
 ```
+
+- **api** — FastAPI и вся логика (`api/app`). Ходит в Ollama по HTTP: `think=false`, `temperature=0.1`, ответ ограничен JSON-схемой (`format`). Параллельных вызовов LLM нет: семафор `OLLAMA_CONCURRENCY=1`, потому что GPU общая.
+- **renderer** — сайдкар на базе `minlag/mermaid-cli`. Компилирует `.mmd` в PNG. С api общается только через общий том `./data` и `POST /render {"input","output"}` с относительными путями. Доступа к docker.sock нет.
+- **Ollama** работает на отдельной машине (RTX 3060 12 GB, GPU делится с другими моделями).
 
 ---
 
-## 🧩 5 Категорий архитектурных схем
+## Как строится схема
 
-| № | Категория | Формат Mermaid | Содержимое и правила |
-|---|---|---|---|
-| 1 | **System Context** | `flowchart LR` | Границы системы «вид сверху»: внешние пользователи (акторы), внешние API, платёжные шлюзы, сторонние сервисы и центральный блок платформы. Протоколы на стрелках (HTTPS/REST, Webhooks). |
-| 2 | **Container & Services** | `flowchart TB` | Архитектура сервисов с обязательными `subgraph` по слоям (Ingress, Services, Messaging, Data). Базы-цилиндры `DB[("PostgreSQL")]`, очереди `Q[["RabbitMQ"]]`. |
-| 3 | **Data Flow & Sequence** | `sequenceDiagram` | Ключевой сквозной бизнес-процесс (оформление заказа, оплата, вебхуки). Порядок вызовов, акторы, стрелки `->>` и `-->>` без `activate/deactivate`. |
-| 4 | **Data Model / ERD** | `erDiagram` | Модель данных: сущности (`UPPER_SNAKE_CASE`), типизированные поля с ключами (`PK`/`FK`), кардинальности (`||--o{`, `||--||`, `}o--o{`) с подписями. |
-| 5 | **Deployment & Runtime** | `flowchart TB` | Физическая/инфраструктурная топология: хосты, Docker-сети, контейнеры с маппингом портов (`host:container`) и волюмами (без синтаксиса `~~~`). |
+### 1. Извлечение entities (LLM, 5 стадий) — `extract.py`
+
+`research.md` длиннее `MAX_RESEARCH_CHARS` (20 000) обрезается `clip_text`: 65% начала и конец. В проект пишется warning «shortened». Чанкование — фаза 5.
+
+| Стадия | Что извлекает | Ограничения схемы |
+|---|---|---|
+| `extract_system` | имя системы, акторы, внешние системы, компоненты с `kind` и `tech` | — |
+| `extract_relations` | связи (`source → target`, протокол, `is_async`, `interaction`) | концы — только из известных имён (enum) |
+| `extract_data` | таблицы, поля (`PK/FK/UK`, `references`), FK-связи | — |
+| `extract_scenarios` | сквозные сценарии (шаги `sync/async/reply`) | участники — только известные имена |
+| `extract_deployment` | хосты, сети, тома, контейнеры | `component` — только известные компоненты |
+
+Каждой стадии передаётся язык документа, определённый кодом (доля кириллицы): у русского документа `description` и `message` пишутся по-русски, имена и технологии не переводятся.
+
+### 2. Нормализация и валидация кодом — `entities_check.py`
+
+- Приводит имена компонентов и контейнеров к тексту документа (без выдуманных суффиксов `Cluster`/`Service`; сравнение без учёта регистра и разделителей `- _ пробел`).
+- Нормализует `kind` по технологии (PostgreSQL → database, RabbitMQ → broker…).
+- Выравнивает направления:
+  - async-связи: producer → broker → consumer;
+  - FK-связи: родитель → дочерняя таблица, `N:1` разворачивается в `1:N`.
+- Удаляет дубликаты связей.
+- `validate_entities` проверяет висячие ссылки, пустые обязательные разделы и т. п. При ошибках перезапускается только упавшая стадия (каскадно — только если поменялись имена), до `MAX_REPAIR_ATTEMPTS` раз.
+
+Результат — `entities.json`, единственный источник правды для всех диаграмм.
+
+### 3. Генерация диаграмм (код, без LLM) — `render/`
+
+Один общий `id_map` на весь `Entities`: стабильные ASCII-id с транслитерацией, суффиксом при коллизиях (`Order Service` / `Order-Service` — разные узлы) и без зарезервированных слов Mermaid. Подписи экранируются (`"`, `;`, `#`, `<`, `>`).
+
+| Диаграмма | Mermaid | Как строится |
+|---|---|---|
+| `system_context` | `flowchart LR` | акторы → один узел системы → внешние системы; внутренние компоненты схлопнуты в систему; протокол на стрелке, async пунктиром |
+| `container_services` | `flowchart TB` | subgraph по слоям из `kind` (Ingress / Services / Workers / Messaging / Data) + «Внешние системы»; БД `[( )]`, брокер `[[ ]]`; все связи, подписи рёбер ≤ 40 символов |
+| `data_flow_sequence` | `sequenceDiagram` | самый длинный сценарий; `actor` для акторов; `sync ->>`, `reply -->>`, `async -)` |
+| `data_model_erd` | `erDiagram` | таблицы `UPPER_SNAKE_CASE`, нормализованные типы, `PK/FK/UK`, кардинальность из FK-связей |
+| `deployment_runtime` | `flowchart TB` | хост → subgraph на каждую сеть → контейнеры (имя, образ, порты, env-имена); вторичная сеть — пунктирное ребро «в сети»; тома — цилиндры с рёбрами `mount <path>` |
+
+Код проходит `sanitize.clean/validate` и рендер в mmdc. Если нужного раздела нет (например, таблиц), диаграмма получает `failed` с понятной ошибкой вместо выдуманной схемы. Если упал сам генератор, включается старый LLM-путь с циклом починки по ошибке mmdc. Такая версия помечается `source: "llm_fallback"`, а в проект пишется warning `diagram:<type>: …`. Полная генерация 5 диаграмм после извлечения занимает секунды.
+
+### 4. Правки
+
+- **Refine проекта** (`POST /projects/{id}/refine`, основной режим):
+  - LLM получает текущие entities и инструкцию и возвращает патч `EntitiesPatch`: операции `add | update | remove | rename` над `components`, `relations`, `actors`, `external_systems`, `data_entities`, `data_relations`, `scenarios`, `containers`, `hosts`, `networks`, `volumes`, `system_name`;
+  - код применяет патч с каскадом: rename компонента/актора/внешней системы обновляет связи, шаги сценариев и контейнеры; rename таблицы обновляет FK-ссылки и FK-связи;
+  - затем нормализация и валидация, при ошибках — цикл починки патча;
+  - сохраняется новая версия entities, перерисовываются **только затронутые** диаграммы (например, новая таблица → только ERD, смена сети → только deployment).
+- **Ручная правка одной диаграммы** (`POST /projects/{id}/diagrams/{type}/refine`):
+  - LLM правит Mermaid-код напрямую; версия получает `kind: "manual"`, диаграмма — `detached: true`;
+  - refine проекта и revert entities такую диаграмму не трогают, пока не вызван `POST …/reattach`: он перегенерирует её из текущих entities.
+- **Откаты:** `POST /projects/{id}/diagrams/{type}/revert` (одна диаграмма) и `POST /projects/{id}/entities/revert` (новая версия entities = копия старой, перерисовка всех неотсоединённых диаграмм).
+
+Версии диаграмм связаны с версией entities полем `entities_version`.
+
+Известные ограничения refine (будут исправлены в фазе 3b, см. `ROADMAP.md`):
+- rename пока не применяет `tech`/`kind` из payload;
+- операция с ненайденной целью молча пропускается;
+- параллельные refine одного проекта не сериализованы.
 
 ---
 
-## ⚡ Двухфазный пайплайн генерации
+## Быстрый старт
 
-1. **Фаза 1: Извлечение сущностей (Entity Extraction)**
-   - Пользовательский промпт и `research.md` (с защитой от переполнения контекста через `clip_text`) передаются в Ollama.
-   - Pydantic-модели компилируются в жесткие JSON Schema и передаются в Ollama через `"format": schema`.
-   - Ollama (llama.cpp) использует **GBNF-грамматики (Grammar-Constrained Sampling)**: модель физически не может сгенерировать токен, нарушающий типы или структуру.
-   - **Соглашения о направлениях связей:**
-     - `relations`: для синхронных вызовов (`calls`) — инициатор → вызываемый (`Service → PostgreSQL`, `Actor → Gateway`); для асинхронных через брокер (`publishes` / `consumes`) — направление потока сообщений: producer → broker → consumer (`Order Service → RabbitMQ → Payment Worker`), где для подписчиков модель указывает `interaction="consumes"`, а код автоматически нормализует в поток `брокер → воркер`; для вебхуков (`webhook`) — отправитель → получатель (`Stripe API → Gateway`).
-     - `data_relations`: `source` — всегда родительская таблица (1), `target` — таблица с внешним ключом `FK` (N), кардинальность задаётся со стороны родителя (`1:N`). Направление контролируется кодом по полям с ключом `FK`, а `N:1` автоматически разворачивается в `1:N`.
-   - Результат сохраняется в `data/projects/<id>/entities.json` и становится единым источником правды.
+Нужны Docker 24+, Compose v2 и Ollama с моделью `gemma4:12b`.
 
-2. **Фаза 2: Нарезка и генерация диаграмм (Entity Slicing & Auto-Repair)**
-   - Для каждой диаграммы формируется свой минимальный срез данных (`entities_view`). Исходный `research.md` больше не отправляется, что минимизирует окно контекста до ~1000 токенов и исключает галлюцинации.
-   - Код Mermaid проходит через регулярный очиститель (`sanitize.py`): экранирование меток в кавычки `Node["..."]`, удаление запрещенных токенов.
-   - **Self-Repair Loop (`MAX_REPAIR_ATTEMPTS=2`)**: если компилятор `mmdc` находит синтаксическую ошибку, её точный текст возвращается модели в ремонтном промпте для точечного исправления.
-
----
-
-## 🚀 Быстрый старт
-
-### Требования
-- Docker Engine 24+ и Docker Compose v2+
-- Доступный инференс Ollama с моделью `gemma4:12b` (по умолчанию: `http://192.168.1.20:11434`)
-
-### 1. Настройка окружения
-Скопируйте пример переменных окружения:
 ```bash
-cp .env.example .env
-```
-
-Основные переменные в `.env`:
-```env
-OLLAMA_URL=http://192.168.1.20:11434
-OLLAMA_MODEL=gemma4:12b
-OLLAMA_TIMEOUT=600
-OLLAMA_NUM_CTX=16384
-API_PORT=8088
-```
-
-### 2. Запуск сервиса
-```bash
-docker compose up -d renderer api
-```
-
-### 3. Проверка здоровья
-```bash
+cp .env.example .env            # при необходимости поправить OLLAMA_URL
+docker compose up -d --build renderer api
 curl -s http://127.0.0.1:8088/health
-# {"status":"ok","ollama":{"ok":true,"detail":"ok"},"renderer":{"ok":true,"detail":"ok"}}
+# {"status":"ok","ollama":{"ok":true,...},"renderer":{"ok":true,...}}
 ```
 
-Документация Swagger UI доступна в браузере: **`http://127.0.0.1:8088/docs`**.
+Swagger: `http://127.0.0.1:8088/docs`. После изменений кода api нужно пересобрать и перезапустить: `docker compose up -d --build api`.
 
----
+### CLI
 
-## 🖥️ Использование через CLI (Docker)
-
-CLI упакован в профиль `tools` и выполняется внутри контейнера без необходимости ставить Python локально:
+CLI работает внутри контейнера и обращается к `http://api:8000`:
 
 ```bash
-# 1. Проверка здоровья компонентов
-docker compose --profile tools run --rm cli health
+alias archon='docker compose --profile tools run --rm cli'
 
-# 2. Создание проекта и запуск фоновой генерации
-docker compose --profile tools run --rm cli create \
-  --prompt "Спроектируй архитектуру интернет-магазина: заказы, оплата Stripe, воркеры" \
-  --research /samples/research.md \
-  --name "Лавка"
-
-# 3. Просмотр текущего статуса проекта и всех 5 схем
-docker compose --profile tools run --rm cli status <project_id>
-
-# 4. Просмотр кода Mermaid конкретной диаграммы
-docker compose --profile tools run --rm cli show <project_id> container_services
-
-# 5. Итеративное уточнение схемы (создает v0002)
-docker compose --profile tools run --rm cli refine <project_id> container_services \
-  --instruction "Замени RabbitMQ на Apache Kafka и добавь ClickHouse для логов"
-
-# 6. Откат схемы к предыдущей версии
-docker compose --profile tools run --rm cli revert <project_id> container_services --version 1
-
-# 7. Выгрузка готовых PNG и MMD на хост в папку ./out/
-docker compose --profile tools run --rm cli fetch <project_id> --out /out
+archon health
+archon list
+archon create --prompt "Архитектура интернет-магазина" --research /samples/research.md --name "Лавка"   # ждёт готовности; --no-wait
+archon status <id> [--wait]
+archon entities <id>
+archon show <id> container_services          # Mermaid-код
+archon history <id> container_services
+archon refine <id> container_services "Добавь ClickHouse для логов"   # ручная правка → detached
+archon revert <id> container_services 1
+archon regenerate <id> [--types data_model_erd ...] [--reextract]
+archon fetch <id> [--out /out] [--type T] [--version N]   # .mmd/.png в ./out
+archon delete <id>
 ```
+
+`/samples` смонтирован из `./samples`, `/out` — из `./out`. Refine проекта, история/revert entities и reattach в CLI пока нет (фаза 4.8), их можно вызывать через REST.
 
 ---
 
-## 📡 REST API Спецификация
+## REST API
 
-### Управление проектами
 | Метод | Эндпоинт | Описание |
 |---|---|---|
-| `POST` | `/projects` | Создать проект из JSON (`prompt`, `research_md`, `name`) и запустить генерацию |
-| `POST` | `/projects/upload` | Создать проект через `multipart/form-data` (загрузка файла `research.md`) |
-| `GET` | `/projects` | Список всех проектов с кратким статусом |
-| `GET` | `/projects/{id}` | Полная информация о проекте, включая предупреждения и ошибки |
-| `DELETE` | `/projects/{id}` | Удалить проект и все связанные файлы |
-| `POST` | `/projects/{id}/generate` | Перезапустить генерацию (всех или выбранных диаграмм) |
-| `GET` | `/projects/{id}/entities` | Получить извлеченные сущности `entities.json` |
+| `GET` | `/health` | доступность Ollama и renderer |
+| `POST` | `/projects` | создать проект (`prompt`, `research_md`, `name?`) и запустить генерацию в фоне → 202 |
+| `POST` | `/projects/upload` | то же через `multipart/form-data` (файл `research`) |
+| `GET` | `/projects` | список проектов |
+| `GET` | `/projects/{id}` | проект: статус, диаграммы, warnings, метрики LLM-вызовов, история entities |
+| `DELETE` | `/projects/{id}` | удалить проект |
+| `POST` | `/projects/{id}/generate` | перегенерация (`types?`, `reextract?`) → 202 |
+| `GET` | `/projects/{id}/entities[?version=N]` | текущие или указанной версии entities |
+| `GET` | `/projects/{id}/entities/history` | версии entities (`instruction`, `parent_version`, `affected_diagrams`) |
+| `POST` | `/projects/{id}/refine` | refine проекта `{"instruction"}` (синхронно, ~10–45 с на gemma) |
+| `POST` | `/projects/{id}/entities/revert` | `{"version": N}` |
+| `GET` | `/projects/{id}/diagrams/{type}` | состояние диаграммы и текущий код |
+| `GET` | `/projects/{id}/diagrams/{type}/history` | версии диаграммы (`kind`, `source`, `entities_version`, `attempts`) |
+| `GET` | `/projects/{id}/diagrams/{type}/mmd[?version=N]` | код Mermaid |
+| `GET` | `/projects/{id}/diagrams/{type}/png[?version=N]` | PNG |
+| `POST` | `/projects/{id}/diagrams/{type}/refine` | ручная правка диаграммы `{"instruction"}` → `detached` |
+| `POST` | `/projects/{id}/diagrams/{type}/revert` | `{"version": N}` |
+| `POST` | `/projects/{id}/diagrams/{type}/reattach` | снять `detached` и перегенерировать из entities |
 
-### Работа с диаграммами и версионирование
-| Метод | Эндпоинт | Описание |
-|---|---|---|
-| `GET` | `/projects/{id}/diagrams/{type}` | Текущее состояние и Mermaid-код диаграммы |
-| `GET` | `/projects/{id}/diagrams/{type}/mmd` | Скачать чистый файл `.mmd` (параметр `?version=N`) |
-| `GET` | `/projects/{id}/diagrams/{type}/png` | Скачать скомпилированный `.png` (параметр `?version=N`) |
-| `GET` | `/projects/{id}/diagrams/{type}/history` | История всех версий схемы с инструкциями изменений |
-| `POST` | `/projects/{id}/diagrams/{type}/refine` | Итеративная правка схемы по промпту (`{"instruction": "..."}`) |
-| `POST` | `/projects/{id}/diagrams/{type}/revert` | Откат схемы к указанной версии (`{"version": 1}`) |
+`{type}`: `system_context`, `container_services`, `data_flow_sequence`, `data_model_erd`, `deployment_runtime`.
 
-### Мониторинг
-| Метод | Эндпоинт | Описание |
-|---|---|---|
-| `GET` | `/health` | Пинг Ollama API и сервиса рендеринга `mmdc` |
+Статусы проекта: `created → extracting → generating → ready | partial | failed`. Статусы диаграммы: `pending | running | ready | failed`, при `failed` заполнены `last_error` и `last_attempt_mmd`.
+
+Ошибки:
+- `404` — нет проекта (или версии entities в `GET …/entities?version=`);
+- `409` — диаграмма занята или нет такой версии;
+- `422` — ошибка валидации, сборки или движка;
+- `502` — ошибка LLM или renderer;
+- `503` — `/health`, если Ollama или renderer недоступны.
+
+Авторизации и разделения по владельцам пока нет (фаза 4), поэтому API опубликован только на `127.0.0.1`.
 
 ---
 
-## 🗄️ Структура хранилища данных (`./data`)
-
-Все данные персистентны и сохраняются на примонтированном Docker-томе:
+## Хранилище (`./data`)
 
 ```
-data/
-└── projects/
-    └── <project_id>/
-        ├── project.json              # Метаданные, статус, warning-логи, версии диаграмм
-        ├── research.md               # Исходный документ исследования
-        ├── entities.json             # Извлеченная архитектурная модель системы
-        └── diagrams/
-            ├── system_context/
-            │   ├── v0001.mmd
-            │   ├── v0001.png
-            │   ├── v0002.mmd         # Результат refine-запроса
-            │   └── v0002.png
-            ├── container_services/
-            ├── data_flow_sequence/
-            ├── data_model_erd/
-            └── deployment_runtime/
+data/projects/<id>/
+├── project.json          # статус, диаграммы и их версии, warnings, метрики, entities_versions
+├── research.md
+├── entities.json         # копия текущей версии entities
+├── entities/v0001.json   # все версии entities
+└── diagrams/<type>/v0001.mmd, v0001.png, ...
 ```
 
-- **Атомарность**: Запись файлов производится через временные файлы и атомарную замену (`os.replace`), исключая повреждение при сбоях.
-- **Блокировки**: Каждая диаграмма защищена отдельным асинхронным локом — одновременные `refine`-запросы для одной схемы корректно сериализуются.
+Запись атомарная (временный файл + `os.replace`), у каждой диаграммы свой asyncio-lock. При старте `recover()` переводит прерванные `running/pending` в `ready`/`failed`. Старые проекты без `entities/` читаются: версия 1 = `entities.json`.
 
 ---
 
-## 🧪 Запуск тестов и оценка качества (Eval)
-
-### Запуск unit-тестов
-В репозиторий включен полный набор автоматических тестов с моками для Ollama и Renderer:
+## Тесты и оценка качества
 
 ```bash
-docker compose --profile tools run --rm tests
+docker compose build
+docker compose --profile tools run --rm tests                 # все тесты (126), включая render-тесты через настоящий mmdc
+docker compose --profile tools run --rm tests pytest -m render  # только интеграция с renderer
 ```
 
-Покрытие включает:
-- Проверку очистки и валидации синтаксиса всех 5 типов схем (`test_sanitize.py`).
-- Полный жизненный цикл генерации, цикла ремонта ошибок, версионирования, refine и revert (`test_engine.py`).
-- Логику извлечения сущностей и метрик (`test_extract.py`, `test_engine.py`).
-- Расчёт метрик оценки качества (`test_eval.py`).
+| Файл | Что покрывает |
+|---|---|
+| `test_render.py` | генераторы, коллизии id, спецсимволы, рендер всех диаграмм из `evals/results/baseline_v3.json` через mmdc, проверка «нет узлов вне entities» |
+| `test_refine.py` | применение патча, каскады, карта затронутых диаграмм, невалидный патч, detached/reattach, revert entities |
+| `test_engine.py` | жизненный цикл проекта, fallback, версии, recovery |
+| `test_extract.py`, `test_extraction_models.py`, `test_entities_check.py` | стадии извлечения, схемы, нормализация и валидатор |
+| `test_eval.py`, `test_sanitize.py` | метрики eval, очистка Mermaid |
 
-### Запуск оценки на эталонном датасете (Eval)
-Для запуска бенчмарка извлечения сущностей на реальном инференсе Ollama используется сервис `eval`:
+Ollama и renderer в unit-тестах заменены фейками (`conftest.py`).
+
+### Eval извлечения на настоящей Ollama
 
 ```bash
-# Прогон по всем кейсам
-docker compose --profile tools run --rm eval
-
-# Прогон конкретного кейса
-docker compose --profile tools run --rm eval --case lavka
+docker compose --profile tools run --rm eval [--case lavka] [--repeat 3] [--output /srv/evals/results/x.json]
+OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavka   # другая модель
 ```
+
+- **Кейсы** (`evals/cases/<name>/{prompt.txt,research.md,expected.json}`): `lavka`, `iot_streaming`, `saas_multitenant`, `monolith_db`, `long_document` (86k символов) и held-out `hr_booking`, `media_streaming`.
+- **Метрики:** recall/precision по акторам, внешним системам, компонентам и их `kind`, связям (направленным и без направления), таблицам, FK-связям, контейнерам, плюс `label_language_match`.
+- **Baseline** — `evals/results/baseline_v3.json` (`gemma4:12b`, 3 повтора), описание — в `evals/BASELINE.md`. По 5 основным кейсам: связи R 0.83 / P 0.82, компоненты 0.96 / 1.00, контейнеры 0.87 / 0.91; held-out — 1.00. Один кейс занимает примерно 60–110 с.
+
+`api/tests/verify_phase3_live.py` — ручная живая проверка refine проекта на gemma (не входит в pytest), результат в `evals/results/phase3_live_verification.json`.
 
 ---
 
-## ⚙️ Переменные окружения
+## Переменные окружения
 
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
-| `OLLAMA_URL` | `http://192.168.1.20:11434` | Базовый URL API сервера Ollama |
-| `OLLAMA_MODEL` | `gemma4:12b` | Архитектурная модель LLM |
-| `OLLAMA_TIMEOUT` | `600` | Таймаут ожидания инференса в секундах |
-| `OLLAMA_NUM_CTX` | `16384` | Размер контекстного окна LLM в токенах |
-| `OLLAMA_NUM_PREDICT` | `4096` | Максимальное количество генерируемых токенов |
-| `OLLAMA_CONCURRENCY`| `1` | Семафор параллельных вызовов LLM (для общего GPU) |
-| `MAX_RESEARCH_CHARS`| `20000` | Лимит символов `research.md` перед умной обрезкой |
-| `MAX_REPAIR_ATTEMPTS`| `2` | Количество попыток автопочинки синтаксиса схемы |
-| `API_PORT` | `8088` | Порт публикации FastAPI на хосте |
-| `DATA_DIR` | `/data` | Путь к общему каталогу данных внутри контейнера |
-| `EVALS_DIR` | `/srv/evals` | Путь к директории с тестовыми кейсами для eval |
+| `OLLAMA_URL` | `http://192.168.1.20:11434` | адрес Ollama |
+| `OLLAMA_MODEL` | `gemma4:12b` | модель (выбрана по сравнению с `qwen3.5:9b` и `qwen3:14b`) |
+| `OLLAMA_TIMEOUT` | `600` | таймаут вызова, с |
+| `OLLAMA_NUM_CTX` | `16384` | контекстное окно; Ollama молча обрезает промпт сверх него |
+| `OLLAMA_NUM_PREDICT` | `4096` | лимит ответа, токенов |
+| `OLLAMA_CONCURRENCY` | `1` | параллельных вызовов LLM |
+| `MAX_RESEARCH_CHARS` | `20000` | порог обрезки `research.md` |
+| `MAX_REPAIR_ATTEMPTS` | `2` | попыток починки (стадии извлечения, патч, LLM-fallback) |
+| `RENDERER_URL` / `RENDERER_TIMEOUT` | `http://renderer:8081` / `120` | сайдкар mmdc |
+| `DATA_DIR` | `/data` | каталог данных в контейнере |
+| `API_PORT` | `8088` | порт на хосте (только 127.0.0.1) |
+| `UID` / `GID` | `1000` | пользователь контейнеров (права на `./data`) |
+
+---
+
+## Структура репозитория
+
+```
+api/app/
+  main.py            FastAPI-эндпоинты и обработчики ошибок
+  pipeline.py        Engine: генерация, refine проекта и диаграмм, версии, recovery
+  extract.py         5 стадий извлечения, clip_text
+  extraction_models.py  схемы ответов стадий
+  entities_check.py  нормализация и валидатор entities
+  patch.py           применение EntitiesPatch, каскады, карта «раздел → диаграммы»
+  render/            детерминированные генераторы 5 диаграмм + utils (id_map, экранирование)
+  prompts.py         промпты стадий, refine и LLM-fallback, определение языка
+  sanitize.py        извлечение JSON, очистка и проверка Mermaid
+  llm.py             клиент Ollama с метриками вызовов
+  renderer_client.py клиент сайдкара
+  storage.py         файловое хранилище проектов и версий
+  models.py          Pydantic-модели (Entities, Project, версии, патч)
+  eval.py            eval извлечения
+  cli.py             CLI
+api/tests/           pytest
+renderer/            server.js + Dockerfile сайдкара mmdc
+evals/               кейсы, результаты, BASELINE.md
+samples/research.md  пример документа для CLI
+ROADMAP.md           что осталось сделать
+```
