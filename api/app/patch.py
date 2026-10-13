@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import logging
 import re
 from typing import Any
@@ -60,9 +61,27 @@ def get_affected_diagrams(touched_sections: set[str]) -> set[DiagramType]:
     return res
 
 
+def _rename_in_texts(entities: Entities, old: str, new: str) -> None:
+    """Free text (descriptions, messages, summary) keeps mentioning the old name unless it is replaced too."""
+    pat = re.compile(rf"(?<![\w-]){re.escape(old)}(?![\w-])")
+
+    def sub(text: str) -> str:
+        return pat.sub(new, text) if text else text
+
+    entities.summary = sub(entities.summary)
+    for item in (*entities.actors, *entities.external_systems, *entities.components):
+        item.description = sub(item.description)
+    for r in entities.relations:
+        r.description = sub(r.description)
+    for sc in entities.scenarios:
+        for st in sc.steps:
+            st.message = sub(st.message)
+
+
 def cascade_rename_component(entities: Entities, old_name: str, new_name: str) -> None:
     if not old_name or not new_name or old_name == new_name:
         return
+    _rename_in_texts(entities, old_name, new_name)
     for r in entities.relations:
         if r.source == old_name:
             r.source = new_name
@@ -86,6 +105,7 @@ def cascade_rename_component(entities: Entities, old_name: str, new_name: str) -
 def cascade_rename_actor(entities: Entities, old_name: str, new_name: str) -> None:
     if not old_name or not new_name or old_name == new_name:
         return
+    _rename_in_texts(entities, old_name, new_name)
     for r in entities.relations:
         if r.source == old_name:
             r.source = new_name
@@ -102,6 +122,7 @@ def cascade_rename_actor(entities: Entities, old_name: str, new_name: str) -> No
 def cascade_rename_external_system(entities: Entities, old_name: str, new_name: str) -> None:
     if not old_name or not new_name or old_name == new_name:
         return
+    _rename_in_texts(entities, old_name, new_name)
     for r in entities.relations:
         if r.source == old_name:
             r.source = new_name
@@ -154,24 +175,25 @@ def _tech_words(*texts: str) -> set[str]:
 
 
 def _check_stale_containers(ent: Entities, replaced: list[tuple[str, str, str]]) -> None:
-    """After a technology replacement the image/env_vars of the linked container must not name the old technology."""
+    """After a technology replacement no container may keep the old technology in its image or env_vars."""
+    problems: list[str] = []
     for old_name, old_tech, new_name in replaced:
         comp = next((c for c in ent.components if c.name == new_name), None)
         if comp is None:
             continue
         stale = _tech_words(old_name, old_tech) - _tech_words(comp.name, comp.tech)
         for cnt in ent.deployment.containers:
-            if cnt.component != new_name:
-                continue
-            haystack = {"image": cnt.image.lower(), "env_vars": " ".join(cnt.env_vars).lower()}
-            for field, text in haystack.items():
+            for field, text in (("image", cnt.image.lower()), ("env_vars", " ".join(cnt.env_vars).lower())):
                 hit = next((w for w in sorted(stale) if w in text), None)
                 if hit:
-                    raise PatchError(
-                        f"Component '{old_name}' was replaced by '{new_name}', but container '{cnt.name}' still has "
-                        f"{field} mentioning '{hit}'. Add an operation: section=containers, op=update, "
-                        f"target='{cnt.name}', payload with corrected image and env_vars."
-                    )
+                    problems.append(f"container '{cnt.name}': {field} mention '{hit}'")
+        if problems:
+            raise PatchError(
+                f"Component '{old_name}' was replaced by '{new_name}', but stale traces of the old technology remain: "
+                + "; ".join(problems)
+                + ". Add operations: section=containers, op=update, target=<container name>, "
+                "payload with corrected image and/or the full env_vars list (rename e.g. XXX_URL to the new technology)."
+            )
 
 
 _CRUD = {"add", "update", "remove", "rename"}
@@ -220,6 +242,12 @@ def _missing(sec: str, target: str, names: list[str]) -> PatchError:
 
 
 def _split_pair(target: str) -> tuple[str, str] | None:
+    if target.startswith("{"):  # the model sometimes pastes the whole relation as the target
+        try:
+            obj = json.loads(target)
+            target = f"{obj['source']} -> {obj['target']}"
+        except (ValueError, KeyError, TypeError):
+            pass
     if "->" not in target:
         return None
     s, t = (p.strip() for p in target.split("->", 1))
@@ -271,6 +299,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
     tables: dict[str, str] = {}
     cnts: dict[str, str] = {}
     scens: dict[str, str] = {}
+    removed: set[str] = set()  # entities / tables removed earlier in this patch: their edges went with them
 
     for op in patch.operations:
         action = op.op.lower()
@@ -322,6 +351,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 raise _missing(sec, target, [x.name for x in items])
             cur = item.name
             if action == "remove":
+                removed.add(cur)
                 setattr(ent, sec, [x for x in items if x is not item])
                 ent.relations = [r for r in ent.relations if cur not in (r.source, r.target)]
                 for s in ent.scenarios:
@@ -366,6 +396,8 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 hits = _match_pairs(items, *(pair or (target, "")), mapping)
                 if action == "update":
                     hits = hits[:1]
+            if not hits and action == "remove" and {*(pair or (target, "")), *(mapping.get(n, n) for n in (pair or (target, "")))} & removed:
+                continue  # already gone together with a removed endpoint
             if not hits:
                 raise PatchError(
                     f"{sec}: relation '{target}' not found (use the form 'Source -> Target'). "
@@ -388,6 +420,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 raise _missing(sec, target, [t.name for t in ent.data_entities])
             cur = tbl.name
             if action == "remove":
+                removed.add(cur)
                 ent.data_entities = [t for t in ent.data_entities if t is not tbl]
                 ent.data_relations = [dr for dr in ent.data_relations if cur not in (dr.source, dr.target)]
                 touched.add("data_relations")

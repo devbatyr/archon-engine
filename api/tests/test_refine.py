@@ -668,3 +668,53 @@ def test_refine_reports_detached_and_failed_diagrams(client: TestClient, llm, mo
     assert unrendered["data_model_erd"]["reason"] == "failed" and "cannot draw the ERD" in unrendered["data_model_erd"]["error"]
     assert "data_model_erd" not in body["rendered_diagrams"] and "container_services" not in body["rendered_diagrams"]
     assert set(body["rendered_diagrams"]) | set(unrendered) == set(body["affected_diagrams"])
+
+
+# ---------------------------------------------------------------- live-run findings (3b): traces of old names
+def test_rename_replaces_old_name_in_free_text():
+    ent = _shop()
+    ent.summary = "Order Service принимает заказы"
+    ent.relations[1].description = "Пересылка запросов в Order Service"
+    ent.scenarios[0].steps[0].message = "Order Service получает POST"
+    ent.components[2].description = "Хранит данные Order Service"
+    ent, _ = apply_entities_patch(ent, _patch(PatchOperation(op="rename", section="components", target="Order Service", new_name="Сервис заказов")))
+    assert "Order Service" not in ent.model_dump_json()
+    assert ent.relations[1].description == "Пересылка запросов в Сервис заказов"
+
+
+def test_rename_does_not_touch_longer_identifiers():
+    ent = _shop()
+    ent.relations[1].description = "see order-service and Order Services docs"
+    ent, _ = apply_entities_patch(ent, _patch(PatchOperation(op="rename", section="components", target="Order Service", new_name="Orders")))
+    assert ent.relations[1].description == "see order-service and Order Services docs"
+
+
+def test_stale_env_var_of_any_container_is_patch_error():
+    ent = _broker_entities()
+    ent.deployment.containers[1].env_vars = ["RABBITMQ_URL", "JWT_SECRET"]  # order-service, not the broker's own container
+    fix_broker = PatchOperation(op="update", section="containers", target="kafka", payload={"image": "apache/kafka:3.7", "env_vars": ["KAFKA_BROKERS"]})
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(ent, _patch(_rename_kafka(), fix_broker))
+    assert "container 'order-service': env_vars mention 'rabbitmq'" in str(ei.value)
+    fix_app = PatchOperation(op="update", section="containers", target="order-service", payload={"env_vars": ["KAFKA_BROKERS", "JWT_SECRET"]})
+    out, _ = apply_entities_patch(ent, _patch(_rename_kafka(), fix_broker, fix_app))
+    assert "rabbit" not in out.model_dump_json().lower()
+
+
+def test_relation_remove_after_cascading_component_remove_is_not_an_error():
+    ent, _ = apply_entities_patch(_shop(), _patch(
+        PatchOperation(op="remove", section="components", target="PostgreSQL"),
+        PatchOperation(op="remove", section="relations", target="Order Service -> PostgreSQL"),
+    ))
+    assert not any("PostgreSQL" in (r.source, r.target) for r in ent.relations)
+    with pytest.raises(PatchError):  # a relation that never existed is still an error
+        apply_entities_patch(_shop(), _patch(
+            PatchOperation(op="remove", section="components", target="PostgreSQL"),
+            PatchOperation(op="remove", section="relations", target="Customer -> Stripe"),
+        ))
+
+
+def test_relation_target_given_as_json_is_understood():
+    target = '{"source": "Order Service", "target": "PostgreSQL", "protocol": "SQL"}'
+    ent, _ = apply_entities_patch(_shop(), _patch(PatchOperation(op="remove", section="relations", target=target)))
+    assert ("Order Service", "PostgreSQL") not in {(r.source, r.target) for r in ent.relations}

@@ -1,207 +1,192 @@
+"""Live verification of project refine (phase 3 / 3b) against a real Ollama + renderer.
+
+Run (from the repo root):
+    docker compose --profile tools run --rm -e PYTHONPATH=/srv -v $PWD/api/tests:/srv/tests -v $PWD/data:/data \
+        --entrypoint python eval /srv/tests/verify_phase3_live.py
+
+For every instruction it checks ALL 5 diagrams (current versions) and the entities for traces of what the
+instruction was supposed to remove (old names / tech / image), for what it was supposed to add, that technical
+names are ASCII and that no diagram is left behind (the refine response lists it as unrendered, or its status is not ready). A step passes
+only if every check passes; nothing defaults to "verified".
+"""
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import shutil
+import sys
 import time
-import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-log = logging.getLogger("verify_live")
 
 from app.config import Settings
 from app.llm import OllamaClient
-from app.models import DiagramType, Entities, Project, ProjectStatus
+from app.models import DiagramType, Entities
 from app.pipeline import Engine
 from app.renderer_client import RendererClient
 from app.storage import ProjectStore
 
 
 class VerifyStore(ProjectStore):
-    def __init__(self, verify_dir: Path):
-        super().__init__(verify_dir)
-        self.shared_data = Path("/data")
-
     def rel(self, path: Path) -> str:
-        return str(Path(path).resolve().relative_to(self.shared_data))
+        return str(Path(path).resolve().relative_to(Path("/data")))
 
 
-async def run_live_verification():
+@dataclass
+class Step:
+    instruction: str
+    gone: list[str] = field(default_factory=list)  # must appear nowhere: entities, any of the 5 diagrams
+    present: list[str] = field(default_factory=list)  # must appear in entities
+    present_in: dict[str, list[str]] = field(default_factory=dict)  # diagram -> must appear in that diagram
+
+
+STEPS = [
+    Step("Замени RabbitMQ на Kafka", gone=["rabbit"], present=["kafka"], present_in={"container_services": ["kafka"]}),
+    Step("Переименуй Order Service в Сервис заказов", gone=["order service"],
+         present=["Сервис заказов"], present_in={"container_services": ["Сервис заказов"]}),
+    Step("Убери MinIO", gone=["minio"]),
+    Step("Добавь уведомления в Telegram", present=["telegram"], present_in={"system_context": ["telegram"]}),
+    Step("Добавь таблицу reviews с полями id, product_id, rating, text и связь с products",
+         present=["reviews"], present_in={"data_model_erd": ["REVIEWS"]}),
+    Step("Удали Redis и перенеси кэширование в память приложения", gone=["redis"]),
+    Step("Измени сеть для базы данных на isolated-db-net", present=["isolated-db-net"],
+         present_in={"deployment_runtime": ["isolated-db-net"]}),
+    Step("Добавь сервис аналитики (Analytics Service), который читает события из брокера",
+         present=["analytics"], present_in={"container_services": ["analytics"]}),
+]
+
+
+def technical_names(ent: Entities) -> list[str]:
+    out = list(ent.deployment.networks) + list(ent.deployment.volumes)
+    for c in ent.deployment.containers:
+        out += [c.name, c.image, *c.networks, *(v.split(":", 1)[0] for v in c.volumes)]
+    return out
+
+
+def check_step(step: Step, store: ProjectStore, pid: str, result: dict) -> list[str]:
+    proj = store.load(pid)
+    ent = store.load_entities(pid)
+    assert ent is not None
+    problems: list[str] = []
+
+    mmds = {}
+    for dt in DiagramType:
+        st = proj.diagrams[dt]
+        if st.current_version is None:
+            problems.append(f"{dt.value}: no version")
+            continue
+        mmds[dt.value] = store.read_mmd(pid, dt, st.current_version)
+        if st.status.value != "ready":
+            problems.append(f"{dt.value}: status={st.status.value} error={st.last_error}")
+    for u in result.get("unrendered_diagrams", []):
+        problems.append(f"unrendered: {u}")
+
+    ent_text = ent.model_dump_json().lower()
+    for term in step.gone:
+        t = term.lower()
+        if t in ent_text:
+            problems.append(f"entities still mention '{term}'")
+        for name, code in mmds.items():
+            if t in code.lower():
+                problems.append(f"{name} still mentions '{term}'")
+    for term in step.present:
+        if term.lower() not in ent_text:
+            problems.append(f"entities lack '{term}'")
+    for name, terms in step.present_in.items():
+        for term in terms:
+            if term.lower() not in mmds.get(name, "").lower():
+                problems.append(f"{name} lacks '{term}'")
+    for n in technical_names(ent):
+        if not n.isascii():
+            problems.append(f"non-ASCII technical name '{n}'")
+    return problems
+
+
+async def main() -> int:
     verify_base = Path("/data/verify_p3_live")
     if verify_base.exists():
         shutil.rmtree(verify_base)
-    verify_base.mkdir(parents=True, exist_ok=True)
+    verify_base.mkdir(parents=True)
 
     settings = Settings(
         data_dir=verify_base,
         renderer_url=os.getenv("RENDERER_URL", "http://renderer:8081"),
         ollama_url=os.getenv("OLLAMA_URL", "http://192.168.1.20:11434"),
-        ollama_model="gemma4:12b",
+        ollama_model=os.getenv("OLLAMA_MODEL", "gemma4:12b"),
         num_ctx=16384,
         max_repair_attempts=2,
     )
-
-    llm = OllamaClient(settings)
-    renderer = RendererClient(settings)
+    llm, renderer = OllamaClient(settings), RendererClient(settings)
     store = VerifyStore(verify_base)
     engine = Engine(settings, store, llm, renderer)
 
-    pid = "a1b2c3d4e5f6"
-
-    # 1. Load lavka baseline entities and research text
-    baseline_path = Path("/srv/evals/results/baseline_v3.json")
-    with baseline_path.open() as f:
-        baseline_data = json.load(f)
-    lavka_run = next(r for r in baseline_data["results"] if r["case"] == "lavka")["runs"][0]
-    initial_entities = Entities.model_validate(lavka_run["entities"])
-
-    research_path = Path("/srv/evals/cases/lavka/research.md")
-    research_text = research_path.read_text(encoding="utf-8")
-    prompt_path = Path("/srv/evals/cases/lavka/prompt.txt")
-    prompt_text = prompt_path.read_text(encoding="utf-8")
-
-    # 2. Initialize project in store
-    proj = await engine.create_project(prompt_text, research_text, name="lavka")
+    baseline_path = Path(os.getenv("BASELINE_FILE", "/srv/evals/results/baseline_v4.json"))
+    baseline = json.loads(baseline_path.read_text())
+    lavka_run = next(r for r in baseline["results"] if r["case"] == "lavka")["runs"][0]
+    initial = Entities.model_validate(lavka_run["entities"])
+    case_dir = Path("/srv/evals/cases/lavka")
+    proj = await engine.create_project(
+        (case_dir / "prompt.txt").read_text(encoding="utf-8"), (case_dir / "research.md").read_text(encoding="utf-8"), name="lavka"
+    )
     pid = proj.id
     await store.mutate(pid, lambda p: setattr(p, "entities_extracted", True))
-    store.save_entities_version(pid, initial_entities, 1)
-
-    print("=== Initializing base diagrams for lavka ===")
+    store.save_entities_version(pid, initial, 1)
+    print(f"=== initial diagrams for lavka (entities from {baseline_path}) ===")
     for dt in DiagramType:
-        await engine._generate_one(
-            pid, dt, initial_entities, instruction="initial generation", entities_version=1
-        )
-        print(f"Generated {dt.value} v1")
+        await engine._generate_one(pid, dt, initial, instruction="initial generation", entities_version=1)
 
-    # 3. Define the 5 Russian change instructions
-    instructions = [
-        "Замени RabbitMQ на Kafka",
-        "Добавь сервис аналитики (Analytics Service), который читает события из брокера",
-        "Добавь таблицу promo_codes с полями id, code, discount_percent и связь с orders",
-        "Удали Redis и перенеси кэширование в память приложения",
-        "Измени сеть для базы данных на isolated-db-net",
-    ]
-
-    results = []
-
-    for idx, inst in enumerate(instructions, 1):
-        print(f"\n==================================================")
-        print(f"Instruction {idx}: {inst}")
-        print(f"==================================================")
-
+    report = []
+    for idx, step in enumerate(STEPS, 1):
+        print(f"\n=== {idx}. {step.instruction}")
         t0 = time.perf_counter()
-        ref_res = await engine.refine_project(pid, inst)
-        duration_s = round(time.perf_counter() - t0, 2)
-
-        cur_proj = store.load(pid)
-        cur_ent = store.load_entities(pid)
-        assert cur_ent is not None
-
-        # Check call metric for this step to see attempt count
-        ref_metrics = [m for m in cur_proj.metrics if m.stage == "refine_project"]
-        attempts = 1
-        if ref_metrics:
-            last_m = ref_metrics[-1]
-            attempts = last_m.attempt
-
-        first_attempt_success = (attempts == 1)
-        repair_attempts = attempts - 1
-
-        affected = [d if isinstance(d, str) else d.value for d in ref_res.get("affected_diagrams", [])]
-        rendered = ref_res.get("rendered_diagrams", [])
-
-        # Consistency verification
-        consistency_notes = []
-        is_consistent = True
-
-        if idx == 1:
-            comp_names = [c.name for c in cur_ent.components]
-            has_kafka = any("Kafka" in c for c in comp_names)
-            has_rabbit = any("RabbitMQ" in c for c in comp_names)
-            cs_mmd = store.read_mmd(pid, DiagramType.container_services, cur_proj.diagrams[DiagramType.container_services].current_version)
-            if has_kafka and not has_rabbit and "Kafka" in cs_mmd and "RabbitMQ" not in cs_mmd:
-                consistency_notes.append("RabbitMQ successfully replaced by Kafka in entities & diagrams")
-            else:
-                consistency_notes.append(f"Kafka/Rabbit check: has_kafka={has_kafka}, has_rabbit={has_rabbit}")
-                if not (has_kafka and not has_rabbit):
-                    is_consistent = False
-
-        elif idx == 2:
-            comp_names = [c.name for c in cur_ent.components]
-            has_analytics = any("Analytics" in c for c in comp_names)
-            cs_mmd = store.read_mmd(pid, DiagramType.container_services, cur_proj.diagrams[DiagramType.container_services].current_version)
-            if has_analytics and "Analytics" in cs_mmd:
-                consistency_notes.append("Analytics Service successfully added to entities & container diagram")
-            else:
-                consistency_notes.append(f"Analytics Service check: has_analytics={has_analytics}")
-                is_consistent = False
-
-        elif idx == 3:
-            table_names = [t.name.lower() for t in cur_ent.data_entities]
-            has_promo = any("promo_codes" in t for t in table_names)
-            erd_mmd = store.read_mmd(pid, DiagramType.data_model_erd, cur_proj.diagrams[DiagramType.data_model_erd].current_version)
-            if has_promo and "PROMO_CODES" in erd_mmd:
-                consistency_notes.append("promo_codes table present in entities & ERD")
-            else:
-                consistency_notes.append(f"promo_codes check: has_promo={has_promo}")
-                is_consistent = False
-
-        elif idx == 4:
-            comp_names = [c.name.lower() for c in cur_ent.components]
-            has_redis = any("redis" in c for c in comp_names)
-            cs_mmd = store.read_mmd(pid, DiagramType.container_services, cur_proj.diagrams[DiagramType.container_services].current_version)
-            if not has_redis and "Redis" not in cs_mmd:
-                consistency_notes.append("Redis successfully removed from entities & container diagram")
-            else:
-                consistency_notes.append(f"Redis check: has_redis={has_redis}")
-                is_consistent = False
-
-        elif idx == 5:
-            all_nets = set(cur_ent.deployment.networks)
-            for cnt in cur_ent.deployment.containers:
-                all_nets.update(cnt.networks)
-            has_iso = any("isolated-db-net" in n for n in all_nets)
-            dep_mmd = store.read_mmd(pid, DiagramType.deployment_runtime, cur_proj.diagrams[DiagramType.deployment_runtime].current_version)
-            if has_iso and "isolated-db-net" in dep_mmd:
-                consistency_notes.append("isolated-db-net present in deployment entities & diagram")
-            else:
-                consistency_notes.append(f"isolated-db-net check: has_iso={has_iso}")
-                is_consistent = False
-
-        all_ready = all(st.status.value == "ready" for st in cur_proj.diagrams.values())
-
-        step_res = {
+        error = None
+        try:
+            res = await engine.refine_project(pid, step.instruction)
+        except Exception as e:  # a failed refine is a failed step, not a crash of the whole run
+            res, error = {}, f"{type(e).__name__}: {e}"
+        duration = round(time.perf_counter() - t0, 1)
+        problems = [error] if error else check_step(step, store, pid, res)
+        refine_calls = [m for m in store.load(pid).metrics if m.stage == "refine_project"]
+        entry = {
             "step": idx,
-            "instruction": inst,
-            "first_attempt_success": first_attempt_success,
-            "repair_attempts": repair_attempts,
-            "affected_diagrams": affected,
-            "rendered_diagrams": rendered,
-            "all_diagrams_ready": all_ready,
-            "consistency_verified": is_consistent,
-            "consistency_notes": "; ".join(consistency_notes),
-            "duration_s": duration_s,
-            "summary_of_changes": ref_res.get("summary_of_changes", ""),
+            "instruction": step.instruction,
+            "ok": not problems,
+            "problems": problems,
+            "changed": res.get("changed"),
+            "entities_version": res.get("entities_version"),
+            "affected_diagrams": res.get("affected_diagrams"),
+            "rendered_diagrams": res.get("rendered_diagrams"),
+            "unrendered_diagrams": res.get("unrendered_diagrams"),
+            "summary": res.get("summary"),
+            "llm_calls_total": len(refine_calls),
+            "duration_s": duration,
         }
-        results.append(step_res)
-        print(f"Result: {json.dumps(step_res, ensure_ascii=False, indent=2)}")
+        report.append(entry)
+        print(json.dumps(entry, ensure_ascii=False, indent=2))
 
-    # Cleanup verify_base
-    try:
-        shutil.rmtree(verify_base)
-        print("\nCleaned up /data/verify_p3_live")
-    except Exception as e:
-        print(f"Cleanup error: {e}")
-
-    # Save output report to /data/phase3_live_verification.json
-    out_file = Path("/data/phase3_live_verification.json")
-    out_file.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nSaved live verification report to {out_file}")
-
+    ok = sum(1 for e in report if e["ok"])
+    out = {
+        "model": settings.ollama_model,
+        "baseline_file": str(baseline_path),
+        "steps_ok": ok,
+        "steps_total": len(report),
+        "steps": report,
+    }
+    out_file = Path(os.getenv("VERIFY_OUT", "/srv/evals/results/phase3b_live_verification.json"))
+    out_file.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\n{ok}/{len(report)} steps passed. Report: {out_file}")
+    if ok == len(report):
+        shutil.rmtree(verify_base, ignore_errors=True)
+    else:
+        print(f"Project kept for inspection: {verify_base}/projects/{pid}")
     await renderer.aclose()
+    await llm.aclose()
+    return 0 if ok == len(report) else 1
 
 
 if __name__ == "__main__":
-    asyncio.run(run_live_verification())
+    sys.exit(asyncio.run(main()))
