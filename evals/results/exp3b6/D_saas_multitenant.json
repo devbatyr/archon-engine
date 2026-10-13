@@ -1,0 +1,2994 @@
+{
+  "timestamp": "2026-10-13T21:24:12.976283+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 3,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 0.8,
+      "avg_recall_min": 0.8,
+      "avg_precision": 0.8,
+      "avg_f1": 0.8,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 0.7647,
+      "avg_recall_min": 0.7647,
+      "avg_precision": 0.7222,
+      "avg_f1": 0.7429,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 0.8824,
+      "avg_recall_min": 0.8824,
+      "avg_precision": 0.8333,
+      "avg_f1": 0.8571,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "saas_multitenant",
+      "repeat": 3,
+      "duration_s": 84.62,
+      "prompt_tokens": 6909,
+      "completion_tokens": 5505,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 3,
+          "extracted_mean": 3.0,
+          "matched_mean": 3.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 3,
+          "extracted_mean": 3.0,
+          "matched_mean": 3.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 10,
+          "extracted_mean": 10.0,
+          "matched_mean": 10.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 10,
+          "extracted_mean": 10.0,
+          "matched_mean": 8.0,
+          "recall": 0.8,
+          "recall_min": 0.8,
+          "precision": 0.8,
+          "precision_min": 0.8,
+          "f1": 0.8,
+          "f1_min": 0.8,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 17,
+          "extracted_mean": 18.0,
+          "matched_mean": 13.0,
+          "recall": 0.7647,
+          "recall_min": 0.7647,
+          "precision": 0.7222,
+          "precision_min": 0.7222,
+          "f1": 0.7429,
+          "f1_min": 0.7429,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 17,
+          "extracted_mean": 18.0,
+          "matched_mean": 15.0,
+          "recall": 0.8824,
+          "recall_min": 0.8824,
+          "precision": 0.8333,
+          "precision_min": 0.8333,
+          "f1": 0.8571,
+          "f1_min": 0.8571,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 10,
+          "extracted_mean": 10.0,
+          "matched_mean": 10.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 33,
+          "extracted_mean": 34.33,
+          "matched_mean": 31.33,
+          "recall": 0.9131,
+          "recall_min": 0.8571,
+          "precision": 0.9131,
+          "precision_min": 0.8571,
+          "f1": 0.9131,
+          "f1_min": 0.8571,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "saas_multitenant",
+          "duration_s": 85.06,
+          "prompt_tokens": 6909,
+          "completion_tokens": 5416,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 17.101,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.156,
+              "eval_s": 15.807,
+              "prompt_tokens": 1507,
+              "completion_tokens": 1053,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.322,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.446,
+              "eval_s": 17.382,
+              "prompt_tokens": 1442,
+              "completion_tokens": 1213,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.588,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.991,
+              "eval_s": 15.045,
+              "prompt_tokens": 1306,
+              "completion_tokens": 1092,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.633,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.994,
+              "eval_s": 11.152,
+              "prompt_tokens": 1323,
+              "completion_tokens": 762,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.415,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.99,
+              "eval_s": 17.867,
+              "prompt_tokens": 1331,
+              "completion_tokens": 1296,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 8,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "relations": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 13,
+              "precision": 0.7222,
+              "recall": 0.7647,
+              "f1": 0.7429
+            },
+            "relations_undirected": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 15,
+              "precision": 0.8333,
+              "recall": 0.8824,
+              "f1": 0.8571
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 33,
+              "extracted": 33,
+              "matched": 31,
+              "precision": 0.9394,
+              "recall": 0.9394,
+              "f1": 0.9394
+            }
+          },
+          "entities": {
+            "system_name": "TeamFlow",
+            "summary": "B2B SaaS-платформа для управления проектами и задачами с поддержкой мультитенантности, изоляцией данных на уровне строк, биллингом через Stripe и интеграцией с Slack.",
+            "actors": [
+              {
+                "name": "Tenant Admin",
+                "description": "Администратор компании, управляющий тарифным планом, пользователями и настройками интеграций."
+              },
+              {
+                "name": "Member",
+                "description": "Рядовой сотрудник компании, создающий проекты и перемещающий задачи на досках."
+              },
+              {
+                "name": "Platform Admin",
+                "description": "Внутренний администратор платформы, следящий за глобальным состоянием сервисов и метриками."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Auth0",
+                "description": "Внешний сервис идентификации и SSO (OAuth 2.0 / SAML).",
+                "protocol": "OAuth 2.0 / SAML"
+              },
+              {
+                "name": "Stripe Billing",
+                "description": "Внешний платёжный провайдер для рекуррентного списания подписок по тарифам.",
+                "protocol": "API"
+              },
+              {
+                "name": "Slack API",
+                "description": "Внешняя платформа мессенджера для отправки уведомлений о событиях в корпоративные каналы тенанта.",
+                "protocol": "API"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Traefik / Nginx",
+                "description": "Принимает входящий трафик, проверяет JWT-токены, разрешает tenant_id и обеспечивает защиту от перегрузки (Rate Limiting)."
+              },
+              {
+                "name": "Web SPA",
+                "kind": "frontend",
+                "tech": "React, Nginx",
+                "description": "Статический фронтенд платформы."
+              },
+              {
+                "name": "Tenant Manager",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Обрабатывает регистрацию организаций, приглашения пользователей и проверку прав доступа."
+              },
+              {
+                "name": "Task Service",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Отвечает за управление проектами, канбан-досками, задачами и комментариями."
+              },
+              {
+                "name": "Billing Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Синхронизирует события оплаты из Stripe, проверяет статус подписки и блокирует функции при неоплате."
+              },
+              {
+                "name": "Webhook Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Асинхронно доставляет уведомления в Slack API и отправляет вебхуки во внешние системы клиентов."
+              },
+              {
+                "name": "Tenant PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Реляционная СУБД с Row-Level Security и индексацией по tenant_id."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Используется для распределённого кэширования сессий, прав пользователей и лимитов запросов."
+              },
+              {
+                "name": "RabbitMQ",
+                "kind": "broker",
+                "tech": "RabbitMQ",
+                "description": "Брокер сообщений для внутренних событий (TenantCreated, TaskUpdated, InvoicePaid)."
+              },
+              {
+                "name": "MinIO",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "Объектное хранилище S3 для прикрепляемых к задачам файлов и аватаров."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Tenant Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление тарифами, пользователями и настройками через API",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Member",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Создание проектов и управление задачами",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Platform Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Мониторинг глобального состояния и метрик",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Web SPA",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Запросы от фронтенда к бэкенд-сервисам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Tenant Manager",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к менеджеру тенантов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Task Service",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к сервису задач",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись и чтение данных о тенантах и пользователях",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись и чтение данных о проектах и задачах",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование сессий и прав доступа",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "MinIO",
+                "protocol": "S3",
+                "description": "Загрузка и получение файлов к задачам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TenantCreated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Task Service",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TaskUpdated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события InvoicePaid",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Webhook Worker",
+                "protocol": "AMQP",
+                "description": "Получение событий для отправки уведомлений",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "Stripe Billing",
+                "protocol": "HTTPS/REST",
+                "description": "Синхронизация платежей и проверка статуса подписки",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Webhook Worker",
+                "target": "Slack API",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка уведомлений в каналы Slack",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Stripe Billing",
+                "target": "API Gateway",
+                "protocol": "Webhook",
+                "description": "Обработка вебхуков от Stripe",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "Auth0",
+                "target": "API Gateway",
+                "protocol": "HTTPS/OAuth2",
+                "description": "Проверка JWT-токенов и аутентификация",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "tenants",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "users",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "role",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "projects",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "tasks",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "project_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "projects"
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "assignee_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "priority",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "subscriptions",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "stripe_customer_id",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "current_period_end",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "tenants",
+                "target": "users",
+                "cardinality": "1:N",
+                "label": "tenant_users"
+              },
+              {
+                "source": "tenants",
+                "target": "projects",
+                "cardinality": "1:N",
+                "label": "tenant_projects"
+              },
+              {
+                "source": "tenants",
+                "target": "subscriptions",
+                "cardinality": "1:1",
+                "label": "tenant_subscription"
+              },
+              {
+                "source": "projects",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "project_tasks"
+              },
+              {
+                "source": "users",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "user_assignments"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Регистрация организации и активация подписки",
+                "steps": [
+                  {
+                    "sender": "Tenant Admin",
+                    "receiver": "Web SPA",
+                    "message": "Заполнение данных организации и выбор тарифа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tenants",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Tenant Manager",
+                    "message": "Передача данных о новой организации",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Запись новой записи в таблицу tenants",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события TenantCreated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Billing Worker",
+                    "message": "Обработка создания нового тенанта для биллинга",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "Stripe Billing",
+                    "message": "Создание профиля клиента и подписки",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Обновление статуса подписки",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Создание задачи и уведомление в Slack",
+                "steps": [
+                  {
+                    "sender": "Member",
+                    "receiver": "Web SPA",
+                    "message": "Ввод данных новой задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tasks",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Task Service",
+                    "message": "Запрос на создание задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Сохранение задачи в БД",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события TaskUpdated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Webhook Worker",
+                    "message": "Обработка события обновления задачи",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Webhook Worker",
+                    "receiver": "Slack API",
+                    "message": "Отправка уведомления в канал тенанта",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "traefik/traefik:latest",
+                  "host": "docker-host",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "public-net",
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "web-spa",
+                  "component": "Web SPA",
+                  "image": "nginx:alpine",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "public-net"
+                  ],
+                  "env_vars": []
+                },
+                {
+                  "name": "tenant-manager",
+                  "component": "Tenant Manager",
+                  "image": "fastapi-app:tenant",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "task-service",
+                  "component": "Task Service",
+                  "image": "fastapi-app:task",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "billing-worker",
+                  "component": "Billing Worker",
+                  "image": "python-worker:billing",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "webhook-worker",
+                  "component": "Webhook Worker",
+                  "image": "python-worker:webhook",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "tenant-postgresql",
+                  "component": "Tenant PostgreSQL",
+                  "image": "postgres:16",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [
+                    "tenant_pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis:alpine",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "rabbitmq",
+                  "component": "RabbitMQ",
+                  "image": "rabbitmq:3-management",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "minio",
+                  "component": "MinIO",
+                  "image": "minio/minio",
+                  "host": "docker-host",
+                  "ports": [],
+                  "volumes": [
+                    "minio_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": []
+                }
+              ],
+              "networks": [
+                "public-net",
+                "internal-net"
+              ],
+              "volumes": [
+                "tenant_pg_data",
+                "redis_data",
+                "minio_data"
+              ]
+            },
+            "assumptions": [
+              "Изоляция данных обеспечивается на уровне БД через tenant_id.",
+              "Все внутренние сервисы взаимодействуют через RabbitMQ для асинхронных задач.",
+              "Доступ к API защищен JWT-токенами, проверяемыми на уровне API Gateway."
+            ]
+          }
+        },
+        {
+          "case": "saas_multitenant",
+          "duration_s": 84.83,
+          "prompt_tokens": 6909,
+          "completion_tokens": 5548,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 17.776,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.148,
+              "eval_s": 16.046,
+              "prompt_tokens": 1507,
+              "completion_tokens": 1061,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 17.457,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.415,
+              "eval_s": 16.361,
+              "prompt_tokens": 1442,
+              "completion_tokens": 1174,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.074,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.426,
+              "eval_s": 15.001,
+              "prompt_tokens": 1306,
+              "completion_tokens": 1092,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 13.302,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.426,
+              "eval_s": 12.203,
+              "prompt_tokens": 1323,
+              "completion_tokens": 835,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.225,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.425,
+              "eval_s": 19.143,
+              "prompt_tokens": 1331,
+              "completion_tokens": 1386,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 8,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "relations": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 13,
+              "precision": 0.7222,
+              "recall": 0.7647,
+              "f1": 0.7429
+            },
+            "relations_undirected": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 15,
+              "precision": 0.8333,
+              "recall": 0.8824,
+              "f1": 0.8571
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 35,
+              "extracted": 35,
+              "matched": 30,
+              "precision": 0.8571,
+              "recall": 0.8571,
+              "f1": 0.8571
+            }
+          },
+          "entities": {
+            "system_name": "TeamFlow",
+            "summary": "B2B SaaS-платформа для управления проектами и задачами с поддержкой мультитенантности, изоляцией данных на уровне строк, биллингом через Stripe и интеграцией с Slack.",
+            "actors": [
+              {
+                "name": "Tenant Admin",
+                "description": "Администратор компании, управляющий тарифным планом, пользователями и настройками интеграций."
+              },
+              {
+                "name": "Member",
+                "description": "Рядовой сотрудник компании, создающий проекты и перемещающий задачи на досках."
+              },
+              {
+                "name": "Platform Admin",
+                "description": "Внутренний администратор платформы, следящий за глобальным состоянием сервисов и метриками."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Auth0",
+                "description": "Внешний сервис идентификации и SSO (OAuth 2.0 / SAML).",
+                "protocol": "OAuth 2.0 / SAML"
+              },
+              {
+                "name": "Stripe Billing",
+                "description": "Внешний платёжный провайдер для рекуррентного списания подписок по тарифам.",
+                "protocol": "API"
+              },
+              {
+                "name": "Slack API",
+                "description": "Внешняя платформа мессенджера для отправки уведомлений о событиях в корпоративные каналы тенанта.",
+                "protocol": "API"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Traefik / Nginx",
+                "description": "Принимает входящий трафик, проверяет JWT-токены, разрешает tenant_id и обеспечивает защиту от перегрузки (Rate Limiting)."
+              },
+              {
+                "name": "Web SPA",
+                "kind": "frontend",
+                "tech": "React, Nginx",
+                "description": "Статический фронтенд для взаимодействия пользователей с платформой."
+              },
+              {
+                "name": "Tenant Manager",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Обрабатывает регистрацию организаций, приглашения пользователей и проверку прав доступа."
+              },
+              {
+                "name": "Task Service",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Отвечает за управление проектами, канбан-досками, задачами и комментариями."
+              },
+              {
+                "name": "Billing Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Синхронизирует события оплаты из Stripe, проверяет статус подписки и блокирует функции при неоплате."
+              },
+              {
+                "name": "Webhook Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Асинхронно доставляет уведомления в Slack API и отправляет вебхуки во внешние системы клиентов."
+              },
+              {
+                "name": "Tenant PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Реляционная СУБД с Row-Level Security и индексацией по tenant_id."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Используется для распределённого кэширования сессий, прав пользователей и лимитов запросов."
+              },
+              {
+                "name": "RabbitMQ",
+                "kind": "broker",
+                "tech": "RabbitMQ",
+                "description": "Брокер сообщений для внутренних событий (TenantCreated, TaskUpdated, InvoicePaid)."
+              },
+              {
+                "name": "MinIO",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "Объектное хранилище S3 для прикрепляемых к задачам файлов и аватаров."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Tenant Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление тарифами и пользователями",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Member",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление проектами и задачами",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Platform Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Мониторинг системы и метрик",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Web SPA",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Запросы от фронтенда к API",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Tenant Manager",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к менеджеру тенантов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Task Service",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к сервису задач",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись данных о тенантах и пользователях",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись данных о проектах и задачах",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "MinIO",
+                "protocol": "S3",
+                "description": "Загрузка файлов к задачам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование сессий и прав",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TenantCreated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Task Service",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TaskUpdated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события InvoicePaid",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "Stripe Billing",
+                "protocol": "HTTPS/REST",
+                "description": "Синхронизация платежей",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Webhook Worker",
+                "protocol": "AMQP",
+                "description": "Получение событий для отправки уведомлений",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Webhook Worker",
+                "target": "Slack API",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка уведомлений в Slack",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Stripe Billing",
+                "target": "API Gateway",
+                "protocol": "Webhook",
+                "description": "Уведомления об оплате",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "Auth0",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Проверка JWT токенов",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "tenants",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "users",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "role",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "projects",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "tasks",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "project_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "projects"
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "assignee_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "priority",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "subscriptions",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "stripe_customer_id",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "current_period_end",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "tenants",
+                "target": "users",
+                "cardinality": "1:N",
+                "label": "tenant_users"
+              },
+              {
+                "source": "tenants",
+                "target": "projects",
+                "cardinality": "1:N",
+                "label": "tenant_projects"
+              },
+              {
+                "source": "tenants",
+                "target": "subscriptions",
+                "cardinality": "1:1",
+                "label": "tenant_subscription"
+              },
+              {
+                "source": "projects",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "project_tasks"
+              },
+              {
+                "source": "users",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "user_assignments"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Регистрация организации и оплата подписки",
+                "steps": [
+                  {
+                    "sender": "Tenant Admin",
+                    "receiver": "Web SPA",
+                    "message": "Заполнение данных организации и выбор тарифа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tenants",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Tenant Manager",
+                    "message": "Передача данных для создания тенанта",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "INSERT INTO tenants",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "API Gateway",
+                    "message": "Ответ: Тенант успешно создан",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Tenant Admin",
+                    "receiver": "Web SPA",
+                    "message": "Оплата через Stripe",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "Stripe Billing",
+                    "message": "Инициация платежа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Stripe Billing",
+                    "receiver": "Billing Worker",
+                    "message": "Webhook: Оплата прошла успешно",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "UPDATE subscriptions SET status='active'",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события InvoicePaid",
+                    "kind": "async"
+                  }
+                ]
+              },
+              {
+                "name": "Создание задачи и уведомление в Slack",
+                "steps": [
+                  {
+                    "sender": "Member",
+                    "receiver": "Web SPA",
+                    "message": "Создание новой задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tasks",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Task Service",
+                    "message": "Передача данных задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "INSERT INTO tasks",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события TaskUpdated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Webhook Worker",
+                    "message": "Получение события TaskUpdated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Webhook Worker",
+                    "receiver": "Slack API",
+                    "message": "Отправка уведомления в канал тенанта",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "traefik/traefik:latest",
+                  "host": "0.0.0.0:80",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "public-net",
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "web-spa",
+                  "component": "Web SPA",
+                  "image": "nginx:alpine",
+                  "host": "0.0.0.0:80",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "public-net"
+                  ],
+                  "env_vars": []
+                },
+                {
+                  "name": "tenant-manager",
+                  "component": "Tenant Manager",
+                  "image": "fastapi-app:tenant-manager",
+                  "host": "0.0.0.0:8000",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "task-service",
+                  "component": "Task Service",
+                  "image": "fastapi-app:task-service",
+                  "host": "0.0.0.0:8001",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "billing-worker",
+                  "component": "Billing Worker",
+                  "image": "python-worker:billing",
+                  "host": "0.0.0.0:8002",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "webhook-worker",
+                  "component": "Webhook Worker",
+                  "image": "python-worker:webhook",
+                  "host": "0.0.0.0:8003",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "tenant-postgresql",
+                  "component": "Tenant PostgreSQL",
+                  "image": "postgres:16",
+                  "host": "0.0.0.0:5432",
+                  "ports": [],
+                  "volumes": [
+                    "tenant_pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis:alpine",
+                  "host": "0.0.0.0:6379",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "rabbitmq",
+                  "component": "RabbitMQ",
+                  "image": "rabbitmq:3-management",
+                  "host": "0.0.0.0:5672",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "minio",
+                  "component": "MinIO",
+                  "image": "minio/minio",
+                  "host": "0.0.0.0:9000",
+                  "ports": [],
+                  "volumes": [
+                    "minio_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": []
+                }
+              ],
+              "networks": [
+                "public-net",
+                "internal-net"
+              ],
+              "volumes": [
+                "tenant_pg_data",
+                "redis_data",
+                "minio_data"
+              ]
+            },
+            "assumptions": [
+              "Изоляция данных обеспечивается на уровне строк (Row-Level Security) в PostgreSQL.",
+              "Все внутренние сервисы взаимодействуют через RabbitMQ для асинхронных задач.",
+              "Доступ к API защищен JWT-токенами, проверяемыми на уровне API Gateway."
+            ]
+          }
+        },
+        {
+          "case": "saas_multitenant",
+          "duration_s": 83.97,
+          "prompt_tokens": 6909,
+          "completion_tokens": 5553,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.886,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.425,
+              "eval_s": 15.8,
+              "prompt_tokens": 1507,
+              "completion_tokens": 1059,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 17.409,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.435,
+              "eval_s": 16.309,
+              "prompt_tokens": 1442,
+              "completion_tokens": 1175,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.139,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.435,
+              "eval_s": 15.048,
+              "prompt_tokens": 1306,
+              "completion_tokens": 1094,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 13.298,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.436,
+              "eval_s": 12.203,
+              "prompt_tokens": 1323,
+              "completion_tokens": 839,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.243,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.436,
+              "eval_s": 19.148,
+              "prompt_tokens": 1331,
+              "completion_tokens": 1386,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 8,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "relations": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 13,
+              "precision": 0.7222,
+              "recall": 0.7647,
+              "f1": 0.7429
+            },
+            "relations_undirected": {
+              "expected": 17,
+              "extracted": 18,
+              "matched": 15,
+              "precision": 0.8333,
+              "recall": 0.8824,
+              "f1": 0.8571
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 35,
+              "extracted": 35,
+              "matched": 33,
+              "precision": 0.9429,
+              "recall": 0.9429,
+              "f1": 0.9429
+            }
+          },
+          "entities": {
+            "system_name": "TeamFlow",
+            "summary": "B2B SaaS-платформа для управления проектами и задачами с поддержкой мультитенантности, изоляцией данных на уровне tenant_id, биллингом через Stripe и интеграцией с Slack.",
+            "actors": [
+              {
+                "name": "Tenant Admin",
+                "description": "Администратор компании, управляющий тарифным планом, пользователями и настройками интеграций."
+              },
+              {
+                "name": "Member",
+                "description": "Рядовой сотрудник компании, создающий проекты и перемещающий задачи на досках."
+              },
+              {
+                "name": "Platform Admin",
+                "description": "Внутренний администратор платформы, следящий за глобальным состоянием сервисов и метриками."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Auth0",
+                "description": "Внешний сервис идентификации и SSO (OAuth 2.0 / SAML).",
+                "protocol": "OAuth 2.0 / SAML"
+              },
+              {
+                "name": "Stripe Billing",
+                "description": "Внешний платёжный провайдер для рекуррентного списания подписок по тарифам.",
+                "protocol": "API"
+              },
+              {
+                "name": "Slack API",
+                "description": "Внешняя платформа мессенджера для отправки уведомлений о событиях в корпоративные каналы тенанта.",
+                "protocol": "API"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Traefik / Nginx",
+                "description": "Принимает входящий трафик, проверяет JWT-токены, разрешает tenant_id и обеспечивает защиту от перегрузки (Rate Limiting)."
+              },
+              {
+                "name": "Web SPA",
+                "kind": "frontend",
+                "tech": "React, Nginx",
+                "description": "Статический фронтенд платформы."
+              },
+              {
+                "name": "Tenant Manager",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Обрабатывает регистрацию организаций, приглашения пользователей и проверку прав доступа."
+              },
+              {
+                "name": "Task Service",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Отвечает за управление проектами, канбан-досками, задачами и комментариями."
+              },
+              {
+                "name": "Billing Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Синхронизирует события оплаты из Stripe, проверяет статус подписки и блокирует функции при неоплате."
+              },
+              {
+                "name": "Webhook Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Асинхронно доставляет уведомления в Slack API и отправляет вебхуки во внешние системы клиентов."
+              },
+              {
+                "name": "Tenant PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Реляционная СУБД с Row-Level Security и индексацией по tenant_id."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Используется для распределённого кэширования сессий, прав пользователей и лимитов запросов."
+              },
+              {
+                "name": "RabbitMQ",
+                "kind": "broker",
+                "tech": "RabbitMQ",
+                "description": "Брокер сообщений для внутренних событий (TenantCreated, TaskUpdated, InvoicePaid)."
+              },
+              {
+                "name": "MinIO",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "Объектное хранилище S3 для прикрепляемых к задачам файлов и аватаров."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Tenant Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление тарифами и пользователями",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Member",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление проектами и задачами",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Platform Admin",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Мониторинг системы и метрик",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Web SPA",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Запросы от фронтенда к API",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Tenant Manager",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к менеджеру тенантов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Task Service",
+                "protocol": "HTTPS/REST",
+                "description": "Маршрутизация запросов к сервису задач",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись данных о тенантах и пользователях",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "Tenant PostgreSQL",
+                "protocol": "SQL",
+                "description": "Запись данных о проектах и задачах",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Task Service",
+                "target": "MinIO",
+                "protocol": "S3",
+                "description": "Загрузка файлов к задачам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование сессий и прав",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tenant Manager",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TenantCreated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Task Service",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события TaskUpdated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события InvoicePaid",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Billing Worker",
+                "target": "Stripe Billing",
+                "protocol": "HTTPS/REST",
+                "description": "Синхронизация платежей",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Webhook Worker",
+                "protocol": "AMQP",
+                "description": "Получение событий для отправки уведомлений",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Webhook Worker",
+                "target": "Slack API",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка уведомлений в Slack",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Stripe Billing",
+                "target": "API Gateway",
+                "protocol": "Webhook",
+                "description": "Обработка вебхуков оплаты",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "Auth0",
+                "target": "API Gateway",
+                "protocol": "HTTPS/OAuth2",
+                "description": "Проверка JWT токенов",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "tenants",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "users",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "role",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "projects",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "tasks",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "project_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "projects"
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "assignee_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "priority",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "subscriptions",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "tenant_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "tenants"
+                  },
+                  {
+                    "name": "stripe_customer_id",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "plan",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "current_period_end",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "tenants",
+                "target": "users",
+                "cardinality": "1:N",
+                "label": "tenant_users"
+              },
+              {
+                "source": "tenants",
+                "target": "projects",
+                "cardinality": "1:N",
+                "label": "tenant_projects"
+              },
+              {
+                "source": "tenants",
+                "target": "subscriptions",
+                "cardinality": "1:1",
+                "label": "tenant_subscription"
+              },
+              {
+                "source": "projects",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "project_tasks"
+              },
+              {
+                "source": "users",
+                "target": "tasks",
+                "cardinality": "1:N",
+                "label": "user_assigned_tasks"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Регистрация организации и оплата подписки",
+                "steps": [
+                  {
+                    "sender": "Tenant Admin",
+                    "receiver": "Web SPA",
+                    "message": "Заполнение данных организации и выбор тарифа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tenants",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Tenant Manager",
+                    "message": "Передача данных о новом тенанте",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Сохранение данных организации",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tenant Manager",
+                    "receiver": "API Gateway",
+                    "message": "Ответ: Организация успешно создана",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Tenant Admin",
+                    "receiver": "Web SPA",
+                    "message": "Оплата через Stripe",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "Stripe Billing",
+                    "message": "Инициация платежа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Stripe Billing",
+                    "receiver": "Billing Worker",
+                    "message": "Webhook: Оплата прошла успешно",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Обновление статуса подписки",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Billing Worker",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события InvoicePaid",
+                    "kind": "async"
+                  }
+                ]
+              },
+              {
+                "name": "Создание задачи и уведомление в Slack",
+                "steps": [
+                  {
+                    "sender": "Member",
+                    "receiver": "Web SPA",
+                    "message": "Создание новой задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Web SPA",
+                    "receiver": "API Gateway",
+                    "message": "POST /tasks",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Task Service",
+                    "message": "Передача данных задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "Tenant PostgreSQL",
+                    "message": "Сохранение задачи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Task Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события TaskUpdated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Webhook Worker",
+                    "message": "Получение события TaskUpdated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Webhook Worker",
+                    "receiver": "Slack API",
+                    "message": "Отправка уведомления в канал тенанта",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "traefik/traefik:latest",
+                  "host": "0.0.0.0:80",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "public-net",
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "web-spa",
+                  "component": "Web SPA",
+                  "image": "nginx:alpine",
+                  "host": "0.0.0.0:80",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "public-net"
+                  ],
+                  "env_vars": []
+                },
+                {
+                  "name": "tenant-manager",
+                  "component": "Tenant Manager",
+                  "image": "fastapi-app:tenant-manager",
+                  "host": "0.0.0.0:8000",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "task-service",
+                  "component": "Task Service",
+                  "image": "fastapi-app:task-service",
+                  "host": "0.0.0.0:8001",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "billing-worker",
+                  "component": "Billing Worker",
+                  "image": "python-worker:billing",
+                  "host": "0.0.0.0:8002",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "webhook-worker",
+                  "component": "Webhook Worker",
+                  "image": "python-worker:webhook",
+                  "host": "0.0.0.0:8003",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_SECRET_KEY",
+                    "AUTH0_DOMAIN",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "tenant-postgresql",
+                  "component": "Tenant PostgreSQL",
+                  "image": "postgres:16",
+                  "host": "0.0.0.0:5432",
+                  "ports": [],
+                  "volumes": [
+                    "tenant_pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis:alpine",
+                  "host": "0.0.0.0:6379",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "rabbitmq",
+                  "component": "RabbitMQ",
+                  "image": "rabbitmq:3-management",
+                  "host": "0.0.0.0:5672",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "minio",
+                  "component": "MinIO",
+                  "image": "minio/minio",
+                  "host": "0.0.0.0:9000",
+                  "ports": [],
+                  "volumes": [
+                    "minio_data:/data"
+                  ],
+                  "networks": [
+                    "internal-net"
+                  ],
+                  "env_vars": []
+                }
+              ],
+              "networks": [
+                "public-net",
+                "internal-net"
+              ],
+              "volumes": [
+                "tenant_pg_data",
+                "redis_data",
+                "minio_data"
+              ]
+            },
+            "assumptions": [
+              "Изоляция данных обеспечивается на уровне строк (Row-Level Security) в PostgreSQL.",
+              "Все внутренние сервисы взаимодействуют через RabbitMQ для асинхронных задач.",
+              "Доступ к API защищен JWT-токенами, проверяемыми на уровне API Gateway."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
