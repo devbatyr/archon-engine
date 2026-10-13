@@ -470,3 +470,34 @@ def test_patch_with_missing_target_goes_through_repair_loop(client: TestClient, 
     assert "PREVIOUS ATTEMPT FAILED" in llm.calls[-1]["prompt"] and "not found" in llm.calls[-1]["prompt"]
     pairs = {(x["source"], x["target"]) for x in client.get(f"/projects/{pid}/entities").json()["relations"]}
     assert ("API Gateway", "Order Service") not in pairs
+
+
+# ---------------------------------------------------------------- 3b.3: technical names stay ASCII
+def test_cascade_rename_to_cyrillic_keeps_container_name():
+    ent = _shop()
+    ent.components[1].name = "Order Service"
+    ent.deployment.containers.append(Container(name="order-service", component="Order Service", image="shop/order:1", networks=["net"]))
+    ent, _ = apply_entities_patch(ent, _patch(PatchOperation(op="rename", section="components", target="Order Service", new_name="Сервис заказов")))
+    cnt = next(c for c in ent.deployment.containers if c.component == "Сервис заказов")
+    assert cnt.name == "order-service" and cnt.image == "shop/order:1"
+
+
+def test_cascade_rename_to_ascii_still_renames_container():
+    base = _shop()
+    base.deployment.containers[0].name = "api-gateway"
+    ent, _ = apply_entities_patch(base, _patch(PatchOperation(op="rename", section="components", target="API Gateway", new_name="Kong Gateway")))
+    assert ent.deployment.containers[0].name == "kong-gateway"
+
+
+@pytest.mark.parametrize("op", [
+    PatchOperation(op="add", section="containers", payload={"name": "кэш", "component": "PostgreSQL"}),
+    PatchOperation(op="update", section="containers", target="gateway", payload={"image": "энджинкс"}),
+    PatchOperation(op="update", section="containers", target="gateway", new_name="шлюз"),
+    PatchOperation(op="add", section="networks", target="сеть-бд"),
+    PatchOperation(op="add", section="volumes", payload={"name": "данные"}),
+    PatchOperation(op="update", section="containers", target="gateway", payload={"networks": ["сеть"]}),
+])
+def test_cyrillic_technical_names_are_patch_error(op: PatchOperation):
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(_shop(), _patch(op))
+    assert "ASCII" in str(ei.value)

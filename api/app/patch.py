@@ -79,7 +79,8 @@ def cascade_rename_component(entities: Entities, old_name: str, new_name: str) -
             if cnt.component == old_name:
                 cnt.component = new_name
             if cnt.name.lower() == old_name.lower() or cnt.name.lower().replace("-", " ") == old_name.lower():
-                cnt.name = new_name.lower().replace(" ", "-")
+                if new_name.isascii():  # technical names (container, image, network, volume) never become Cyrillic
+                    cnt.name = new_name.lower().replace(" ", "-")
 
 
 def cascade_rename_actor(entities: Entities, old_name: str, new_name: str) -> None:
@@ -132,6 +133,19 @@ def _apply_fields(obj: Any, payload: dict[str, Any], skip: tuple[str, ...] = ("n
     for k, v in payload.items():
         if k not in skip and hasattr(obj, k):
             setattr(obj, k, v)
+
+
+def _check_ascii(what: str, *values: str) -> None:
+    for v in values:
+        if not v.isascii():
+            raise PatchError(f"{what} '{v}' must be ASCII: container, image, network and volume names are technical identifiers.")
+
+
+def _check_container_ascii(c: Container) -> None:
+    _check_ascii("container name", c.name)
+    _check_ascii("image", c.image)
+    _check_ascii("network name", *c.networks)
+    _check_ascii("volume name", *(v.split(":", 1)[0] for v in c.volumes))
 
 
 def _tech_words(*texts: str) -> set[str]:
@@ -422,6 +436,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 if payload.get("component"):
                     payload["component"] = names.get(payload["component"], payload["component"])
                 new_cnt = Container.model_validate(payload)
+                _check_container_ascii(new_cnt)
                 ent.deployment.containers = [c for c in ent.deployment.containers if c.name != new_cnt.name] + [new_cnt]
                 continue
             cands = {target, cnts.get(target, ""), names.get(target, "")} - {""}
@@ -441,6 +456,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
             if payload.get("component"):
                 payload["component"] = names.get(payload["component"], payload["component"])
             _apply_fields(c, payload)
+            _check_container_ascii(c)
 
         else:  # hosts, networks, volumes
             touched.add("deployment")
@@ -453,6 +469,8 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 val = new_name or payload.get("name") or target
                 if not val:
                     raise PatchError(f"{sec}: name is empty.")
+                if sec != "hosts":
+                    _check_ascii(f"{sec[:-1]} name", val)
                 if val not in lst:
                     lst.append(val)
 
