@@ -356,3 +356,117 @@ def test_rename_without_tech_change_does_not_check_containers():
         EntitiesPatch(operations=[PatchOperation(op="rename", section="components", target="Order Service", new_name="Сервис заказов")]),
     )
     assert next(c for c in ent.deployment.containers if c.component == "Сервис заказов").image == "shop/order:1"
+
+
+# ---------------------------------------------------------------- 3b.2: operations without a target are errors
+def _shop() -> Entities:
+    return Entities(
+        system_name="Shop",
+        actors=[Actor(name="Customer")],
+        external_systems=[ExternalSystem(name="Stripe")],
+        components=[
+            Component(name="API Gateway", kind="gateway"),
+            Component(name="Order Service", kind="service"),
+            Component(name="PostgreSQL", kind="database"),
+        ],
+        relations=[
+            Relation(source="Customer", target="API Gateway", protocol="HTTPS"),
+            Relation(source="API Gateway", target="Order Service", protocol="HTTP"),
+            Relation(source="Order Service", target="PostgreSQL", protocol="SQL"),
+        ],
+        data_entities=[DataEntity(name="orders"), DataEntity(name="users")],
+        data_relations=[DataRelation(source="users", target="orders")],
+        scenarios=[Scenario(name="Checkout", steps=[Step(sender="Customer", receiver="API Gateway", message="POST")])],
+        deployment=Deployment(
+            hosts=["host"], networks=["net"], volumes=["pgdata"],
+            containers=[Container(name="gateway", component="API Gateway", image="nginx", networks=["net"])],
+        ),
+    )
+
+
+def _patch(*ops: PatchOperation) -> EntitiesPatch:
+    return EntitiesPatch(operations=list(ops))
+
+
+@pytest.mark.parametrize("op,section", [
+    ("update", "components"), ("remove", "components"), ("rename", "components"),
+    ("update", "actors"), ("remove", "actors"), ("rename", "actors"),
+    ("update", "external_systems"), ("remove", "external_systems"), ("rename", "external_systems"),
+    ("update", "data_entities"), ("remove", "data_entities"), ("rename", "data_entities"),
+    ("update", "scenarios"), ("remove", "scenarios"), ("rename", "scenarios"),
+    ("update", "containers"), ("remove", "containers"), ("rename", "containers"),
+    ("remove", "networks"), ("remove", "volumes"), ("remove", "hosts"),
+    ("remove", "relations"), ("update", "relations"), ("remove", "data_relations"), ("update", "data_relations"),
+])
+def test_missing_target_is_patch_error(op: str, section: str):
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(_shop(), _patch(PatchOperation(op=op, section=section, target="Ghost", new_name="X")))
+    assert "Ghost" in str(ei.value)
+
+
+def test_relation_target_in_wrong_format_is_patch_error():
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(_shop(), _patch(PatchOperation(op="remove", section="relations", target="API Gateway to Order Service")))
+    assert "Source -> Target" in str(ei.value)
+
+
+@pytest.mark.parametrize("op,section", [
+    ("rename", "relations"), ("update", "hosts"), ("rename", "networks"), ("remove", "system_name"),
+    ("rename", "data_relations"), ("remove", "summary"),
+])
+def test_unsupported_op_section_pair_is_patch_error(op: str, section: str):
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(_shop(), _patch(PatchOperation(op=op, section=section, target="net")))
+    assert "not supported" in str(ei.value)
+
+
+def test_old_names_resolve_inside_one_patch_after_rename():
+    ent, touched = apply_entities_patch(_shop(), _patch(
+        PatchOperation(op="rename", section="components", target="API Gateway", new_name="Kong Gateway"),
+        PatchOperation(op="remove", section="relations", target="API Gateway -> Order Service"),
+        PatchOperation(op="update", section="components", target="API Gateway", payload={"tech": "Kong 3.6"}),
+        PatchOperation(op="add", section="relations", payload={"source": "API Gateway", "target": "PostgreSQL", "protocol": "SQL"}),
+        PatchOperation(op="update", section="containers", target="API Gateway", payload={"image": "kong:3.6"}),
+    ))
+    pairs = {(r.source, r.target) for r in ent.relations}
+    assert ("Kong Gateway", "Order Service") not in pairs and ("Kong Gateway", "PostgreSQL") in pairs
+    assert next(c for c in ent.components if c.name == "Kong Gateway").tech == "Kong 3.6"
+    assert ent.deployment.containers[0].image == "kong:3.6"
+
+
+def test_old_table_name_resolves_inside_one_patch():
+    ent, _ = apply_entities_patch(_shop(), _patch(
+        PatchOperation(op="rename", section="data_entities", target="users", new_name="customers"),
+        PatchOperation(op="remove", section="data_relations", target="users -> orders"),
+    ))
+    assert ent.data_relations == []
+
+
+def test_rename_to_existing_name_is_patch_error():
+    with pytest.raises(PatchError):
+        apply_entities_patch(_shop(), _patch(PatchOperation(op="rename", section="components", target="PostgreSQL", new_name="Order Service")))
+
+
+def test_noop_patch_creates_no_entities_version(client: TestClient, llm):
+    pid = create_ready(client)["id"]
+    llm.script = [EntitiesPatch(summary_of_changes="nothing to do", operations=[]).model_dump_json()]
+    r = client.post(f"/projects/{pid}/refine", json={"instruction": "ничего не меняй"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["changed"] is False and body["record"] is None and body["entities_version"] == 1
+    assert body["rendered_diagrams"] == []
+    proj = client.get(f"/projects/{pid}").json()
+    assert proj["entities_version"] == 1 and len(proj["entities_versions"]) == 1
+    assert proj["diagrams"]["container_services"]["current_version"] == 1
+
+
+def test_patch_with_missing_target_goes_through_repair_loop(client: TestClient, llm):
+    pid = create_ready(client)["id"]
+    bad = _patch(PatchOperation(op="remove", section="relations", target="Ghost to Nobody")).model_dump_json()
+    good = _patch(PatchOperation(op="remove", section="relations", target="API Gateway -> Order Service")).model_dump_json()
+    llm.script = [bad, good]
+    r = client.post(f"/projects/{pid}/refine", json={"instruction": "убери связь шлюза с заказами"})
+    assert r.status_code == 200 and r.json()["entities_version"] == 2
+    assert "PREVIOUS ATTEMPT FAILED" in llm.calls[-1]["prompt"] and "not found" in llm.calls[-1]["prompt"]
+    pairs = {(x["source"], x["target"]) for x in client.get(f"/projects/{pid}/entities").json()["relations"]}
+    assert ("API Gateway", "Order Service") not in pairs

@@ -160,11 +160,103 @@ def _check_stale_containers(ent: Entities, replaced: list[tuple[str, str, str]])
                     )
 
 
+_CRUD = {"add", "update", "remove", "rename"}
+SUPPORTED_OPS: dict[str, set[str]] = {
+    "system_name": {"add", "update", "rename"},
+    "summary": {"add", "update"},
+    "components": _CRUD,
+    "actors": _CRUD,
+    "external_systems": _CRUD,
+    "data_entities": _CRUD,
+    "relations": {"add", "update", "remove"},
+    "data_relations": {"add", "update", "remove"},
+    "scenarios": _CRUD,
+    "containers": _CRUD,
+    "deployment": _CRUD,
+    "hosts": {"add", "remove"},
+    "networks": {"add", "remove"},
+    "volumes": {"add", "remove"},
+}
+
+
+def _record_rename(mapping: dict[str, str], old: str, new: str) -> None:
+    """Keep mapping old-name -> current name, collapsing chains (A->B, B->C gives A->C)."""
+    if not old or old == new:
+        return
+    for k, v in list(mapping.items()):
+        if v == old:
+            mapping[k] = new
+    mapping.pop(new, None)
+    mapping[old] = new
+
+
+def _find(items: list[Any], name: str, mapping: dict[str, str], key: str = "name") -> Any | None:
+    """Look an item up by its current name, falling back to a name it had earlier in this patch."""
+    for cand in (name, mapping.get(name)):
+        if cand:
+            hit = next((x for x in items if getattr(x, key) == cand), None)
+            if hit is not None:
+                return hit
+    return None
+
+
+def _missing(sec: str, target: str, names: list[str]) -> PatchError:
+    shown = ", ".join(f"'{n}'" for n in names[:40]) or "none"
+    return PatchError(f"{sec}: target '{target}' not found. Existing: {shown}.")
+
+
+def _split_pair(target: str) -> tuple[str, str] | None:
+    if "->" not in target:
+        return None
+    s, t = (p.strip() for p in target.split("->", 1))
+    return s, t
+
+
+def _pair_label(items: list[Any]) -> list[str]:
+    return [f"{x.source} -> {x.target}" for x in items]
+
+
+def _match_pairs(items: list[Any], src: str, tgt: str, mapping: dict[str, str]) -> list[Any]:
+    srcs, tgts = {src, mapping.get(src, src)}, {tgt, mapping.get(tgt, tgt)}
+    return [x for x in items if x.source in srcs and (not tgt or x.target in tgts)]
+
+
+def _resolve_steps(steps: list[Any], mapping: dict[str, str]) -> list[Any]:
+    out = []
+    for st in steps:
+        st = dict(st) if isinstance(st, dict) else st.model_dump()
+        st["sender"] = mapping.get(st.get("sender", ""), st.get("sender", ""))
+        st["receiver"] = mapping.get(st.get("receiver", ""), st.get("receiver", ""))
+        out.append(st)
+    return out
+
+
+def _edge_payload(payload: dict[str, Any], target: str, mapping: dict[str, str]) -> dict[str, Any]:
+    """Source/target of an edge come from the payload or from a 'A -> B' target; old names are resolved."""
+    pair = _split_pair(target)
+    p = dict(payload)
+    if pair:
+        p.setdefault("source", pair[0])
+        p.setdefault("target", pair[1])
+    for k in ("source", "target"):
+        if k in p:
+            p[k] = mapping.get(p[k], p[k])
+    return p
+
+
 def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Entities, set[str]]:
-    """Apply atomic patch operations to entities and return (updated_entities, touched_sections)."""
+    """Apply atomic patch operations to entities and return (updated_entities, touched_sections).
+
+    Raises PatchError for an operation that cannot be applied (unknown target, unsupported op/section pair),
+    so the caller can feed the message back to the LLM. Names renamed earlier in the same patch still resolve.
+    """
     ent = copy.deepcopy(entities)
     touched: set[str] = set()
     replaced: list[tuple[str, str, str]] = []  # (old name, old tech, new name) of technology replacements
+    names: dict[str, str] = {}  # components / actors / external systems: old name -> current name
+    tables: dict[str, str] = {}
+    cnts: dict[str, str] = {}
+    scens: dict[str, str] = {}
 
     for op in patch.operations:
         action = op.op.lower()
@@ -172,239 +264,196 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
         target = op.target.strip()
         new_name = op.new_name.strip()
         payload = dict(op.payload or {})
+        if action not in SUPPORTED_OPS.get(sec, set()):
+            raise PatchError(
+                f"Operation '{action}' is not supported for section '{sec}'. "
+                f"Supported: {', '.join(sorted(SUPPORTED_OPS.get(sec, set()))) or 'none'}."
+            )
 
         if sec == "system_name":
-            ent.system_name = new_name or payload.get("name") or target
+            value = new_name or payload.get("name") or target
+            if not value:
+                raise PatchError("system_name: new name is empty.")
+            ent.system_name = value
             touched.add("system_name")
 
         elif sec == "summary":
-            ent.summary = payload.get("summary") or target
+            value = payload.get("summary") or target
+            if not value:
+                raise PatchError("summary: text is empty.")
+            ent.summary = value
             touched.add("summary")
 
-        elif sec == "components":
-            touched.add("components")
-            if action == "rename":
-                rename_to = new_name or payload.get("name", "")
-                c = next((c for c in ent.components if c.name == target), None)
-                if c and rename_to:
-                    old_tech = c.tech
-                    c.name = rename_to
-                    _apply_fields(c, payload)
-                    cascade_rename_component(ent, target, rename_to)
-                    touched.update(["relations", "scenarios", "deployment"])
-                    if "tech" in payload and c.tech != old_tech:
-                        replaced.append((target, old_tech, rename_to))
-            elif action == "remove":
-                ent.components = [c for c in ent.components if c.name != target]
-                ent.relations = [r for r in ent.relations if r.source != target and r.target != target]
-                for s in ent.scenarios:
-                    s.steps = [st for st in s.steps if st.sender != target and st.receiver != target]
-                if ent.deployment:
-                    ent.deployment.containers = [cnt for cnt in ent.deployment.containers if cnt.component != target and cnt.name != target]
-                touched.update(["relations", "scenarios", "deployment"])
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
-                new_c = Component.model_validate(payload)
-                idx = next((i for i, c in enumerate(ent.components) if c.name == new_c.name), None)
+        elif sec in ("components", "actors", "external_systems"):
+            touched.add(sec)
+            items: list[Any] = getattr(ent, sec)
+            model = {"components": Component, "actors": Actor, "external_systems": ExternalSystem}[sec]
+            cascade = {
+                "components": cascade_rename_component,
+                "actors": cascade_rename_actor,
+                "external_systems": cascade_rename_external_system,
+            }[sec]
+            if action == "add":
+                payload.setdefault("name", target)
+                new_item = model.model_validate(payload)
+                idx = next((i for i, x in enumerate(items) if x.name == new_item.name), None)
                 if idx is not None:
-                    ent.components[idx] = new_c
+                    items[idx] = new_item
                 else:
-                    ent.components.append(new_c)
-            elif action == "update":
-                c = next((c for c in ent.components if c.name == target), None)
-                if c:
-                    old_name, old_tech = c.name, c.tech
-                    rename_to = new_name or payload.get("name")
-                    if rename_to and rename_to != c.name:
-                        cascade_rename_component(ent, c.name, rename_to)
-                        c.name = rename_to
-                        touched.update(["relations", "scenarios", "deployment"])
-                    _apply_fields(c, payload)
-                    if "tech" in payload and c.tech != old_tech:
-                        replaced.append((old_name, old_tech, c.name))
+                    items.append(new_item)
+                continue
 
-        elif sec == "actors":
-            touched.add("actors")
-            if action == "rename":
-                rename_to = new_name or payload.get("name", "")
-                a = next((a for a in ent.actors if a.name == target), None)
-                if a and rename_to:
-                    a.name = rename_to
-                    cascade_rename_actor(ent, target, rename_to)
-                    touched.update(["relations", "scenarios"])
-            elif action == "remove":
-                ent.actors = [a for a in ent.actors if a.name != target]
-                ent.relations = [r for r in ent.relations if r.source != target and r.target != target]
-                for s in ent.scenarios:
-                    s.steps = [st for st in s.steps if st.sender != target and st.receiver != target]
-                touched.update(["relations", "scenarios"])
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
-                new_a = Actor.model_validate(payload)
-                ent.actors = [a for a in ent.actors if a.name != new_a.name] + [new_a]
-            elif action == "update":
-                a = next((a for a in ent.actors if a.name == target), None)
-                if a:
-                    rename_to = new_name or payload.get("name")
-                    if rename_to and rename_to != a.name:
-                        cascade_rename_actor(ent, a.name, rename_to)
-                        a.name = rename_to
-                        touched.update(["relations", "scenarios"])
-                    for k, v in payload.items():
-                        if k != "name" and hasattr(a, k):
-                            setattr(a, k, v)
-
-        elif sec == "external_systems":
-            touched.add("external_systems")
-            if action == "rename":
-                rename_to = new_name or payload.get("name", "")
-                x = next((x for x in ent.external_systems if x.name == target), None)
-                if x and rename_to:
-                    x.name = rename_to
-                    cascade_rename_external_system(ent, target, rename_to)
-                    touched.update(["relations", "scenarios"])
-            elif action == "remove":
-                ent.external_systems = [x for x in ent.external_systems if x.name != target]
-                ent.relations = [r for r in ent.relations if r.source != target and r.target != target]
-                for s in ent.scenarios:
-                    s.steps = [st for st in s.steps if st.sender != target and st.receiver != target]
-                touched.update(["relations", "scenarios"])
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
-                new_x = ExternalSystem.model_validate(payload)
-                ent.external_systems = [x for x in ent.external_systems if x.name != new_x.name] + [new_x]
-            elif action == "update":
-                x = next((x for x in ent.external_systems if x.name == target), None)
-                if x:
-                    rename_to = new_name or payload.get("name")
-                    if rename_to and rename_to != x.name:
-                        cascade_rename_external_system(ent, x.name, rename_to)
-                        x.name = rename_to
-                        touched.update(["relations", "scenarios"])
-                    for k, v in payload.items():
-                        if k != "name" and hasattr(x, k):
-                            setattr(x, k, v)
-
-        elif sec == "relations":
-            touched.add("relations")
+            item = _find(items, target, names)
+            if item is None:
+                raise _missing(sec, target, [x.name for x in items])
+            cur = item.name
             if action == "remove":
-                if "->" in target:
-                    s, t = [p.strip() for p in target.split("->", 1)]
-                    ent.relations = [r for r in ent.relations if not (r.source == s and r.target == t)]
-                else:
-                    ent.relations = [r for r in ent.relations if r.source != target and r.target != target]
-            elif action == "add":
-                new_r = Relation.model_validate(payload)
-                ent.relations.append(new_r)
-            elif action == "update":
-                src = payload.get("source") or (target.split("->")[0].strip() if "->" in target else target)
-                tgt = payload.get("target") or (target.split("->")[1].strip() if "->" in target else "")
-                r = next((r for r in ent.relations if r.source == src and (not tgt or r.target == tgt)), None)
-                if r:
-                    for k, v in payload.items():
-                        if hasattr(r, k):
-                            setattr(r, k, v)
+                setattr(ent, sec, [x for x in items if x is not item])
+                ent.relations = [r for r in ent.relations if cur not in (r.source, r.target)]
+                for s in ent.scenarios:
+                    s.steps = [st for st in s.steps if cur not in (st.sender, st.receiver)]
+                if sec == "components":
+                    ent.deployment.containers = [c for c in ent.deployment.containers if c.component != cur and c.name != cur]
+                touched.update(["relations", "scenarios"] + (["deployment"] if sec == "components" else []))
+                continue
+
+            rename_to = new_name or payload.get("name", "")
+            if action == "rename" and not rename_to:
+                raise PatchError(f"{sec}: rename of '{target}' needs new_name.")
+            old_tech = getattr(item, "tech", "")
+            if rename_to and rename_to != cur:
+                if any(x.name == rename_to for x in items if x is not item):
+                    raise PatchError(f"{sec}: cannot rename '{cur}' to '{rename_to}': that name already exists.")
+                before = {id(c): c.name for c in ent.deployment.containers}
+                item.name = rename_to
+                cascade(ent, cur, rename_to)
+                _record_rename(names, cur, rename_to)
+                for c in ent.deployment.containers:
+                    _record_rename(cnts, before[id(c)], c.name)
+                touched.update(["relations", "scenarios"] + (["deployment"] if sec == "components" else []))
+            _apply_fields(item, payload)
+            if sec == "components" and "tech" in payload and item.tech != old_tech:
+                replaced.append((cur, old_tech, item.name))
+
+        elif sec in ("relations", "data_relations"):
+            touched.add(sec)
+            is_data = sec == "data_relations"
+            items = ent.data_relations if is_data else ent.relations
+            mapping = tables if is_data else names
+            if action == "add":
+                p = _edge_payload(payload, target, mapping)
+                items.append((DataRelation if is_data else Relation).model_validate(p))
+                continue
+            pair = _split_pair(target)
+            if action == "remove" and pair is None:
+                cs = {target, mapping.get(target, target)}
+                hits = [x for x in items if x.source in cs or x.target in cs]
+            else:
+                hits = _match_pairs(items, *(pair or (target, "")), mapping)
+                if action == "update":
+                    hits = hits[:1]
+            if not hits:
+                raise PatchError(
+                    f"{sec}: relation '{target}' not found (use the form 'Source -> Target'). "
+                    f"Existing: {', '.join(_pair_label(items)[:40]) or 'none'}."
+                )
+            if action == "remove":
+                setattr(ent, sec, [x for x in items if not any(x is h for h in hits)])
+            else:
+                _apply_fields(hits[0], _edge_payload(payload, "", mapping), skip=())
 
         elif sec == "data_entities":
-            touched.add("data_entities")
-            if action == "rename":
-                rename_to = new_name or payload.get("name", "")
-                t = next((t for t in ent.data_entities if t.name == target), None)
-                if t and rename_to:
-                    t.name = rename_to
-                    cascade_rename_table(ent, target, rename_to)
-                    touched.add("data_relations")
-            elif action == "remove":
-                ent.data_entities = [t for t in ent.data_entities if t.name != target]
-                ent.data_relations = [dr for dr in ent.data_relations if dr.source != target and dr.target != target]
-                touched.add("data_relations")
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
+            touched.add(sec)
+            if action == "add":
+                payload.setdefault("name", target)
                 new_tbl = DataEntity.model_validate(payload)
                 ent.data_entities = [t for t in ent.data_entities if t.name != new_tbl.name] + [new_tbl]
-            elif action == "update":
-                t = next((t for t in ent.data_entities if t.name == target), None)
-                if t:
-                    rename_to = new_name or payload.get("name")
-                    if rename_to and rename_to != t.name:
-                        cascade_rename_table(ent, t.name, rename_to)
-                        t.name = rename_to
-                        touched.add("data_relations")
-                    if "fields" in payload:
-                        t.fields = [DataField.model_validate(f) for f in payload["fields"]]
-
-        elif sec == "data_relations":
-            touched.add("data_relations")
+                continue
+            tbl = _find(ent.data_entities, target, tables)
+            if tbl is None:
+                raise _missing(sec, target, [t.name for t in ent.data_entities])
+            cur = tbl.name
             if action == "remove":
-                if "->" in target:
-                    s, t = [p.strip() for p in target.split("->", 1)]
-                    ent.data_relations = [dr for dr in ent.data_relations if not (dr.source == s and dr.target == t)]
-                else:
-                    ent.data_relations = [dr for dr in ent.data_relations if dr.source != target and dr.target != target]
-            elif action == "add":
-                new_dr = DataRelation.model_validate(payload)
-                ent.data_relations.append(new_dr)
-            elif action == "update":
-                src = payload.get("source") or (target.split("->")[0].strip() if "->" in target else target)
-                tgt = payload.get("target") or (target.split("->")[1].strip() if "->" in target else "")
-                dr = next((dr for dr in ent.data_relations if dr.source == src and (not tgt or dr.target == tgt)), None)
-                if dr:
-                    for k, v in payload.items():
-                        if hasattr(dr, k):
-                            setattr(dr, k, v)
+                ent.data_entities = [t for t in ent.data_entities if t is not tbl]
+                ent.data_relations = [dr for dr in ent.data_relations if cur not in (dr.source, dr.target)]
+                touched.add("data_relations")
+                continue
+            rename_to = new_name or payload.get("name", "")
+            if action == "rename" and not rename_to:
+                raise PatchError(f"{sec}: rename of '{target}' needs new_name.")
+            if rename_to and rename_to != cur:
+                if any(t.name == rename_to for t in ent.data_entities if t is not tbl):
+                    raise PatchError(f"{sec}: cannot rename '{cur}' to '{rename_to}': that name already exists.")
+                tbl.name = rename_to
+                cascade_rename_table(ent, cur, rename_to)
+                _record_rename(tables, cur, rename_to)
+                touched.add("data_relations")
+            if "fields" in payload:
+                tbl.fields = [DataField.model_validate(f) for f in payload["fields"]]
 
         elif sec == "scenarios":
-            touched.add("scenarios")
-            if action == "remove":
-                ent.scenarios = [s for s in ent.scenarios if s.name != target]
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
+            touched.add(sec)
+            if action == "add":
+                payload.setdefault("name", target)
+                if "steps" in payload:
+                    payload["steps"] = _resolve_steps(payload["steps"], names)
                 new_s = Scenario.model_validate(payload)
-                ent.scenarios.append(new_s)
-            elif action == "update":
-                s = next((s for s in ent.scenarios if s.name == target), None)
-                if s:
-                    if "steps" in payload:
-                        s.steps = [Step.model_validate(st) for st in payload["steps"]]
-                    if "name" in payload or new_name:
-                        s.name = new_name or payload["name"]
+                ent.scenarios = [s for s in ent.scenarios if s.name != new_s.name] + [new_s]
+                continue
+            scen = _find(ent.scenarios, target, scens)
+            if scen is None:
+                raise _missing(sec, target, [s.name for s in ent.scenarios])
+            if action == "remove":
+                ent.scenarios = [s for s in ent.scenarios if s is not scen]
+                continue
+            if "steps" in payload:
+                scen.steps = [Step.model_validate(st) for st in _resolve_steps(payload["steps"], names)]
+            rename_to = new_name or payload.get("name", "")
+            if action == "rename" and not rename_to:
+                raise PatchError(f"{sec}: rename of '{target}' needs new_name.")
+            if rename_to and rename_to != scen.name:
+                _record_rename(scens, scen.name, rename_to)
+                scen.name = rename_to
 
         elif sec in ("deployment", "containers"):
             touched.add("deployment")
-            if not ent.deployment:
-                ent.deployment = Deployment()
-            if action == "remove":
-                ent.deployment.containers = [c for c in ent.deployment.containers if c.name != target and c.component != target]
-            elif action == "add":
-                if "name" not in payload and target:
-                    payload["name"] = target
+            if action == "add":
+                payload.setdefault("name", target)
+                if payload.get("component"):
+                    payload["component"] = names.get(payload["component"], payload["component"])
                 new_cnt = Container.model_validate(payload)
                 ent.deployment.containers = [c for c in ent.deployment.containers if c.name != new_cnt.name] + [new_cnt]
-            elif action == "update":
-                c = next((c for c in ent.deployment.containers if c.name == target or c.component == target), None)
-                if c:
-                    rename_to = new_name or payload.get("name")
-                    if rename_to:
-                        c.name = rename_to
-                    for k, v in payload.items():
-                        if k != "name" and hasattr(c, k):
-                            setattr(c, k, v)
+                continue
+            cands = {target, cnts.get(target, ""), names.get(target, "")} - {""}
+            hits = [c for c in ent.deployment.containers if c.name in cands or c.component in cands]
+            if not hits:
+                raise _missing(sec, target, [c.name for c in ent.deployment.containers])
+            if action == "remove":
+                ent.deployment.containers = [c for c in ent.deployment.containers if not any(c is h for h in hits)]
+                continue
+            c = hits[0]
+            rename_to = new_name or payload.get("name", "")
+            if action == "rename" and not rename_to:
+                raise PatchError(f"{sec}: rename of '{target}' needs new_name.")
+            if rename_to and rename_to != c.name:
+                _record_rename(cnts, c.name, rename_to)
+                c.name = rename_to
+            if payload.get("component"):
+                payload["component"] = names.get(payload["component"], payload["component"])
+            _apply_fields(c, payload)
 
-        elif sec in ("hosts", "networks", "volumes"):
+        else:  # hosts, networks, volumes
             touched.add("deployment")
-            if not ent.deployment:
-                ent.deployment = Deployment()
             lst = getattr(ent.deployment, sec)
             if action == "remove":
+                if target not in lst:
+                    raise _missing(sec, target, lst)
                 setattr(ent.deployment, sec, [x for x in lst if x != target])
-            elif action == "add":
+            else:
                 val = new_name or payload.get("name") or target
-                if val and val not in lst:
+                if not val:
+                    raise PatchError(f"{sec}: name is empty.")
+                if val not in lst:
                     lst.append(val)
 
     _check_stale_containers(ent, replaced)

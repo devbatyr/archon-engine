@@ -45,6 +45,10 @@ log = logging.getLogger("archon.engine")
 
 
 
+def entities_sha(e: Entities) -> str:
+    return hashlib.sha256(e.model_dump_json().encode()).hexdigest()[:16]
+
+
 def recompute_status(p: Project) -> None:
     ready = sum(1 for s in p.diagrams.values() if s.current_version is not None)
     if ready == len(p.diagrams):
@@ -494,10 +498,21 @@ class Engine:
         if patched_entities is None or patch is None:
             raise EngineError("Failed to apply project refinement: could not produce valid patch")
 
+        sha = entities_sha(patched_entities)
+        if sha == entities_sha(entities):
+            log.info("refine_project for %s changed nothing (sha %s); no new entities version", pid, sha)
+            return {
+                "entities_version": project.entities_version,
+                "changed": False,
+                "summary": patch.summary_of_changes,
+                "affected_diagrams": [],
+                "rendered_diagrams": [],
+                "record": None,
+            }
+
         affected = get_affected_diagrams(touched_sections)
         new_ver = project.entities_version + 1
         self.store.save_entities_version(pid, patched_entities, new_ver)
-        sha = hashlib.sha256(patched_entities.model_dump_json().encode()).hexdigest()[:16]
         rec = EntitiesVersionRecord(
             version=new_ver,
             created_at=utcnow(),
@@ -529,6 +544,7 @@ class Engine:
 
         return {
             "entities_version": new_ver,
+            "changed": True,
             "summary": patch.summary_of_changes,
             "affected_diagrams": [d.value for d in affected],
             "rendered_diagrams": rendered_diagrams,
