@@ -718,3 +718,20 @@ def test_relation_target_given_as_json_is_understood():
     target = '{"source": "Order Service", "target": "PostgreSQL", "protocol": "SQL"}'
     ent, _ = apply_entities_patch(_shop(), _patch(PatchOperation(op="remove", section="relations", target=target)))
     assert ("Order Service", "PostgreSQL") not in {(r.source, r.target) for r in ent.relations}
+
+
+def test_rename_replaces_old_name_in_assumptions():
+    ent = _shop()
+    ent.assumptions = ["Сервисы общаются через события в PostgreSQL LISTEN"]
+    ent, _ = apply_entities_patch(ent, _patch(PatchOperation(op="rename", section="components", target="PostgreSQL", new_name="MariaDB")))
+    assert ent.assumptions == ["Сервисы общаются через события в MariaDB LISTEN"]
+
+
+def test_container_remove_after_component_remove_is_not_an_error():
+    ent, _ = apply_entities_patch(_shop(), _patch(
+        PatchOperation(op="remove", section="components", target="API Gateway"),
+        PatchOperation(op="remove", section="containers", target="gateway"),
+    ))
+    assert ent.deployment.containers == []
+    with pytest.raises(PatchError):
+        apply_entities_patch(_shop(), _patch(PatchOperation(op="remove", section="containers", target="gateway-typo")))

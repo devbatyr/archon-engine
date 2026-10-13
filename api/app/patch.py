@@ -69,6 +69,7 @@ def _rename_in_texts(entities: Entities, old: str, new: str) -> None:
         return pat.sub(new, text) if text else text
 
     entities.summary = sub(entities.summary)
+    entities.assumptions = [sub(a) for a in entities.assumptions]
     for item in (*entities.actors, *entities.external_systems, *entities.components):
         item.description = sub(item.description)
     for r in entities.relations:
@@ -352,6 +353,7 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
             cur = item.name
             if action == "remove":
                 removed.add(cur)
+                removed.update(c.name for c in ent.deployment.containers if sec == "components" and cur in (c.component, c.name))
                 setattr(ent, sec, [x for x in items if x is not item])
                 ent.relations = [r for r in ent.relations if cur not in (r.source, r.target)]
                 for s in ent.scenarios:
@@ -474,6 +476,8 @@ def apply_entities_patch(entities: Entities, patch: EntitiesPatch) -> tuple[Enti
                 continue
             cands = {target, cnts.get(target, ""), names.get(target, "")} - {""}
             hits = [c for c in ent.deployment.containers if c.name in cands or c.component in cands]
+            if not hits and action == "remove" and cands & removed:
+                continue  # the container went away together with its component
             if not hits:
                 raise _missing(sec, target, [c.name for c in ent.deployment.containers])
             if action == "remove":

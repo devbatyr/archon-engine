@@ -56,7 +56,7 @@ STEPS = [
     Step("Измени сеть для базы данных на isolated-db-net", present=["isolated-db-net"],
          present_in={"deployment_runtime": ["isolated-db-net"]}),
     Step("Добавь сервис аналитики (Analytics Service), который читает события из брокера",
-         present=["analytics"], present_in={"container_services": ["analytics"]}),
+         present=["analytics|аналитик"], present_in={"container_services": ["analytics|аналитик"]}),
 ]
 
 
@@ -93,12 +93,12 @@ def check_step(step: Step, store: ProjectStore, pid: str, result: dict) -> list[
         for name, code in mmds.items():
             if t in code.lower():
                 problems.append(f"{name} still mentions '{term}'")
-    for term in step.present:
-        if term.lower() not in ent_text:
+    for term in step.present:  # "a|b": any alternative (the model may translate a name given in the instruction)
+        if not any(t.lower() in ent_text for t in term.split("|")):
             problems.append(f"entities lack '{term}'")
     for name, terms in step.present_in.items():
         for term in terms:
-            if term.lower() not in mmds.get(name, "").lower():
+            if not any(t.lower() in mmds.get(name, "").lower() for t in term.split("|")):
                 problems.append(f"{name} lacks '{term}'")
     for n in technical_names(ent):
         if not n.isascii():
