@@ -223,7 +223,8 @@ class Engine:
         kind: VersionKind = VersionKind.generate,
         instruction: str | None = None,
         entities_version: int | None = None,
-    ) -> None:
+    ) -> bool:
+        """Render one diagram from entities. Returns True if a new version was committed."""
         async with self.store.diagram_lock(pid, dtype):
             await self.store.mutate(pid, lambda p: setattr(p.diagrams[dtype], "status", DiagramStatus.running))
             cand_mmd, cand_png = self.store.candidate_paths(pid)
@@ -245,14 +246,14 @@ class Engine:
                         pid, dtype, code, cand_png, kind=kind, instruction=instruction,
                         attempts=1, source="deterministic", entities_version=entities_version
                     )
-                    return
+                    return True
                 finally:
                     cand_png.unlink(missing_ok=True)
             except ValueError as ve:
                 # Missing mandatory entity sections (e.g. no data entities or scenarios)
                 log.warning("Deterministic generator skipped %s: %s", dtype.value, ve)
                 await self._record_failure(pid, dtype, BuildFailed(str(ve), 1, ""))
-                return
+                return False
             except Exception as ex:
                 log.warning("Deterministic generator failed for %s, falling back to LLM: %s", dtype.value, ex)
                 await self._warn(pid, f"diagram:{dtype.value}: deterministic generation failed, fell back to LLM ({ex})")
@@ -267,7 +268,7 @@ class Engine:
                 code, attempts, png = await self._build(pid, dtype, system, user)
             except (BuildFailed, LLMError, EngineError) as e:
                 await self._record_failure(pid, dtype, e)
-                return
+                return False
             try:
                 await self._commit(
                     pid, dtype, code, png, kind=kind, instruction=instruction,
@@ -275,6 +276,7 @@ class Engine:
                 )
             finally:
                 png.unlink(missing_ok=True)
+            return True
 
     async def _record_failure(self, pid: str, dtype: DiagramType, e: EngineError) -> None:
         msg = e.message if isinstance(e, BuildFailed) else str(e)
@@ -462,7 +464,7 @@ class Engine:
             raise EngineError("entities not found")
 
         research_text = self.store.research_text(pid)
-        lang = prompts.detect_document_language(project.prompt + "\n" + instruction)
+        lang = prompts.detect_document_language(research_text or project.prompt)
 
         system, user_base = prompts.entities_refine_prompt(entities, instruction, project.prompt, lang=lang)
         schema = EntitiesPatch.model_json_schema()
@@ -528,6 +530,7 @@ class Engine:
                 "summary": patch.summary_of_changes,
                 "affected_diagrams": [],
                 "rendered_diagrams": [],
+                "unrendered_diagrams": [],
                 "record": None,
             }
 
@@ -550,18 +553,9 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
-        refreshed_project = self.store.load(pid)
-        rendered_diagrams: list[str] = []
-        for dtype in affected:
-            st = refreshed_project.diagrams.get(dtype)
-            if st and st.detached:
-                log.info("skipping detached diagram %s during project refine", dtype.value)
-                continue
-            await self._generate_one(
-                pid, dtype, patched_entities, kind=VersionKind.refine,
-                instruction=instruction, entities_version=new_ver
-            )
-            rendered_diagrams.append(dtype.value)
+        rendered_diagrams, unrendered = await self._rerender(
+            pid, [d for d in DiagramType if d in affected], patched_entities, VersionKind.refine, instruction, new_ver
+        )
 
         return {
             "entities_version": new_ver,
@@ -569,8 +563,27 @@ class Engine:
             "summary": patch.summary_of_changes,
             "affected_diagrams": [d.value for d in affected],
             "rendered_diagrams": rendered_diagrams,
+            "unrendered_diagrams": unrendered,
             "record": rec,
         }
+
+    async def _rerender(
+        self, pid: str, dtypes: list[DiagramType], entities: Entities, kind: VersionKind, instruction: str, entities_version: int
+    ) -> tuple[list[str], list[dict[str, str | None]]]:
+        """Regenerate diagrams from entities; returns (rendered names, [{diagram, reason, error}] for the rest)."""
+        project = self.store.load(pid)
+        rendered: list[str] = []
+        unrendered: list[dict[str, str | None]] = []
+        for dtype in dtypes:
+            if project.diagrams[dtype].detached:
+                log.info("skipping detached diagram %s", dtype.value)
+                unrendered.append({"diagram": dtype.value, "reason": "detached", "error": None})
+            elif await self._generate_one(pid, dtype, entities, kind=kind, instruction=instruction, entities_version=entities_version):
+                rendered.append(dtype.value)
+            else:
+                err = self.store.load(pid).diagrams[dtype].last_error
+                unrendered.append({"diagram": dtype.value, "reason": "failed", "error": err})
+        return rendered, unrendered
 
     async def revert_entities(self, pid: str, target_version: int) -> dict[str, Any]:
         async with self._exclusive(pid):
@@ -608,21 +621,14 @@ class Engine:
 
         await self.store.mutate(pid, update_proj)
 
-        refreshed_project = self.store.load(pid)
-        rendered_diagrams: list[str] = []
-        for dtype in affected:
-            st = refreshed_project.diagrams.get(dtype)
-            if st and st.detached:
-                continue
-            await self._generate_one(
-                pid, dtype, target_entities, kind=VersionKind.revert,
-                instruction=f"revert to entities v{target_version}", entities_version=new_ver
-            )
-            rendered_diagrams.append(dtype.value)
+        rendered_diagrams, unrendered = await self._rerender(
+            pid, affected, target_entities, VersionKind.revert, f"revert to entities v{target_version}", new_ver
+        )
 
         return {
             "entities_version": new_ver,
             "reverted_to": target_version,
             "rendered_diagrams": rendered_diagrams,
+            "unrendered_diagrams": unrendered,
             "record": rec,
         }

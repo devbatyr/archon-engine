@@ -612,3 +612,59 @@ def test_refine_while_generation_runs_is_busy(tmp_path):
                 await engine.revert_entities(pid, 1)
 
     asyncio.run(main())
+
+
+# ---------------------------------------------------------------- 3b.7: language, network warning, unrendered diagrams
+def _create_with_research(client: TestClient, research: str) -> str:
+    r = client.post("/projects", json={"prompt": "Shop with gateway", "research_md": research})
+    return wait_done(client, r.json()["id"])["id"]
+
+
+def test_refine_language_follows_research_not_instruction(client: TestClient, llm):
+    en_pid = _create_with_research(client, "# Research\nThe shop has an API Gateway and an Order Service.")
+    client.post(f"/projects/{en_pid}/refine", json={"instruction": "Добавь кэш Redis для каталога товаров"})
+    assert "must be written in English" in llm.calls[-1]["prompt"]
+
+    ru_pid = _create_with_research(client, "# Исследование\nМагазин состоит из шлюза API Gateway и сервиса заказов Order Service.")
+    client.post(f"/projects/{ru_pid}/refine", json={"instruction": "Add a Redis cache for the catalog"})
+    assert "must be written in Russian" in llm.calls[-1]["prompt"]
+
+
+def test_validator_warns_when_communicating_components_share_no_network():
+    from app.entities_check import validate_entities
+    ent = _shop()
+    ent.deployment.containers = [
+        Container(name="gateway", component="API Gateway", networks=["edge-net"]),
+        Container(name="order-service", component="Order Service", networks=["edge-net", "backend-net"]),
+        Container(name="postgres", component="PostgreSQL", networks=["isolated-db-net"]),
+    ]
+    msgs = validate_entities(ent).warning_messages()
+    hit = [m for m in msgs if "share no network" in m]
+    assert len(hit) == 1 and "'Order Service' and 'PostgreSQL'" in hit[0]
+    ent.deployment.containers[2].networks = ["isolated-db-net", "backend-net"]
+    assert not [m for m in validate_entities(ent).warning_messages() if "share no network" in m]
+
+
+def test_refine_reports_detached_and_failed_diagrams(client: TestClient, llm, monkeypatch):
+    pid = create_ready(client)["id"]
+    client.post(f"/projects/{pid}/diagrams/container_services/refine", json={"instruction": "manual tweak"})  # detaches it
+
+    import app.pipeline as pipeline
+    real = pipeline.render_diagram
+
+    def flaky(dtype, entities):
+        if dtype == DiagramType.data_model_erd:
+            raise ValueError("cannot draw the ERD")
+        return real(dtype, entities)
+
+    monkeypatch.setattr(pipeline, "render_diagram", flaky)
+    llm.script = [_patch(
+        PatchOperation(op="add", section="components", payload={"name": "Redis", "kind": "cache"}),
+        PatchOperation(op="add", section="data_entities", payload={"name": "reviews"}),
+    ).model_dump_json()]
+    body = client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь Redis и таблицу reviews"}).json()
+    unrendered = {u["diagram"]: u for u in body["unrendered_diagrams"]}
+    assert unrendered["container_services"]["reason"] == "detached"
+    assert unrendered["data_model_erd"]["reason"] == "failed" and "cannot draw the ERD" in unrendered["data_model_erd"]["error"]
+    assert "data_model_erd" not in body["rendered_diagrams"] and "container_services" not in body["rendered_diagrams"]
+    assert set(body["rendered_diagrams"]) | set(unrendered) == set(body["affected_diagrams"])

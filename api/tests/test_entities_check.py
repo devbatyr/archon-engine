@@ -60,7 +60,7 @@ def make_valid_entities() -> Entities:
             hosts=["srv1"],
             containers=[
                 Container(name="gateway", component="API Gateway", networks=["frontend-net"]),
-                Container(name="order-app", component="Order Service", networks=["backend-net"]),
+                Container(name="order-app", component="Order Service", networks=["frontend-net", "backend-net"]),
             ],
             networks=["frontend-net", "backend-net"],
             volumes=[],

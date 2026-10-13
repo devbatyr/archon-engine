@@ -278,6 +278,28 @@ def validate_entities(entities: Entities) -> ValidationResult:
                 )
             )
 
+    # 6b. components that talk to each other but sit in disjoint docker networks (e.g. DB moved to an isolated net)
+    nets_by_comp: dict[str, set[str]] = {}
+    for cnt in entities.deployment.containers:
+        if cnt.component and cnt.networks:
+            nets_by_comp.setdefault(cnt.component, set()).update(cnt.networks)
+    reported: set[tuple[str, str]] = set()
+    for rel in entities.relations:
+        src_nets, tgt_nets = nets_by_comp.get(rel.source), nets_by_comp.get(rel.target)
+        if src_nets and tgt_nets and not (src_nets & tgt_nets) and (rel.source, rel.target) not in reported:
+            reported.add((rel.source, rel.target))
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    stage="extract_deployment",
+                    target=f"{rel.source}->{rel.target}",
+                    message=(
+                        f"Components '{rel.source}' and '{rel.target}' communicate but their containers share no network "
+                        f"({', '.join(sorted(src_nets))} vs {', '.join(sorted(tgt_nets))})."
+                    ),
+                )
+            )
+
     # 7. Data model relations and Foreign Keys
     data_entity_names = {d.name for d in entities.data_entities}
     for drel in entities.data_relations:
