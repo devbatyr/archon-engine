@@ -140,6 +140,7 @@ async def main() -> int:
         await engine._generate_one(pid, dt, initial, instruction="initial generation", entities_version=1)
 
     report = []
+    calls_before = 0
     for idx, step in enumerate(STEPS, 1):
         print(f"\n=== {idx}. {step.instruction}")
         t0 = time.perf_counter()
@@ -150,7 +151,8 @@ async def main() -> int:
             res, error = {}, f"{type(e).__name__}: {e}"
         duration = round(time.perf_counter() - t0, 1)
         problems = [error] if error else check_step(step, store, pid, res)
-        refine_calls = [m for m in store.load(pid).metrics if m.stage == "refine_project"]
+        calls_total = len([m for m in store.load(pid).metrics if m.stage == "refine_project"])
+        step_calls, calls_before = calls_total - calls_before, calls_total  # metrics accumulate: count this step only
         entry = {
             "step": idx,
             "instruction": step.instruction,
@@ -162,7 +164,7 @@ async def main() -> int:
             "rendered_diagrams": res.get("rendered_diagrams"),
             "unrendered_diagrams": res.get("unrendered_diagrams"),
             "summary": res.get("summary"),
-            "llm_calls_total": len(refine_calls),
+            "llm_calls": step_calls,
             "duration_s": duration,
         }
         report.append(entry)
