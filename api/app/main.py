@@ -177,10 +177,14 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
 
     @app.post("/projects/{pid}/entities/revert")
     async def revert_entities(pid: PID, body: RevertEntitiesRequest):
+        if pid in running:
+            raise DiagramBusy("generation is already in progress")
         return await engine.revert_entities(pid, body.version)
 
     @app.post("/projects/{pid}/refine")
     async def refine_project(pid: PID, body: RefineProjectRequest):
+        if pid in running:
+            raise DiagramBusy("generation is already in progress")
         return await engine.refine_project(pid, body.instruction)
 
     @app.post("/projects/{pid}/generate", status_code=202, response_model=Project)
