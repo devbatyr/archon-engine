@@ -176,25 +176,33 @@ def _tech_words(*texts: str) -> set[str]:
 
 
 def _check_stale_containers(ent: Entities, replaced: list[tuple[str, str, str]]) -> None:
-    """After a technology replacement no container may keep the old technology in its image or env_vars."""
+    """After a technology replacement the component's containers keep no old image and no container keeps old env_vars.
+
+    Only technology words count as stale (old tech minus new tech), never words of the component name: renaming
+    "Order Service" must not make the variable ORDER_DB_URL an error. The image is checked only for the containers of
+    the replaced component; another component's python image is none of this patch's business.
+    """
     problems: list[str] = []
     for old_name, old_tech, new_name in replaced:
         comp = next((c for c in ent.components if c.name == new_name), None)
         if comp is None:
             continue
-        stale = _tech_words(old_name, old_tech) - _tech_words(comp.name, comp.tech)
+        stale = _tech_words(old_tech) - _tech_words(comp.name, comp.tech)
         for cnt in ent.deployment.containers:
-            for field, text in (("image", cnt.image.lower()), ("env_vars", " ".join(cnt.env_vars).lower())):
+            fields = [("env_vars", " ".join(cnt.env_vars).lower())]
+            if cnt.component == new_name:
+                fields.insert(0, ("image", cnt.image.lower()))
+            for field, text in fields:
                 hit = next((w for w in sorted(stale) if w in text), None)
                 if hit:
-                    problems.append(f"container '{cnt.name}': {field} mention '{hit}'")
-        if problems:
-            raise PatchError(
-                f"Component '{old_name}' was replaced by '{new_name}', but stale traces of the old technology remain: "
-                + "; ".join(problems)
-                + ". Add operations: section=containers, op=update, target=<container name>, "
-                "payload with corrected image and/or the full env_vars list (rename e.g. XXX_URL to the new technology)."
-            )
+                    problems.append(f"container '{cnt.name}': {field} mention '{hit}' (component '{old_name}' -> '{new_name}')")
+    if problems:
+        raise PatchError(
+            "Technology of a component was replaced, but stale traces of the old technology remain: "
+            + "; ".join(problems)
+            + ". Add operations: section=containers, op=update, target=<container name>, "
+            "payload with corrected image and/or the full env_vars list (rename e.g. XXX_URL to the new technology)."
+        )
 
 
 _CRUD = {"add", "update", "remove", "rename"}

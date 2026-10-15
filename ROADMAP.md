@@ -127,3 +127,18 @@
 - `22fc788` phase 3b.2: live-run fixes: rename rewrites old name in free text, stale tech check covers all containers, edges removed with their endpoint are not errors; rewrite verify_phase3_live.py
 - `63c9b01` phase 3b.2: rename also rewrites assumptions; container remove after component remove is not an error; verifier accepts translated names
 - `01fdf44` phase 3b.6: live verification report (8/8) and logs of the two earlier runs
+
+### REVIEW: фаза 3b (2026-10-15)
+
+Проверено: 193 passed в Docker (повтор ревьюера); цифры `baseline_v4.json` пересчитаны и сходятся (relations на старых 5: R 0.839 / P 0.812), `phase3b_live_verification.json` — 8/8. Решения «ошибка патча вместо автообновления image/env» и «второй refine → 409» приняты. Фаза **не принята** из-за пункта 1.
+
+- REVIEW 3b.1 (блокер): `_check_stale_containers` даёт ложные ошибки, которые модель не может исправить корректно. Проверено пробным тестом:
+  - `Order Service` и `Notification Service` на Python (`image: python:3.12`). Патч `update Order Service tech=Go` вместе с обновлением своего контейнера на `golang:1.22` → PatchError: `container 'notification-service': image mention 'python'`. Чтобы пройти, модели придётся испортить чужой контейнер.
+  - `rename Order Service → Сервис заказов` + `tech=Go` → PatchError: `container 'order-service': env_vars mention 'order'` (слово из имени компонента, а не технология).
+  Причина: в «устаревшие слова» попадают слова имени компонента, а image проверяется у всех контейнеров. Нужно: image проверять только у контейнеров этого компонента; env_vars всех контейнеров — только по словам, которые являются технологией (старый tech, и старое имя только если оно совпадает с tech, как у `RabbitMQ`). Оба сценария выше добавить в тесты как «ошибки нет»; существующие тесты на RabbitMQ→Kafka должны остаться зелёными. Заодно `raise` вынести из цикла по `replaced`, чтобы ошибка перечисляла все замены сразу.
+- REVIEW 3b.5 (мелочь): `POST /refine` и `POST /entities/revert` не проверяют `pid in running`. Между `_start()` генерации и захватом `op_lock` фоновой задачей refine может проскочить. Нужно добавить ту же проверку, что в `regenerate`, и тест.
+- REVIEW 3b.6 (мелочь): в `verify_phase3_live.py` `llm_calls_total` накопительный (2, 3, 4, …), хотя выглядит как число вызовов на шаг. Считать дельту на шаг.
+- REVIEW 3b.6 (к сведению, без правки кода): `label_language_match = 1.00` частично обеспечен самим кодом (`localize_labels` переспрашивает, пока нет кириллицы), качество перевода метрика не мерит. Приложить в журнал 10 случайных пар «до → после» из `baseline_v4.json` (или из нового прогона) для глазной проверки.
+- REVIEW AC 3b: после исправления пункта 1 прогнать `verify_phase3_live.py` **дважды** и записать оба результата (стабильность). Recall-запас 0.009 принимаю как есть, перезапуск baseline не нужен, если не трогаются промпты извлечения.
+
+Коммиты: `fix(review 3b.N): …`. После исправлений — короткий отчёт ниже и стоп.

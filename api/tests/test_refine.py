@@ -735,3 +735,73 @@ def test_container_remove_after_component_remove_is_not_an_error():
     assert ent.deployment.containers == []
     with pytest.raises(PatchError):
         apply_entities_patch(_shop(), _patch(PatchOperation(op="remove", section="containers", target="gateway-typo")))
+
+
+# ---------------------------------------------------------------- review 3b.1: stale check false positives
+def _two_python_services() -> Entities:
+    return Entities(
+        system_name="Shop",
+        components=[
+            Component(name="Order Service", kind="service", tech="Python 3.12 FastAPI"),
+            Component(name="Notification Service", kind="service", tech="Python 3.12"),
+        ],
+        deployment=Deployment(containers=[
+            Container(name="order-service", component="Order Service", image="python:3.12", env_vars=["ORDER_DB_URL"]),
+            Container(name="notification-service", component="Notification Service", image="python:3.12"),
+        ]),
+    )
+
+
+def test_tech_change_checks_image_only_of_own_containers():
+    ops = [
+        PatchOperation(op="update", section="components", target="Order Service", payload={"tech": "Go 1.22"}),
+        PatchOperation(op="update", section="containers", target="order-service", payload={"image": "golang:1.22"}),
+    ]
+    ent, _ = apply_entities_patch(_two_python_services(), _patch(*ops))
+    assert next(c for c in ent.deployment.containers if c.name == "notification-service").image == "python:3.12"
+    with pytest.raises(PatchError) as ei:  # the own container is still checked
+        apply_entities_patch(_two_python_services(), _patch(ops[0]))
+    assert "container 'order-service': image mention 'python'" in str(ei.value)
+
+
+def test_rename_with_tech_change_ignores_words_of_component_name():
+    ent, _ = apply_entities_patch(_two_python_services(), _patch(
+        PatchOperation(op="rename", section="components", target="Order Service", new_name="Сервис заказов",
+                       payload={"tech": "Go 1.22"}),
+        PatchOperation(op="update", section="containers", target="order-service", payload={"image": "golang:1.22"}),
+    ))
+    assert next(c for c in ent.deployment.containers if c.name == "order-service").env_vars == ["ORDER_DB_URL"]
+
+
+def test_stale_check_reports_all_replacements_at_once():
+    ent = _two_python_services()
+    with pytest.raises(PatchError) as ei:
+        apply_entities_patch(ent, _patch(
+            PatchOperation(op="update", section="components", target="Order Service", payload={"tech": "Go"}),
+            PatchOperation(op="update", section="components", target="Notification Service", payload={"tech": "Go"}),
+        ))
+    assert "container 'order-service'" in str(ei.value) and "container 'notification-service'" in str(ei.value)
+
+
+def test_refine_and_entities_revert_are_409_while_generation_task_is_running(client: TestClient, llm):
+    import asyncio
+    import threading
+
+    pid = create_ready(client)["id"]
+    release = threading.Event()
+    orig = llm.generate
+
+    async def slow(system, prompt, schema=None):
+        while not release.is_set():
+            await asyncio.sleep(0.02)
+        return await orig(system, prompt, schema)
+
+    llm.generate = slow
+    try:
+        assert client.post(f"/projects/{pid}/generate", json={"reextract": True}).status_code == 202
+        r1 = client.post(f"/projects/{pid}/refine", json={"instruction": "Add cache"})
+        r2 = client.post(f"/projects/{pid}/entities/revert", json={"version": 1})
+        assert (r1.status_code, r2.status_code) == (409, 409)
+    finally:
+        release.set()
+    wait_done(client, pid)
