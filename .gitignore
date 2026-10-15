@@ -10,6 +10,7 @@ evals/results/*
 !evals/results/phase3_live_verification.json
 !evals/results/baseline_v4.json
 !evals/results/phase3b_live_verification.json
+!evals/results/phase3b_review_*
 !evals/results/exp3b6/
 .env
 __pycache__/

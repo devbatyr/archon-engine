@@ -1,0 +1,188 @@
+{
+  "model": "gemma4:12b",
+  "baseline_file": "/srv/evals/results/baseline_v4.json",
+  "steps_ok": 8,
+  "steps_total": 8,
+  "steps": [
+    {
+      "step": 1,
+      "instruction": "Замени RabbitMQ на Kafka",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 2,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 2,
+      "duration_s": 89.4
+    },
+    {
+      "step": 2,
+      "instruction": "Переименуй Order Service в Сервис заказов",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 3,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 14.6
+    },
+    {
+      "step": 3,
+      "instruction": "Убери MinIO",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 4,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 14.9
+    },
+    {
+      "step": 4,
+      "instruction": "Добавь уведомления в Telegram",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 5,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 19.6
+    },
+    {
+      "step": 5,
+      "instruction": "Добавь таблицу reviews с полями id, product_id, rating, text и связь с products",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 6,
+      "affected_diagrams": [
+        "data_model_erd"
+      ],
+      "rendered_diagrams": [
+        "data_model_erd"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 10.5
+    },
+    {
+      "step": 6,
+      "instruction": "Удали Redis и перенеси кэширование в память приложения",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 7,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 15.8
+    },
+    {
+      "step": 7,
+      "instruction": "Измени сеть для базы данных на isolated-db-net",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 8,
+      "affected_diagrams": [
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 10.0
+    },
+    {
+      "step": 8,
+      "instruction": "Добавь сервис аналитики (Analytics Service), который читает события из брокера",
+      "ok": true,
+      "problems": [],
+      "changed": true,
+      "entities_version": 9,
+      "affected_diagrams": [
+        "system_context",
+        "data_flow_sequence",
+        "container_services",
+        "deployment_runtime"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "summary": "",
+      "llm_calls": 1,
+      "duration_s": 13.2
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "case": "lavka",
+  "translated_total": 13,
+  "sample": [
+    {
+      "before": "Forward requests to order service",
+      "after": "Пересылка запросов в Order Service"
+    },
+    {
+      "before": "Consume notification events",
+      "after": "Обработка событий уведомлений в RabbitMQ"
+    },
+    {
+      "before": "Manage product catalog",
+      "after": "Управление каталогом товаров"
+    },
+    {
+      "before": "Cache catalog and session data",
+      "after": "Кеширование данных в Redis"
+    },
+    {
+      "before": "Send receipt email",
+      "after": "Отправка чека через SendGrid"
+    },
+    {
+      "before": "Process payment",
+      "after": "Обработка платежа через Stripe API"
+    },
+    {
+      "before": "Consume OrderCreated event",
+      "after": "Обработка события OrderCreated в RabbitMQ"
+    },
+    {
+      "before": "Save order and product data",
+      "after": "Сохранение данных в PostgreSQL 16"
+    },
+    {
+      "before": "Publish OrderCreated event",
+      "after": "Публикация события OrderCreated в RabbitMQ"
+    },
+    {
+      "before": "Access product images",
+      "after": "Доступ к изображениям в MinIO"
+    }
+  ]
+}
