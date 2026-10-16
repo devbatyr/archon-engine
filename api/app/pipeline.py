@@ -106,18 +106,22 @@ class Engine:
         async with self.store.op_lock(pid):
             await self._run_generation(pid, types, reextract)
 
-    async def _run_generation(self, pid: str, types: list[DiagramType] | None, reextract: bool) -> None:
-        targets = types or list(DiagramType)
-        try:
-            def begin(p: Project) -> None:
-                p.error = None
-                p.status = ProjectStatus.extracting if (reextract or not p.entities_extracted) else ProjectStatus.generating
-                for t in targets:
-                    st = p.diagrams[t]
-                    st.status = DiagramStatus.pending
-                    st.last_error = None
+    async def begin_generation(self, pid: str, types: list[DiagramType] | None, reextract: bool) -> None:
+        """Mark the project as being (re)generated; idempotent, also called when the job is queued."""
+        def begin(p: Project) -> None:
+            p.error = None
+            p.status = ProjectStatus.extracting if (reextract or not p.entities_extracted) else ProjectStatus.generating
+            for t in types or list(DiagramType):
+                st = p.diagrams[t]
+                st.status = DiagramStatus.pending
+                st.last_error = None
 
-            await self.store.mutate(pid, begin)
+        await self.store.mutate(pid, begin)
+
+    async def _run_generation(self, pid: str, types: list[DiagramType] | None, reextract: bool) -> None:
+        try:
+            await self.begin_generation(pid, types, reextract)
+            targets = types or list(DiagramType)
             project = self.store.load(pid)
             if reextract or not project.entities_extracted:
                 entities = await self._extract(pid)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hmac
 import logging
 from contextlib import asynccontextmanager
@@ -10,12 +9,15 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Path, Query, Req
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .config import Settings
-from .errors import BuildFailed, DiagramBusy, EngineError, LLMError, NoVersion, ProjectNotFound, RendererError
+from .errors import BuildFailed, DiagramBusy, EngineError, LLMError, NoVersion, ProjectNotFound, RendererError, TooManyJobs
+from .jobs import JobQueue
 from .llm import LLMClient, OllamaClient
 from .models import (
     CreateProject,
     DiagramType,
     GenerateRequest,
+    Job,
+    JobKind,
     Project,
     ProjectStatus,
     RefineProjectRequest,
@@ -44,15 +46,14 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     llm = llm or OllamaClient(settings)
     renderer = renderer or RendererClient(settings)
     engine = Engine(settings, store, llm, renderer)
-    running: set[str] = set()  # projects with a generation task in flight
-    tasks: set[asyncio.Task] = set()
+    queue = JobQueue(settings, store, engine)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await engine.recover()
+        await queue.start()
         yield
-        for t in list(tasks):
-            t.cancel()
+        await queue.stop()
         for c in (llm, renderer):
             aclose = getattr(c, "aclose", None)
             if aclose:
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
 
     app = FastAPI(title="Archon Engine", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
+    app.state.queue = queue
 
     if settings.api_token:
         token = settings.api_token.encode()
@@ -81,6 +83,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     @app.exception_handler(DiagramBusy)
     async def _busy(_: Request, e: DiagramBusy):
         return JSONResponse({"detail": str(e)}, status_code=409)
+
+    @app.exception_handler(TooManyJobs)
+    async def _many(_: Request, e: TooManyJobs):
+        return JSONResponse({"detail": str(e)}, status_code=429, headers={"Retry-After": "30"})
 
     @app.exception_handler(NoVersion)
     async def _nv(_: Request, e: NoVersion):
@@ -107,18 +113,14 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return JSONResponse({"detail": f"renderer error: {e}"}, status_code=502)
 
     # ------------------------------------------------------------ helpers
-    def _start(pid: str, types: list[DiagramType] | None, reextract: bool) -> None:
-        running.add(pid)
+    def _job_view(job: Job) -> dict:
+        return {"job_id": job.id, **job.model_dump(mode="json"), "position": queue.position(job)}
 
-        async def job() -> None:
-            try:
-                await engine.run_generation(pid, types, reextract)
-            finally:
-                running.discard(pid)
-
-        t = asyncio.create_task(job())
-        tasks.add(t)
-        t.add_done_callback(tasks.discard)
+    async def _accepted(job: Job, wait: bool):
+        """202 {job_id, ...} for polling, or (wait=true) the result of the operation itself."""
+        if wait:
+            return await queue.wait(job)
+        return JSONResponse(_job_view(job), status_code=202)
 
     def _own(pid: str, owner: str | None) -> Project:
         """Load a project; somebody else's project does not exist for the caller. No owner header = admin/CLI."""
@@ -143,13 +145,21 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return JSONResponse(body, status_code=200 if llm_ok and r_ok else 503)
 
     # ------------------------------------------------------------ projects
-    @app.post("/projects", status_code=202, response_model=Project)
-    async def create_project(body: CreateProject, owner: OwnerHdr = None):
-        project = await engine.create_project(body.prompt, body.research_md, body.name, owner)
-        _start(project.id, None, False)
-        return project
+    async def _create_and_generate(prompt: str, research: str, name: str | None, owner: str | None):
+        queue.check_owner_limit(owner)  # before the project exists: a rejected request leaves nothing behind
+        project = await engine.create_project(prompt, research, name, owner)
+        try:
+            job = await queue.submit(project.id, owner, JobKind.generate)
+        except BaseException:
+            store.delete(project.id)
+            raise
+        return JSONResponse({**store.load(project.id).model_dump(mode="json"), "job_id": job.id}, status_code=202)
 
-    @app.post("/projects/upload", status_code=202, response_model=Project)
+    @app.post("/projects", status_code=202)
+    async def create_project(body: CreateProject, owner: OwnerHdr = None):
+        return await _create_and_generate(body.prompt, body.research_md, body.name, owner)
+
+    @app.post("/projects/upload", status_code=202)
     async def create_project_upload(
         prompt: Annotated[str, Form(min_length=1)],
         research: Annotated[UploadFile, File(description="research.md")],
@@ -165,9 +175,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
             raise HTTPException(400, "research file must be UTF-8 text")
         if not text.strip():
             raise HTTPException(400, "research file is empty")
-        project = await engine.create_project(prompt, text, name, owner)
-        _start(project.id, None, False)
-        return project
+        return await _create_and_generate(prompt, text, name, owner)
 
     @app.get("/projects")
     async def list_projects(owner: OwnerHdr = None):
@@ -180,9 +188,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     @app.delete("/projects/{pid}", status_code=204)
     async def delete_project(pid: PID, owner: OwnerHdr = None):
         _own(pid, owner)
-        if pid in running or engine.is_busy(pid):
+        if queue.active_for_project(pid) or engine.is_busy(pid):
             raise DiagramBusy("project is being processed; try again later")
         store.delete(pid)
+        queue.forget(pid)
 
     @app.get("/projects/{pid}/entities")
     async def get_entities(pid: PID, version: Annotated[int | None, Query(ge=1)] = None, owner: OwnerHdr = None):
@@ -202,27 +211,37 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return _own(pid, owner).entities_versions
 
     @app.post("/projects/{pid}/entities/revert")
-    async def revert_entities(pid: PID, body: RevertEntitiesRequest, owner: OwnerHdr = None):
+    async def revert_entities(pid: PID, body: RevertEntitiesRequest, owner: OwnerHdr = None, wait: bool = True):
         _own(pid, owner)
-        if pid in running:
-            raise DiagramBusy("generation is already in progress")
-        return await engine.revert_entities(pid, body.version)
+        return await _accepted(await queue.submit(pid, owner, JobKind.revert_entities, {"version": body.version}), wait)
 
     @app.post("/projects/{pid}/refine")
-    async def refine_project(pid: PID, body: RefineProjectRequest, owner: OwnerHdr = None):
+    async def refine_project(pid: PID, body: RefineProjectRequest, owner: OwnerHdr = None, wait: bool = True):
         _own(pid, owner)
-        if pid in running:
-            raise DiagramBusy("generation is already in progress")
-        return await engine.refine_project(pid, body.instruction)
+        return await _accepted(await queue.submit(pid, owner, JobKind.refine_project, {"instruction": body.instruction}), wait)
 
-    @app.post("/projects/{pid}/generate", status_code=202, response_model=Project)
+    @app.post("/projects/{pid}/generate", status_code=202)
     async def regenerate(pid: PID, body: GenerateRequest | None = None, owner: OwnerHdr = None):
         project = _own(pid, owner)
-        if pid in running or engine.is_busy(pid) or project.status in (ProjectStatus.extracting, ProjectStatus.generating):
+        if queue.active_for_project(pid) or engine.is_busy(pid) or project.status in (ProjectStatus.extracting, ProjectStatus.generating):
             raise DiagramBusy("generation is already in progress")
         body = body or GenerateRequest()
-        _start(pid, body.types, body.reextract)
-        return store.load(pid)
+        job = await queue.submit(pid, owner, JobKind.generate,
+                                 {"types": [t.value for t in body.types] if body.types else None, "reextract": body.reextract})
+        return JSONResponse({**store.load(pid).model_dump(mode="json"), "job_id": job.id}, status_code=202)
+
+    # ------------------------------------------------------------ jobs
+    @app.get("/jobs/{job_id}")
+    async def get_job(job_id: Annotated[str, Path(pattern=r"^[a-f0-9]{12}$")], owner: OwnerHdr = None):
+        job = queue.get(job_id)
+        if job is None or (owner is not None and job.owner != owner):
+            raise HTTPException(404, "job not found")
+        return _job_view(job)
+
+    @app.get("/projects/{pid}/jobs")
+    async def list_jobs(pid: PID, owner: OwnerHdr = None):
+        _own(pid, owner)
+        return [_job_view(j) for j in queue.for_project(pid)]
 
     # ------------------------------------------------------------ diagrams
     @app.get("/projects/{pid}/diagrams/{dtype}")
@@ -254,10 +273,10 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return FileResponse(png, media_type="image/png", filename=f"{dtype.value}.png")
 
     @app.post("/projects/{pid}/diagrams/{dtype}/refine")
-    async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None):
+    async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None, wait: bool = True):
         _own(pid, owner)
-        rec = await engine.refine(pid, dtype, body.instruction)
-        return {"version": rec.version, "attempts": rec.attempts, "record": rec}
+        job = await queue.submit(pid, owner, JobKind.refine_diagram, {"diagram": dtype.value, "instruction": body.instruction})
+        return await _accepted(job, wait)
 
     @app.post("/projects/{pid}/diagrams/{dtype}/revert")
     async def revert(pid: PID, dtype: DiagramType, body: RevertRequest, owner: OwnerHdr = None):

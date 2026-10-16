@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Callable, TypeVar
 
 from .errors import ProjectNotFound
-from .models import DiagramType, Entities, Project, utcnow
+from .models import DiagramType, Entities, Job, Project, utcnow
 
 log = logging.getLogger("archon.store")
 ID_RE = re.compile(r"^[a-f0-9]{12}$")
@@ -120,6 +120,23 @@ class ProjectStore:
         self._olocks.pop(pid, None)
         for k in [k for k in self._dlocks if k[0] == pid]:
             self._dlocks.pop(k, None)
+
+    # ---- jobs
+    def save_job(self, job: Job) -> None:
+        d = self.project_dir(job.project_id) / "jobs"
+        d.mkdir(exist_ok=True)
+        tmp = d / f"{job.id}.json.tmp"
+        tmp.write_text(job.model_dump_json(indent=2), encoding="utf-8")
+        os.replace(tmp, d / f"{job.id}.json")
+
+    def load_jobs(self, pid: str) -> list[Job]:
+        out = []
+        for f in sorted((self.project_dir(pid) / "jobs").glob("*.json")):
+            try:
+                out.append(Job.model_validate_json(f.read_text(encoding="utf-8")))
+            except Exception:  # one corrupt job file must not stop the service
+                log.exception("cannot load job %s", f)
+        return out
 
     # ---- artifacts
     def research_text(self, pid: str) -> str:

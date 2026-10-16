@@ -46,3 +46,7 @@ class DiagramBusy(EngineError):
 
 class NoVersion(EngineError):
     pass
+
+
+class TooManyJobs(EngineError):
+    pass

@@ -280,6 +280,37 @@ class RevertEntitiesRequest(BaseModel):
     version: int = Field(ge=1)
 
 
+class JobKind(str, Enum):
+    generate = "generate"
+    refine_project = "refine_project"
+    refine_diagram = "refine_diagram"
+    revert_entities = "revert_entities"
+
+
+class JobStatus(str, Enum):
+    queued = "queued"
+    running = "running"
+    done = "done"
+    failed = "failed"
+
+
+ACTIVE_JOB_STATUSES = (JobStatus.queued, JobStatus.running)
+
+
+class Job(BaseModel):
+    id: str
+    project_id: str
+    owner: str | None = None
+    kind: JobKind
+    status: JobStatus = JobStatus.queued
+    params: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
 class GenerateRequest(BaseModel):
     types: list[DiagramType] | None = None
     reextract: bool = False
