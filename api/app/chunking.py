@@ -205,6 +205,10 @@ def _merge_scenarios(into: Entities, part: Entities) -> None:
     into.scenarios += [s for s in part.scenarios if norm(s.name) not in have]
 
 
+def _richness(c) -> int:
+    return bool(c.image) + bool(c.host) + len(c.ports) + len(c.volumes) + len(c.networks) + len(c.env_vars)
+
+
 def _merge_deployment(into: Entities, part: Entities) -> None:
     d, p = into.deployment, part.deployment
     d.hosts += [h for h in p.hosts if h not in d.hosts]
@@ -218,6 +222,8 @@ def _merge_deployment(into: Entities, part: Entities) -> None:
         if cur is None:
             d.containers.append(c)
             continue
+        if _richness(c) > _richness(cur):  # the deployment table beats a passing mention: its name is the one to keep
+            cur.name = c.name
         for f in ("component", "image", "host"):
             if not getattr(cur, f) and getattr(c, f):
                 setattr(cur, f, getattr(c, f))

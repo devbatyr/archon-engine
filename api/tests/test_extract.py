@@ -946,7 +946,7 @@ def test_containers_of_one_component_from_different_chunks_are_one_container():
                                                    _cnt("redis-cluster", "Redis Cluster")], networks=["data-net"]))
     MERGERS["extract_deployment"](into, part)
     names = [c.name for c in into.deployment.containers]
-    assert names == ["identity-provider", "postgres", "redis-cluster"]
+    assert names == ["idp-service", "postgres", "redis-cluster"]  # the fuller record names the merged container
     idp = into.deployment.containers[0]
     assert idp.image == "keycloak:24" and idp.networks == ["app-net", "data-net"]  # blanks filled, networks united
     assert into.deployment.networks == ["app-net", "data-net"]
@@ -977,3 +977,15 @@ def test_short_document_prompt_has_no_known_block(settings):
     llm = ScriptableLLM()
     asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
     assert all("ALREADY EXTRACTED" not in c["prompt"] for c in llm.calls)
+
+
+def test_merged_container_keeps_the_name_of_the_fuller_record():
+    # chunk 1 mentions the container in passing, chunk 2 holds the deployment table with image, ports and networks
+    into = _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider")]))
+    table = _cnt("idp-service", "Identity Provider", image="keycloak:24", ports=["8080:8080"], networks=["app-net"])
+    MERGERS["extract_deployment"](into, _ents(deployment=Deployment(containers=[table])))
+    assert [c.name for c in into.deployment.containers] == ["idp-service"]
+    # the other way round nothing changes
+    into = _ents(deployment=Deployment(containers=[_cnt("idp-service", "Identity Provider", image="keycloak:24", networks=["app-net"])]))
+    MERGERS["extract_deployment"](into, _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider")])))
+    assert [c.name for c in into.deployment.containers] == ["idp-service"]
