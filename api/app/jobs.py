@@ -9,6 +9,7 @@ from typing import Any
 from fastapi.encoders import jsonable_encoder
 
 from .config import Settings
+from .events import EventLog, current_job
 from .errors import DiagramBusy, EngineError, TooManyJobs
 from .models import ACTIVE_JOB_STATUSES, DiagramType, Job, JobKind, JobStatus, utcnow
 from .pipeline import Engine
@@ -24,6 +25,7 @@ class JobQueue:
     """
 
     def __init__(self, settings: Settings, store: ProjectStore, engine: Engine):
+        self.events = engine.events
         self.s = settings
         self.store = store
         self.engine = engine
@@ -71,11 +73,13 @@ class JobQueue:
             self._jobs.pop(j.id, None)
 
     # ------------------------------------------------------------ submit
-    async def submit(self, pid: str, owner: str | None, kind: JobKind, params: dict[str, Any] | None = None) -> Job:
+    async def submit(
+        self, pid: str, owner: str | None, kind: JobKind, params: dict[str, Any] | None = None, callback_url: str | None = None
+    ) -> Job:
         if self.active_for_project(pid):
             raise DiagramBusy("project already has an active job; wait for it to finish")
         self.check_owner_limit(owner)
-        job = Job(id=uuid.uuid4().hex[:12], project_id=pid, owner=owner, kind=kind, params=params or {})
+        job = Job(id=uuid.uuid4().hex[:12], project_id=pid, owner=owner, kind=kind, params=params or {}, callback_url=callback_url)
         self._jobs[job.id] = job  # registered before any await: concurrent submits see it
         try:
             if kind == JobKind.generate:
@@ -87,6 +91,7 @@ class JobQueue:
         except BaseException:
             self._jobs.pop(job.id, None)
             raise
+        self.events.register_callback(job.id, callback_url)
         self._pending.append(job.id)
         self._wake.set()
         return job
@@ -119,6 +124,7 @@ class JobQueue:
         self._persist(job)
         raw: Any = None
         exc: BaseException | None = None
+        token = current_job.set(job.id)
         try:
             raw = await self._dispatch(job)
             job.result = jsonable_encoder(raw) if isinstance(raw, dict) else None
@@ -132,8 +138,10 @@ class JobQueue:
             job.status, job.error = JobStatus.failed, str(e) or type(e).__name__
             if not isinstance(e, EngineError):
                 log.exception("job %s crashed", job.id)
+        current_job.reset(token)
         job.finished_at = utcnow()
         self._persist(job)
+        self.events.emit(job.project_id, "job_done", job_id=job.id, kind=job.kind.value, status=job.status.value, error=job.error)
         fut = self._waiters.get(job.id)
         if fut and not fut.done():
             fut.set_exception(exc) if exc else fut.set_result(raw)

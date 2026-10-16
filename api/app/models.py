@@ -262,14 +262,20 @@ class CreateProject(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     prompt: str = Field(min_length=1, max_length=20000)
     research_md: str = Field(min_length=1, max_length=1_000_000)
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")
+
 
 
 class RefineRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=4000)
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")
+
 
 
 class RefineProjectRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=4000)
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")
+
 
 
 class RevertRequest(BaseModel):
@@ -278,6 +284,8 @@ class RevertRequest(BaseModel):
 
 class RevertEntitiesRequest(BaseModel):
     version: int = Field(ge=1)
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")
+
 
 
 class JobKind(str, Enum):
@@ -307,6 +315,7 @@ class Job(BaseModel):
     result: dict[str, Any] | None = None
     error: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
+    callback_url: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
 
@@ -314,3 +323,4 @@ class Job(BaseModel):
 class GenerateRequest(BaseModel):
     types: list[DiagramType] | None = None
     reextract: bool = False
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")

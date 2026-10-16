@@ -5,11 +5,13 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, Path, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .config import Settings
 from .errors import BuildFailed, DiagramBusy, EngineError, LLMError, NoVersion, ProjectNotFound, RendererError, TooManyJobs
+from .events import EventLog
 from .jobs import JobQueue
 from .llm import LLMClient, OllamaClient
 from .models import (
@@ -40,12 +42,18 @@ OwnerHdr = Annotated[
 MAX_UPLOAD = 1_000_000
 
 
-def create_app(settings: Settings | None = None, llm: LLMClient | None = None, renderer: Renderer | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    llm: LLMClient | None = None,
+    renderer: Renderer | None = None,
+    http_client: httpx.AsyncClient | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
     store = ProjectStore(settings.data_dir)
     llm = llm or OllamaClient(settings)
     renderer = renderer or RendererClient(settings)
-    engine = Engine(settings, store, llm, renderer)
+    events = EventLog(store, http_client)
+    engine = Engine(settings, store, llm, renderer, events)
     queue = JobQueue(settings, store, engine)
 
     @asynccontextmanager
@@ -54,6 +62,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         await queue.start()
         yield
         await queue.stop()
+        await events.aclose()
         for c in (llm, renderer):
             aclose = getattr(c, "aclose", None)
             if aclose:
@@ -62,6 +71,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     app = FastAPI(title="Archon Engine", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
     app.state.queue = queue
+    app.state.events = events
 
     if settings.api_token:
         token = settings.api_token.encode()
@@ -145,11 +155,11 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return JSONResponse(body, status_code=200 if llm_ok and r_ok else 503)
 
     # ------------------------------------------------------------ projects
-    async def _create_and_generate(prompt: str, research: str, name: str | None, owner: str | None):
+    async def _create_and_generate(prompt: str, research: str, name: str | None, owner: str | None, callback_url: str | None = None):
         queue.check_owner_limit(owner)  # before the project exists: a rejected request leaves nothing behind
         project = await engine.create_project(prompt, research, name, owner)
         try:
-            job = await queue.submit(project.id, owner, JobKind.generate)
+            job = await queue.submit(project.id, owner, JobKind.generate, callback_url=callback_url)
         except BaseException:
             store.delete(project.id)
             raise
@@ -157,7 +167,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
 
     @app.post("/projects", status_code=202)
     async def create_project(body: CreateProject, owner: OwnerHdr = None):
-        return await _create_and_generate(body.prompt, body.research_md, body.name, owner)
+        return await _create_and_generate(body.prompt, body.research_md, body.name, owner, body.callback_url)
 
     @app.post("/projects/upload", status_code=202)
     async def create_project_upload(
@@ -165,6 +175,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         research: Annotated[UploadFile, File(description="research.md")],
         name: Annotated[str | None, Form()] = None,
         owner: OwnerHdr = None,
+        callback_url: Annotated[str | None, Form(max_length=2000, pattern=r"^https?://")] = None,
     ):
         raw = await research.read(MAX_UPLOAD + 1)
         if len(raw) > MAX_UPLOAD:
@@ -175,7 +186,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
             raise HTTPException(400, "research file must be UTF-8 text")
         if not text.strip():
             raise HTTPException(400, "research file is empty")
-        return await _create_and_generate(prompt, text, name, owner)
+        return await _create_and_generate(prompt, text, name, owner, callback_url)
 
     @app.get("/projects")
     async def list_projects(owner: OwnerHdr = None):
@@ -192,6 +203,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
             raise DiagramBusy("project is being processed; try again later")
         store.delete(pid)
         queue.forget(pid)
+        events.forget(pid)
 
     @app.get("/projects/{pid}/entities")
     async def get_entities(pid: PID, version: Annotated[int | None, Query(ge=1)] = None, owner: OwnerHdr = None):
@@ -213,12 +225,12 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     @app.post("/projects/{pid}/entities/revert")
     async def revert_entities(pid: PID, body: RevertEntitiesRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
-        return await _accepted(await queue.submit(pid, owner, JobKind.revert_entities, {"version": body.version}), wait)
+        return await _accepted(await queue.submit(pid, owner, JobKind.revert_entities, {"version": body.version}, body.callback_url), wait)
 
     @app.post("/projects/{pid}/refine")
     async def refine_project(pid: PID, body: RefineProjectRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
-        return await _accepted(await queue.submit(pid, owner, JobKind.refine_project, {"instruction": body.instruction}), wait)
+        return await _accepted(await queue.submit(pid, owner, JobKind.refine_project, {"instruction": body.instruction}, body.callback_url), wait)
 
     @app.post("/projects/{pid}/generate", status_code=202)
     async def regenerate(pid: PID, body: GenerateRequest | None = None, owner: OwnerHdr = None):
@@ -227,7 +239,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
             raise DiagramBusy("generation is already in progress")
         body = body or GenerateRequest()
         job = await queue.submit(pid, owner, JobKind.generate,
-                                 {"types": [t.value for t in body.types] if body.types else None, "reextract": body.reextract})
+                                 {"types": [t.value for t in body.types] if body.types else None, "reextract": body.reextract}, body.callback_url)
         return JSONResponse({**store.load(pid).model_dump(mode="json"), "job_id": job.id}, status_code=202)
 
     # ------------------------------------------------------------ jobs
@@ -237,6 +249,17 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         if job is None or (owner is not None and job.owner != owner):
             raise HTTPException(404, "job not found")
         return _job_view(job)
+
+    @app.get("/projects/{pid}/events")
+    async def get_events(
+        pid: PID,
+        after: Annotated[int, Query(ge=0, description="return events with n > after")] = 0,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+        owner: OwnerHdr = None,
+    ):
+        _own(pid, owner)
+        evs = events.read(pid, after, limit)
+        return {"events": evs, "last": evs[-1]["n"] if evs else after}
 
     @app.get("/projects/{pid}/jobs")
     async def list_jobs(pid: PID, owner: OwnerHdr = None):
@@ -275,7 +298,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
     @app.post("/projects/{pid}/diagrams/{dtype}/refine")
     async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
-        job = await queue.submit(pid, owner, JobKind.refine_diagram, {"diagram": dtype.value, "instruction": body.instruction})
+        job = await queue.submit(pid, owner, JobKind.refine_diagram, {"diagram": dtype.value, "instruction": body.instruction}, body.callback_url)
         return await _accepted(job, wait)
 
     @app.post("/projects/{pid}/diagrams/{dtype}/revert")

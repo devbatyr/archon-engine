@@ -426,6 +426,7 @@ async def extract_entities(
     settings: Settings,
     prompt: str,
     research: str,
+    progress: Callable[[str, str], Any] | None = None,
 ) -> tuple[Entities, list[str], list[CallMetric]]:
     """Extract architectural entities in 5 targeted stages.
 
@@ -445,8 +446,13 @@ async def extract_entities(
     if clipped:
         warnings.append(f"research.md was shortened to {settings.max_research_chars} chars to fit the context window")
 
+    async def note(kind: str, name: str) -> None:
+        if progress:
+            await progress(kind, name)
+
     entities = Entities()
     for stage in STAGES:
+        await note("started", stage.name)
         await _execute_stage(
             stage,
             llm,
@@ -458,6 +464,7 @@ async def extract_entities(
             warnings,
             attempt=1,
         )
+        await note("done", stage.name)
 
     # Deterministic normalization and integrity validation loop (Phase 1.5/1b)
     entities = normalize_component_kinds_and_externals(entities)
@@ -563,6 +570,8 @@ async def extract_entities(
         warnings.append(f"entities: {warn.message}")
 
     if prompts.detect_document_language(text) == "ru":
+        await note("started", "localize_labels")
         await localize_labels(llm, settings, entities, metrics, warnings)
+        await note("done", "localize_labels")
 
     return entities, warnings, metrics

@@ -22,6 +22,7 @@ from .errors import (
     NoVersion,
     ProjectNotFound,
 )
+from .events import EventLog
 from .extract import extract_entities
 from .llm import LLMClient, LLMResult
 from .models import (
@@ -60,7 +61,8 @@ def recompute_status(p: Project) -> None:
 
 
 class Engine:
-    def __init__(self, settings: Settings, store: ProjectStore, llm: LLMClient, renderer: Renderer):
+    def __init__(self, settings: Settings, store: ProjectStore, llm: LLMClient, renderer: Renderer, events: EventLog | None = None):
+        self.events = events or EventLog(store)
         self.s = settings
         self.store = store
         self.llm = llm
@@ -130,8 +132,10 @@ class Engine:
             else:
                 entities = self.store.load_entities(pid)
                 assert entities is not None
+            self.events.emit(pid, "stage_started", stage="render")
             for t in targets:
                 await self._generate_one(pid, t, entities, entities_version=project.entities_version)
+            self.events.emit(pid, "stage_done", stage="render")
         except EngineError as e:
             log.warning("generation failed for %s: %s", pid, e)
             await self._finish(pid, error=str(e))
@@ -158,7 +162,10 @@ class Engine:
         project = self.store.load(pid)
         research_text = self.store.research_text(pid)
         try:
-            entities, warnings, metrics = await extract_entities(self.llm, self.s, project.prompt, research_text)
+            async def progress(kind: str, name: str) -> None:
+                self.events.emit(pid, f"stage_{kind}", stage=name)
+
+            entities, warnings, metrics = await extract_entities(self.llm, self.s, project.prompt, research_text, progress)
             for w in warnings:
                 await self._warn(pid, w)
             for m in metrics:
@@ -293,6 +300,7 @@ class Engine:
             st.status = DiagramStatus.ready if st.current_version else DiagramStatus.failed
 
         await self.store.mutate(pid, fn)
+        self.events.emit(pid, "diagram_failed", diagram=dtype.value, error=msg)
 
     # ------------------------------------------------------------ core loop
     async def _build(
@@ -379,7 +387,9 @@ class Engine:
             st.updated_at = utcnow()
             return rec
 
-        return await self.store.mutate(pid, fn)
+        rec = await self.store.mutate(pid, fn)
+        self.events.emit(pid, "diagram_ready", diagram=dtype.value, version=rec.version, kind=kind.value, entities_version=entities_version)
+        return rec
 
     # ------------------------------------------------------------ iteration
     def _require_version(self, pid: str, dtype: DiagramType) -> tuple[Project, int]:
@@ -398,11 +408,13 @@ class Engine:
             entities = self.store.load_entities(pid) or Entities()
             current = self.store.read_mmd(pid, dtype, cur)
             system, user = prompts.refine_prompt(dtype, current, instruction, project.prompt, entities)
+            self.events.emit(pid, "stage_started", stage="refine")
             try:
                 code, attempts, png = await self._build(pid, dtype, system, user, stage="refine")
             except EngineError as e:
                 await self._record_failure(pid, dtype, e)  # current version stays untouched
                 raise
+            self.events.emit(pid, "stage_done", stage="refine")
             try:
                 return await self._commit(
                     pid, dtype, code, png, VersionKind.manual, instruction, cur, attempts,
@@ -480,6 +492,7 @@ class Engine:
         attempts = self.s.max_repair_attempts + 1
         user_prompt = user_base
 
+        self.events.emit(pid, "stage_started", stage="patch")
         for attempt in range(1, attempts + 1):
             try:
                 res = await self.llm.generate(system, user_prompt, schema=schema)
@@ -526,6 +539,7 @@ class Engine:
         if patched_entities is None or patch is None:
             raise EngineError("Failed to apply project refinement: could not produce valid patch")
 
+        self.events.emit(pid, "stage_done", stage="patch")
         sha = entities_sha(patched_entities)
         if sha == entities_sha(entities):
             log.info("refine_project for %s changed nothing (sha %s); no new entities version", pid, sha)
@@ -579,6 +593,7 @@ class Engine:
         project = self.store.load(pid)
         rendered: list[str] = []
         unrendered: list[dict[str, str | None]] = []
+        self.events.emit(pid, "stage_started", stage="render")
         for dtype in dtypes:
             if project.diagrams[dtype].detached:
                 log.info("skipping detached diagram %s", dtype.value)
@@ -588,6 +603,7 @@ class Engine:
             else:
                 err = self.store.load(pid).diagrams[dtype].last_error
                 unrendered.append({"diagram": dtype.value, "reason": "failed", "error": err})
+        self.events.emit(pid, "stage_done", stage="render")
         return rendered, unrendered
 
     async def revert_entities(self, pid: str, target_version: int) -> dict[str, Any]:

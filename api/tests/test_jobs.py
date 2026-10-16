@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.config import Settings
+from app.models import DiagramType
 
 from .conftest import FakeLLM, FakeRenderer, wait_done
 
@@ -175,3 +176,147 @@ def test_entities_revert_and_diagram_refine_are_202_and_wait_true_keeps_old_body
         assert old.status_code == 200 and old.json()["entities_version"] == 3 and "job_id" not in old.json()
         old = c.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "y"})
         assert old.status_code == 200 and old.json()["version"] == 4
+
+
+# ---------------------------------------------------------------- 4.5: events and callbacks
+import httpx
+
+
+def events(c: TestClient, pid: str, after: int = 0) -> dict:
+    return c.get(f"/projects/{pid}/events", params={"after": after}).json()
+
+
+def test_generation_events_in_order_with_job_id(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        evs = events(c, p["id"])["events"]
+        assert [e["n"] for e in evs] == list(range(1, len(evs) + 1))
+        assert {e["job_id"] for e in evs} == {p["job_id"]}
+        kinds = [(e["type"], e["data"].get("stage") or e["data"].get("diagram")) for e in evs]
+        stages = [k for k in kinds if k[0].startswith("stage_")]
+        assert stages[0] == ("stage_started", "extract_system") and ("stage_done", "extract_system") in stages
+        assert stages[-1] == ("stage_done", "render")
+        ready = [e["data"]["diagram"] for e in evs if e["type"] == "diagram_ready"]
+        assert sorted(ready) == sorted(t.value for t in DiagramType)
+        assert evs[-1]["type"] == "job_done" and evs[-1]["data"]["status"] == "done"
+        # ready events come between render started and job_done
+        assert kinds.index(("stage_started", "render")) < kinds.index(("diagram_ready", ready[0])) < len(kinds) - 1
+
+
+def test_events_after_returns_only_newer_and_last(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        allev = events(c, p["id"])
+        mid = allev["events"][2]["n"]
+        tail = events(c, p["id"], after=mid)
+        assert [e["n"] for e in tail["events"]] == [e["n"] for e in allev["events"] if e["n"] > mid]
+        assert tail["last"] == allev["last"]
+        empty = events(c, p["id"], after=allev["last"])
+        assert empty == {"events": [], "last": allev["last"]}
+
+
+def test_events_are_owner_isolated(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c, "tg:1")
+        wait_job(c, p["job_id"])
+        assert c.get(f"/projects/{p['id']}/events", headers={"X-Archon-Owner": "tg:1"}).status_code == 200
+        assert c.get(f"/projects/{p['id']}/events", headers={"X-Archon-Owner": "tg:2"}).status_code == 404
+
+
+def test_failed_diagram_emits_diagram_failed(tmp_path, monkeypatch):
+    import app.pipeline as pl
+
+    monkeypatch.setattr(pl, "render_diagram", lambda dt, ent: (_ for _ in ()).throw(ValueError("no data")))
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        evs = events(c, p["id"])["events"]
+        assert any(e["type"] == "diagram_failed" and "no data" in e["data"]["error"] for e in evs)
+
+
+def test_refine_events_and_job_done_failed(tmp_path):
+    llm = FakeLLM()
+    with make(tmp_path, llm) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        last = events(c, p["id"])["last"]
+        r = c.post(f"/projects/{p['id']}/entities/revert", json={"version": 99})
+        wait_job(c, r.json()["job_id"])
+        evs = events(c, p["id"], after=last)["events"]
+        assert [e["type"] for e in evs] == ["job_done"] and evs[0]["data"]["status"] == "failed" and "99" in evs[0]["data"]["error"]
+        llm.script = ['{"summary_of_changes": "x", "operations": [{"op": "update", "section": "summary", "payload": {"summary": "new text"}}]}']
+        r = c.post(f"/projects/{p['id']}/refine", json={"instruction": "change summary"})
+        wait_job(c, r.json()["job_id"])
+        types = [(e["type"], e["data"].get("stage")) for e in events(c, p["id"], after=last)["events"]]
+        assert ("stage_started", "patch") in types and ("stage_done", "patch") in types and types[-1][0] == "job_done"
+
+
+class Receiver:
+    def __init__(self, fail_first: int = 0, always_fail: bool = False) -> None:
+        self.got: list[dict] = []
+        self.calls = 0
+        self.fail_first, self.always_fail = fail_first, always_fail
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.calls += 1
+        if self.always_fail or self.calls <= self.fail_first:
+            return httpx.Response(500)
+        import json as _j
+
+        self.got.append(_j.loads(request.content))
+        return httpx.Response(200)
+
+
+def make_cb(tmp_path, receiver: Receiver) -> TestClient:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(receiver))
+    c = TestClient(create_app(Settings(data_dir=tmp_path, max_repair_attempts=2), FakeLLM(), FakeRenderer(tmp_path), http_client=http))
+    c.app.state.events.delay = 0.01
+    return c
+
+
+def wait_for(cond, timeout: float = 5.0) -> None:
+    end = time.time() + timeout
+    while time.time() < end:
+        if cond():
+            return
+        time.sleep(0.02)
+    raise AssertionError("condition not met")
+
+
+def test_callback_receives_all_job_events_in_order(tmp_path):
+    rec = Receiver()
+    with make_cb(tmp_path, rec) as c:
+        r = c.post("/projects", json={**BODY, "callback_url": "http://bot.local/hook"})
+        p = r.json()
+        wait_job(c, p["job_id"])
+        wait_for(lambda: rec.got and rec.got[-1]["event"]["type"] == "job_done")
+        polled = events(c, p["id"])["events"]
+        assert [g["event"]["n"] for g in rec.got] == [e["n"] for e in polled]
+        assert all(g["job_id"] == p["job_id"] and g["project_id"] == p["id"] for g in rec.got)
+
+
+def test_callback_is_retried_then_succeeds(tmp_path):
+    rec = Receiver(fail_first=2)
+    with make_cb(tmp_path, rec) as c:
+        p = c.post("/projects", json={**BODY, "callback_url": "http://bot.local/hook"}).json()
+        wait_for(lambda: rec.got and rec.got[-1]["event"]["type"] == "job_done")
+        assert rec.got[0]["event"]["n"] == 1  # the first event was not lost by the two failures
+        assert rec.calls == len(rec.got) + 2
+
+
+def test_dead_callback_does_not_affect_pipeline(tmp_path):
+    rec = Receiver(always_fail=True)
+    with make_cb(tmp_path, rec) as c:
+        p = c.post("/projects", json={**BODY, "callback_url": "http://bot.local/hook"}).json()
+        j = wait_job(c, p["job_id"])
+        assert j["status"] == "done" and wait_done(c, p["id"])["status"] == "ready"
+        wait_for(lambda: rec.calls >= 3)  # retried 3 times for the first event
+        assert not rec.got
+        assert events(c, p["id"])["events"][-1]["type"] == "job_done"
+
+
+def test_callback_url_must_be_http(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        assert c.post("/projects", json={**BODY, "callback_url": "file:///etc/passwd"}).status_code == 422
