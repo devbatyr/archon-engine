@@ -4,7 +4,7 @@ Backend-сервис, который по текстовому запросу и
 
 LLM работает только на этапе понимания текста: она извлекает модель (`entities`) и превращает инструкции правки в патч к этой модели. Диаграммы строятся из модели детерминированным кодом, поэтому имена совпадают во всех 5 схемах, а узлов, которых нет в модели, не бывает.
 
-Статус: фазы 0–4 из `ROADMAP.md` выполнены (владельцы, токен, очередь job'ов, события). Дальше — фаза 5 (длинные документы).
+Статус: фазы 0–5 из `ROADMAP.md` выполнены (в том числе владельцы, токен, очередь job'ов, события и чанкование длинных документов).
 
 ---
 
@@ -62,7 +62,11 @@ flowchart TB
 
 ### 1. Извлечение entities (LLM, 5 стадий) — `extract.py`
 
-`research.md` длиннее `MAX_RESEARCH_CHARS` (20 000) обрезается `clip_text`: 65% начала и конец. В проект пишется warning «shortened». Чанкование — фаза 5.
+Документ, который помещается в `MAX_RESEARCH_CHARS` (20 000 символов), обрабатывается целиком: один чанк, пять вызовов LLM. Более длинный не обрезается, а режется на чанки по markdown-заголовкам (`chunking.py`): секции упаковываются подряд в чанки не длиннее лимита, слишком длинная секция делится по абзацам, строкам и, в крайнем случае, символам; ничего не теряется.
+- Стадия 1 (`extract_system`) читает **все** чанки, затем код сливает результаты: акторы, внешние системы и компоненты дедуплицируются по нормализованному имени (регистр, пробелы и знаки не важны; побеждает первый чанк, пустые поля дополняются из следующих, более конкретный `kind` вытесняет умолчание `service`).
+- Стадии 2–5 получают объединённый список имён и читают только **релевантные** чанки (не больше 5): для связей — те, где встречаются минимум два известных имени; для данных, сценариев и развёртывания — те, где больше всего соответствующих ключевых слов (таблицы/поля, шаги/сценарии, контейнеры/сети/образы). Если ничего не подошло, берётся первый чанк. Результаты чанков сливаются кодом (связи — `deduplicate_relations`, таблицы и контейнеры — по имени с объединением полей и сетей).
+- Если один чанк не разобрался, остальные сохраняются, в проект пишется warning `… skipped chunk i/n …`. Предупреждения «shortened» больше нет.
+- Цена: на документе в N чанков стадия 1 делает N вызовов, остальные — до 5 каждая. На `long_document` (86 тыс. символов) прогон занимает около 5 минут против 2 минут при обрезке.
 
 | Стадия | Что извлекает | Ограничения схемы |
 |---|---|---|
@@ -259,7 +263,7 @@ data/projects/<id>/
 
 ```bash
 docker compose build
-docker compose --profile tools run --rm tests                 # все тесты (234), включая render-тесты через настоящий mmdc
+docker compose --profile tools run --rm tests                 # все тесты (242), включая render-тесты через настоящий mmdc
 docker compose --profile tools run --rm tests pytest -m render  # только интеграция с renderer
 ```
 
@@ -282,7 +286,7 @@ docker compose --profile tools run --rm eval [--case lavka] [--repeat 3] [--outp
 OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavka   # другая модель
 ```
 
-- **Кейсы** (`evals/cases/<name>/{prompt.txt,research.md,expected.json}`): `lavka`, `iot_streaming`, `saas_multitenant`, `monolith_db`, `long_document` (86k символов) и held-out `hr_booking`, `media_streaming`.
+- **Кейсы** (`evals/cases/<name>/{prompt.txt,research.md,expected.json}`): `lavka`, `iot_streaming`, `saas_multitenant`, `monolith_db`, длинные `long_document` (86k символов) и `long_logistics` (27k, синтетический, см. `evals/cases/long_logistics/NOTES.md`) и held-out `hr_booking`, `media_streaming`.
 - **Метрики:** recall/precision по акторам, внешним системам, компонентам и их `kind`, связям (направленным и без направления), таблицам, FK-связям, контейнерам, плюс `label_language_match`.
 - **Baseline** — `evals/results/baseline_v3.json` (`gemma4:12b`, 3 повтора), описание — в `evals/BASELINE.md`. По 5 основным кейсам: связи R 0.83 / P 0.82, компоненты 0.96 / 1.00, контейнеры 0.87 / 0.91; held-out — 1.00. Один кейс занимает примерно 60–110 с.
 
@@ -304,7 +308,7 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 | `ARCHON_OWNER` | пусто | только для CLI: заголовок `X-Archon-Owner` |
 | `MAX_JOBS_PER_OWNER` | `2` | активных job'ов на владельца (с заголовком `X-Archon-Owner`) |
 | `MAX_PNG_WIDTH` / `MAX_PNG_HEIGHT` | `2400` / `4800` | предел размера PNG в renderer, px |
-| `MAX_RESEARCH_CHARS` | `20000` | порог обрезки `research.md` |
+| `MAX_RESEARCH_CHARS` | `20000` | размер чанка: документ не длиннее идёт одним вызовом на стадию, длиннее — делится на чанки |
 | `MAX_REPAIR_ATTEMPTS` | `2` | попыток починки (стадии извлечения, патч, LLM-fallback) |
 | `RENDERER_URL` / `RENDERER_TIMEOUT` | `http://renderer:8081` / `120` | сайдкар mmdc |
 | `DATA_DIR` | `/data` | каталог данных в контейнере |
@@ -319,7 +323,8 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 api/app/
   main.py            FastAPI-эндпоинты и обработчики ошибок
   pipeline.py        Engine: генерация, refine проекта и диаграмм, версии, recovery
-  extract.py         5 стадий извлечения, clip_text
+  extract.py         5 стадий извлечения (по чанкам для длинных документов)
+  chunking.py        разбиение по заголовкам, выбор релевантных чанков, слияние результатов
   extraction_models.py  схемы ответов стадий
   entities_check.py  нормализация и валидатор entities
   patch.py           применение EntitiesPatch, каскады, карта «раздел → диаграммы»

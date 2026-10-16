@@ -860,3 +860,28 @@ def test_short_document_still_makes_exactly_five_calls(settings):
     asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
     assert len(llm.calls) == 5
     assert "Short research" in llm.calls[0]["prompt"]
+
+
+# ---------------------------------------------------------------- phase 5.2: a document that fits is one chunk, as before
+def test_document_at_the_limit_is_one_chunk_and_one_char_more_is_two():
+    doc = "# T\n" + "x" * 96
+    assert len(split_chunks(doc, 100)) == 1
+    assert len(split_chunks(doc + "y", 100)) == 2
+
+
+def test_fitting_document_gets_the_same_prompts_as_before_chunking(settings):
+    from app.extract import STAGES, _build_system_prompt
+
+    research = "# Research\nSome text about a shop with a gateway."
+    llm = ScriptableLLM()
+    asyncio.run(extract_entities(llm, settings, "Create arch", research))
+    assert len(llm.calls) == 5
+    assert llm.calls[0]["prompt"] == _build_system_prompt("Create arch", research, Entities())  # the whole text, untouched
+    assert all(research in c["prompt"] for c in llm.calls)
+    assert [s.name for s in STAGES][0] == "extract_system"
+
+
+def test_fitting_document_has_no_chunk_warnings(settings):
+    llm = ScriptableLLM()
+    _, warnings, _ = asyncio.run(extract_entities(llm, settings, "Create arch", "# R\nShort"))
+    assert not any("chunk" in w or "shortened" in w for w in warnings)

@@ -1,0 +1,396 @@
+{
+  "system_name": "Cargolane Parcel Logistics Platform",
+  "actors": [
+    {
+      "name": "Shipper",
+      "aliases": [
+        "shipper",
+        "merchant"
+      ]
+    },
+    {
+      "name": "Courier",
+      "aliases": [
+        "courier",
+        "driver"
+      ]
+    },
+    {
+      "name": "Warehouse Operator",
+      "aliases": [
+        "warehouse operator",
+        "operator"
+      ]
+    },
+    {
+      "name": "Support Agent",
+      "aliases": [
+        "support agent",
+        "agent"
+      ]
+    }
+  ],
+  "external_systems": [
+    {
+      "name": "Global Carrier API",
+      "aliases": [
+        "global carrier api",
+        "carrier api",
+        "carrier"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "aliases": [
+        "stripe"
+      ]
+    },
+    {
+      "name": "Mapbox",
+      "aliases": [
+        "mapbox"
+      ]
+    },
+    {
+      "name": "Vonage",
+      "aliases": [
+        "vonage",
+        "sms gateway"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Public API Gateway",
+      "aliases": [
+        "public api gateway",
+        "api gateway",
+        "kong",
+        "gateway"
+      ],
+      "kind": "gateway"
+    },
+    {
+      "name": "Shipment Service",
+      "aliases": [
+        "shipment service"
+      ],
+      "kind": "service"
+    },
+    {
+      "name": "Tracking Service",
+      "aliases": [
+        "tracking service"
+      ],
+      "kind": "service"
+    },
+    {
+      "name": "Apache Kafka",
+      "aliases": [
+        "apache kafka",
+        "kafka"
+      ],
+      "kind": "broker"
+    },
+    {
+      "name": "Route Optimizer Worker",
+      "aliases": [
+        "route optimizer worker",
+        "route optimizer",
+        "optimizer"
+      ],
+      "kind": "worker"
+    },
+    {
+      "name": "Label Printing Worker",
+      "aliases": [
+        "label printing worker",
+        "label printing",
+        "label worker",
+        "label printer"
+      ],
+      "kind": "worker"
+    },
+    {
+      "name": "Billing Service",
+      "aliases": [
+        "billing service",
+        "billing"
+      ],
+      "kind": "service"
+    },
+    {
+      "name": "Warehouse Scanner Service",
+      "aliases": [
+        "warehouse scanner service",
+        "scanner service",
+        "scanner"
+      ],
+      "kind": "service"
+    },
+    {
+      "name": "Notification Worker",
+      "aliases": [
+        "notification worker"
+      ],
+      "kind": "worker"
+    },
+    {
+      "name": "Redis",
+      "aliases": [
+        "redis",
+        "redis cluster"
+      ],
+      "kind": "cache"
+    },
+    {
+      "name": "Core PostgreSQL",
+      "aliases": [
+        "core postgresql",
+        "postgresql",
+        "postgres"
+      ],
+      "kind": "database"
+    }
+  ],
+  "relations": [
+    {
+      "source": "Shipper",
+      "target": "Public API Gateway"
+    },
+    {
+      "source": "Courier",
+      "target": "Public API Gateway"
+    },
+    {
+      "source": "Warehouse Operator",
+      "target": "Warehouse Scanner Service"
+    },
+    {
+      "source": "Public API Gateway",
+      "target": "Shipment Service"
+    },
+    {
+      "source": "Public API Gateway",
+      "target": "Tracking Service"
+    },
+    {
+      "source": "Shipment Service",
+      "target": "Core PostgreSQL"
+    },
+    {
+      "source": "Shipment Service",
+      "target": "Apache Kafka"
+    },
+    {
+      "source": "Warehouse Scanner Service",
+      "target": "Apache Kafka"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Route Optimizer Worker"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Notification Worker"
+    },
+    {
+      "source": "Route Optimizer Worker",
+      "target": "Mapbox"
+    },
+    {
+      "source": "Label Printing Worker",
+      "target": "Global Carrier API"
+    },
+    {
+      "source": "Billing Service",
+      "target": "Stripe"
+    },
+    {
+      "source": "Billing Service",
+      "target": "Core PostgreSQL"
+    },
+    {
+      "source": "Notification Worker",
+      "target": "Vonage"
+    },
+    {
+      "source": "Tracking Service",
+      "target": "Redis"
+    },
+    {
+      "source": "Tracking Service",
+      "target": "Core PostgreSQL"
+    }
+  ],
+  "data_entities": [
+    {
+      "name": "warehouses",
+      "aliases": [
+        "warehouses"
+      ]
+    },
+    {
+      "name": "routes",
+      "aliases": [
+        "routes"
+      ]
+    },
+    {
+      "name": "shipments",
+      "aliases": [
+        "shipments"
+      ]
+    },
+    {
+      "name": "parcels",
+      "aliases": [
+        "parcels"
+      ]
+    },
+    {
+      "name": "tracking_events",
+      "aliases": [
+        "tracking_events",
+        "tracking events"
+      ]
+    },
+    {
+      "name": "invoices",
+      "aliases": [
+        "invoices"
+      ]
+    }
+  ],
+  "data_relations": [
+    {
+      "source": "routes",
+      "target": "shipments"
+    },
+    {
+      "source": "shipments",
+      "target": "parcels"
+    },
+    {
+      "source": "warehouses",
+      "target": "parcels"
+    },
+    {
+      "source": "parcels",
+      "target": "tracking_events"
+    },
+    {
+      "source": "shipments",
+      "target": "invoices"
+    }
+  ],
+  "containers": [
+    {
+      "name": "api-gateway",
+      "networks": [
+        "public-net",
+        "app-net"
+      ],
+      "aliases": [
+        "gateway",
+        "kong"
+      ]
+    },
+    {
+      "name": "shipment-service",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "shipment"
+      ]
+    },
+    {
+      "name": "tracking-service",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "tracking"
+      ]
+    },
+    {
+      "name": "route-optimizer",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "optimizer"
+      ]
+    },
+    {
+      "name": "label-printer",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "label"
+      ]
+    },
+    {
+      "name": "billing-service",
+      "networks": [
+        "app-net",
+        "data-net"
+      ],
+      "aliases": [
+        "billing"
+      ]
+    },
+    {
+      "name": "scanner-service",
+      "networks": [
+        "app-net"
+      ],
+      "aliases": [
+        "scanner"
+      ]
+    },
+    {
+      "name": "notification-worker",
+      "networks": [
+        "app-net"
+      ],
+      "aliases": [
+        "notification-worker"
+      ]
+    },
+    {
+      "name": "kafka",
+      "networks": [
+        "app-net"
+      ],
+      "aliases": [
+        "kafka"
+      ]
+    },
+    {
+      "name": "postgres",
+      "networks": [
+        "data-net"
+      ],
+      "aliases": [
+        "postgresql",
+        "postgres"
+      ]
+    },
+    {
+      "name": "redis",
+      "networks": [
+        "data-net"
+      ],
+      "aliases": [
+        "redis"
+      ]
+    }
+  ]
+}
