@@ -1,0 +1,94 @@
+ Container archon-engine-eval-run-5a4b10760ca2 Creating 
+ Container archon-engine-eval-run-5a4b10760ca2 Created 
+Running extraction eval on gemma4:12b (http://192.168.1.20:11434) with repeat=3...
+Cases to evaluate: ['hr_booking', 'iot_streaming', 'lavka', 'long_document', 'long_logistics', 'media_streaming', 'monolith_db', 'saas_multitenant']
+
+--- Evaluating case: hr_booking (run 1/3) ---
+Done hr_booking (run 1/3) in 67.02s (tokens: in=7817, out=4495)
+
+--- Evaluating case: hr_booking (run 2/3) ---
+Done hr_booking (run 2/3) in 63.18s (tokens: in=7816, out=4471)
+
+--- Evaluating case: hr_booking (run 3/3) ---
+Done hr_booking (run 3/3) in 62.02s (tokens: in=7830, out=4487)
+
+--- Evaluating case: iot_streaming (run 1/3) ---
+Done iot_streaming (run 1/3) in 78.54s (tokens: in=7867, out=5627)
+
+--- Evaluating case: iot_streaming (run 2/3) ---
+Done iot_streaming (run 2/3) in 74.89s (tokens: in=7839, out=5496)
+
+--- Evaluating case: iot_streaming (run 3/3) ---
+Done iot_streaming (run 3/3) in 74.37s (tokens: in=7846, out=5528)
+
+--- Evaluating case: lavka (run 1/3) ---
+Done lavka (run 1/3) in 62.14s (tokens: in=5597, out=4451)
+
+--- Evaluating case: lavka (run 2/3) ---
+Done lavka (run 2/3) in 60.77s (tokens: in=5599, out=4491)
+
+--- Evaluating case: lavka (run 3/3) ---
+Done lavka (run 3/3) in 60.34s (tokens: in=5598, out=4468)
+
+--- Evaluating case: long_document (run 1/3) ---
+Done long_document (run 1/3) in 282.37s (tokens: in=62877, out=19044)
+
+--- Evaluating case: long_document (run 2/3) ---
+Done long_document (run 2/3) in 292.77s (tokens: in=63214, out=20221)
+
+--- Evaluating case: long_document (run 3/3) ---
+Done long_document (run 3/3) in 286.08s (tokens: in=62957, out=19798)
+
+--- Evaluating case: long_logistics (run 1/3) ---
+Done long_logistics (run 1/3) in 154.34s (tokens: in=38082, out=10585)
+
+--- Evaluating case: long_logistics (run 2/3) ---
+Done long_logistics (run 2/3) in 145.61s (tokens: in=33437, out=10444)
+
+--- Evaluating case: long_logistics (run 3/3) ---
+Done long_logistics (run 3/3) in 146.57s (tokens: in=33437, out=10446)
+
+--- Evaluating case: media_streaming (run 1/3) ---
+Done media_streaming (run 1/3) in 72.02s (tokens: in=7812, out=4992)
+
+--- Evaluating case: media_streaming (run 2/3) ---
+Done media_streaming (run 2/3) in 68.11s (tokens: in=7812, out=4931)
+
+--- Evaluating case: media_streaming (run 3/3) ---
+Done media_streaming (run 3/3) in 64.81s (tokens: in=7398, out=4784)
+
+--- Evaluating case: monolith_db (run 1/3) ---
+Done monolith_db (run 1/3) in 61.09s (tokens: in=6199, out=4228)
+
+--- Evaluating case: monolith_db (run 2/3) ---
+Done monolith_db (run 2/3) in 59.25s (tokens: in=6195, out=4317)
+
+--- Evaluating case: monolith_db (run 3/3) ---
+Done monolith_db (run 3/3) in 58.01s (tokens: in=6189, out=4202)
+
+--- Evaluating case: saas_multitenant (run 1/3) ---
+Done saas_multitenant (run 1/3) in 83.59s (tokens: in=7415, out=6054)
+
+--- Evaluating case: saas_multitenant (run 2/3) ---
+Done saas_multitenant (run 2/3) in 79.24s (tokens: in=7389, out=5919)
+
+--- Evaluating case: saas_multitenant (run 3/3) ---
+Done saas_multitenant (run 3/3) in 78.01s (tokens: in=7386, out=5852)
+
+
+=====================================================================================================================================================================================
+Case             | Time   | P-Tok | C-Tok |   actors    |   ext_sys   | components  |  comp_kind  |  relations  |  rel_undir  |  data_ent   |  data_rel   | containers  | lang_match 
+=====================================================================================================================================================================================
+hr_booking       | 64.1 s | 7821  | 4484  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.86 (0.86) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+iot_streaming    | 75.9 s | 7850  | 5550  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.78 (0.78) | 0.80 (0.73) | 0.87 (0.80) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+lavka            | 61.1 s | 5598  | 4470  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.88 (0.88) | 0.92 (0.92) | 0.92 (0.92) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+long_document    | 287.1s | 63016 | 19687 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.93 (0.93) | 0.92 (0.90) | 0.92 (0.90) | 1.00 (1.00) | 1.00 (1.00) | 0.93 (0.93) | 1.00 (1.00)
+long_logistics   | 148.8s | 34985 | 10491 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+media_streaming  | 68.3 s | 7674  | 4902  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.88 (0.88) | 1.00 (1.00)
+monolith_db      | 59.5 s | 6194  | 4249  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.90 (0.90) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.80 (0.80) | 1.00 (1.00)
+saas_multitenant | 80.3 s | 7396  | 5941  | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.80 (0.80) | 0.80 (0.76) | 0.90 (0.88) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+=====================================================================================================================================================================================
+Values format: Recall mean (min)
+=====================================================================================================================================================================================
+
+Results saved to: /srv/evals/results/baseline_v5.json

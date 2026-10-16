@@ -288,7 +288,7 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 
 - **Кейсы** (`evals/cases/<name>/{prompt.txt,research.md,expected.json}`): `lavka`, `iot_streaming`, `saas_multitenant`, `monolith_db`, длинные `long_document` (86k символов) и `long_logistics` (27k, синтетический, см. `evals/cases/long_logistics/NOTES.md`) и held-out `hr_booking`, `media_streaming`.
 - **Метрики:** recall/precision по акторам, внешним системам, компонентам и их `kind`, связям (направленным и без направления), таблицам, FK-связям, контейнерам, плюс `label_language_match`.
-- **Baseline** — `evals/results/baseline_v3.json` (`gemma4:12b`, 3 повтора), описание — в `evals/BASELINE.md`. По 5 основным кейсам: связи R 0.83 / P 0.82, компоненты 0.96 / 1.00, контейнеры 0.87 / 0.91; held-out — 1.00. Один кейс занимает примерно 60–110 с.
+- **Baseline** — `evals/results/baseline_v5.json` (`gemma4:12b`, 3 повтора, 8 кейсов; предыдущие — `baseline_v4.json`, `baseline_v3.json`), описание и сравнение — в `evals/BASELINE.md` (§6 регрессия 2.6, §7 чанкование). По 6 коротким кейсам: связи R 0.90 / P 0.90, компоненты, акторы, внешние системы, таблицы 1.00, контейнеры 0.95; длинные `long_document` / `long_logistics`: компоненты 1.00 / 1.00, связи R 0.92 / 1.00, контейнеры 0.93 / 1.00 (precision на длинных ниже, см. §7.4). Короткий кейс занимает примерно 60–95 с, `long_document` около 5 минут.
 
 `api/tests/verify_phase3_live.py` — ручная живая проверка refine проекта на gemma (не входит в pytest), результат в `evals/results/phase3_live_verification.json`.
 
