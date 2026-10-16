@@ -320,3 +320,37 @@ def test_dead_callback_does_not_affect_pipeline(tmp_path):
 def test_callback_url_must_be_http(tmp_path):
     with make(tmp_path, FakeLLM()) as c:
         assert c.post("/projects", json={**BODY, "callback_url": "file:///etc/passwd"}).status_code == 422
+
+
+# ---------------------------------------------------------------- 4.6: recovery after restart
+def test_restart_requeues_queued_jobs_in_order_and_fails_running_ones(tmp_path):
+    import asyncio as aio
+    from datetime import timedelta
+
+    from app.models import Job, JobKind, JobStatus, utcnow
+    from app.pipeline import Engine
+    from app.storage import ProjectStore
+
+    store = ProjectStore(tmp_path)
+    eng = Engine(Settings(data_dir=tmp_path), store, FakeLLM(), FakeRenderer(tmp_path))
+    mk = lambda: aio.run(eng.create_project("Shop with gateway", "# R\ntext"))
+    running_p, q1_p, q2_p = mk(), mk(), mk()
+    t0 = utcnow()
+    # a generation that was running when the service died ...
+    aio.run(eng.begin_generation(running_p.id, None, False))
+    store.save_job(Job(id="a" * 12, project_id=running_p.id, kind=JobKind.generate, status=JobStatus.running, created_at=t0, started_at=t0))
+    # ... and two queued ones; the later-created file name sorts first to prove ordering is by created_at
+    store.save_job(Job(id="b" * 12, project_id=q2_p.id, kind=JobKind.generate, created_at=t0 + timedelta(seconds=2)))
+    store.save_job(Job(id="c" * 12, project_id=q1_p.id, kind=JobKind.generate, created_at=t0 + timedelta(seconds=1)))
+
+    with make(tmp_path, FakeLLM()) as c:
+        dead = c.get(f"/jobs/{'a' * 12}").json()
+        assert dead["status"] == "failed" and "restart" in dead["error"]
+        rp = c.get(f"/projects/{running_p.id}").json()
+        assert rp["status"] == "failed" and "restart" in rp["error"]  # project settled by engine.recover
+        assert events(c, running_p.id)["events"][-1]["type"] == "job_done"
+        first, second = wait_job(c, "c" * 12), wait_job(c, "b" * 12)
+        assert first["status"] == second["status"] == "done"
+        assert first["finished_at"] <= second["started_at"]
+        assert wait_done(c, q1_p.id)["status"] == "ready" and wait_done(c, q2_p.id)["status"] == "ready"
+        assert c.get(f"/projects/{q1_p.id}").json()["error"] is None  # not reported as "interrupted"

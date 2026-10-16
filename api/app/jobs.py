@@ -45,6 +45,29 @@ class JobQueue:
             await asyncio.gather(self._task, return_exceptions=True)
             self._task = None
 
+    def recover(self) -> set[str]:
+        """After a restart: `running` jobs cannot have survived, `queued` ones go back to the queue in their old order.
+
+        Returns the projects that wait for a queued job (their state is not "interrupted", it is "about to run").
+        """
+        queued: list[Job] = []
+        for pid in self.store.list_ids():
+            for job in self.store.load_jobs(pid):
+                self._jobs[job.id] = job
+                if job.status == JobStatus.running:
+                    job.status, job.finished_at = JobStatus.failed, utcnow()
+                    job.error = "interrupted by service restart; the operation did not finish, submit it again"
+                    self._persist(job)
+                    self.events.emit(pid, "job_done", job_id=job.id, kind=job.kind.value, status="failed", error=job.error)
+                elif job.status == JobStatus.queued:
+                    queued.append(job)
+        for job in sorted(queued, key=lambda j: j.created_at):
+            self.events.register_callback(job.id, job.callback_url)
+            self._pending.append(job.id)
+        if queued:
+            self._wake.set()
+        return {j.project_id for j in queued}
+
     # ------------------------------------------------------------ queries
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)

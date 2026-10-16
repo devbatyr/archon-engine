@@ -85,9 +85,11 @@ class Engine:
         self.store.create(project, research_md)
         return project
 
-    async def recover(self) -> None:
-        """After a restart nothing is running: settle any in-flight state left on disk."""
+    async def recover(self, skip: set[str] = frozenset()) -> None:
+        """After a restart nothing is running: settle any in-flight state left on disk (except projects with a queued job)."""
         for pid in self.store.list_ids():
+            if pid in skip:
+                continue
             def fix(p: Project) -> None:
                 if p.status not in (ProjectStatus.extracting, ProjectStatus.generating):
                     return

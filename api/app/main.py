@@ -58,7 +58,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        await engine.recover()
+        await engine.recover(skip=queue.recover())
         await queue.start()
         yield
         await queue.stop()
