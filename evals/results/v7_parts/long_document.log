@@ -1,0 +1,24 @@
+ Container archon-engine-eval-run-d33c06c48e78 Creating 
+ Container archon-engine-eval-run-d33c06c48e78 Created 
+Running extraction eval on gemma4:12b (http://192.168.1.20:11434) with repeat=3...
+Cases to evaluate: ['long_document']
+
+--- Evaluating case: long_document (run 1/3) ---
+Done long_document (run 1/3) in 277.56s (tokens: in=62599, out=18652)
+
+--- Evaluating case: long_document (run 2/3) ---
+Done long_document (run 2/3) in 277.15s (tokens: in=62673, out=19178)
+
+--- Evaluating case: long_document (run 3/3) ---
+Done long_document (run 3/3) in 280.59s (tokens: in=62851, out=19355)
+
+
+=====================================================================================================================================================================================
+Case             | Time   | P-Tok | C-Tok |   actors    |   ext_sys   | components  |  comp_kind  |  relations  |  rel_undir  |  data_ent   |  data_rel   | containers  | lang_match 
+=====================================================================================================================================================================================
+long_document    | 278.4s | 62707 | 19061 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.93 (0.93) | 0.81 (0.81) | 0.81 (0.81) | 1.00 (1.00) | 1.00 (1.00) | 0.95 (0.93) | 1.00 (1.00)
+=====================================================================================================================================================================================
+Values format: Recall mean (min)
+=====================================================================================================================================================================================
+
+Results saved to: /srv/evals/results/v7_parts/long_document.json

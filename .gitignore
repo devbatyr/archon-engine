@@ -14,6 +14,9 @@ evals/results/*
 !evals/results/v6_parts*/
 !evals/results/v6_exp_relrule/
 !evals/results/phase53_*
+!evals/results/baseline_v7*
+!evals/results/v7_parts/
+!evals/results/phase53b_*
 !evals/results/phase5_long_probe.*
 !evals/results/phase3b_live_verification.json
 !evals/results/phase3b_review_*
