@@ -151,7 +151,9 @@ def localize_prompt(items: list[tuple[int, str, str]]) -> str:
         "Rewrite each label below in Russian (short, 2-7 words). Every label must contain Russian words.\n"
         "Rules: do NOT translate entity names or technology names (RabbitMQ, PostgreSQL, API Gateway, ...); "
         "keep technical identifiers (HTTP method and path, SQL, event names) verbatim and add a Russian explanation, "
-        'e.g. "POST /orders" -> "Создание заказа: POST /orders". Return every index exactly once.\n\n'
+        'e.g. "POST /orders" -> "Создание заказа: POST /orders". '
+        "Translate only what the source label says: do NOT add entity, product or technology names, versions or "
+        "details that are not in the source label. Return every index exactly once.\n\n"
         f"{lines}"
     )
 

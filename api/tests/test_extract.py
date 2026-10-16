@@ -770,3 +770,10 @@ def test_skipped_items_are_asked_again_and_non_russian_answers_ignored(settings)
     assert [m.stage for m in metrics].count("localize_labels") == 2
     assert [r.description for r in entities.relations] == ["Просмотр", "Маршрутизация", "Сохранение"]
     assert entities.scenarios[0].steps[0].message == "Оформление: POST /checkout"
+
+
+def test_localize_prompt_forbids_adding_names_not_in_source():
+    from app.prompts import localize_prompt
+
+    p = localize_prompt([(0, "A -> B", "Save order data")])
+    assert "do NOT add entity, product or technology names" in p and '0. [A -> B] "Save order data"' in p

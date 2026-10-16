@@ -1,0 +1,46 @@
+{
+  "case": "lavka",
+  "translated_total": 13,
+  "sample": [
+    {
+      "before": "Forward requests to order service",
+      "after": "Пересылка запросов в Order Service"
+    },
+    {
+      "before": "Consume notification events",
+      "after": "Потребление событий уведомлений"
+    },
+    {
+      "before": "Manage product catalog",
+      "after": "Управление каталогом товаров"
+    },
+    {
+      "before": "Fetch catalog cache and session data",
+      "after": "Получение кэша каталога и сессий"
+    },
+    {
+      "before": "Send order receipt email",
+      "after": "Отправка email с чеком заказа"
+    },
+    {
+      "before": "Process payment",
+      "after": "Обработка платежа"
+    },
+    {
+      "before": "Consume OrderCreated event",
+      "after": "Потребление события OrderCreated"
+    },
+    {
+      "before": "Save order and product data",
+      "after": "Сохранение данных заказов и товаров"
+    },
+    {
+      "before": "Publish OrderCreated event",
+      "after": "Публикация события OrderCreated"
+    },
+    {
+      "before": "Access product images",
+      "after": "Доступ к изображениям товаров"
+    }
+  ]
+}
