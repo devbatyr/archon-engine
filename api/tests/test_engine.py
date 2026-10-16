@@ -464,3 +464,29 @@ def test_cli_sends_token_and_owner_headers(monkeypatch):
     monkeypatch.setenv("ARCHON_OWNER", "tg:7")
     with cli.client() as c:
         assert c.headers["authorization"] == "Bearer t0k" and c.headers["x-archon-owner"] == "tg:7"
+
+
+# ---------------------------------------------------------------- phase 4.7: SVG
+def test_svg_is_rendered_once_per_version_and_cached(client):
+    p = create_ready(client)
+    pid, calls = p["id"], client.app.state.engine.renderer.calls
+    r = client.get(f"/projects/{pid}/diagrams/system_context/svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and r.text.startswith("<svg")
+    assert client.app.state.engine.renderer.calls == calls + 1
+    assert client.get(f"/projects/{pid}/diagrams/system_context/svg?version=1").text == r.text
+    assert client.app.state.engine.renderer.calls == calls + 1  # served from the cache
+    assert client.get(f"/projects/{pid}/diagrams/system_context/svg?version=9").status_code == 404
+    assert not list((client.app.state.engine.store.project_dir(pid) / "tmp").glob("*"))
+
+
+def test_svg_of_foreign_project_is_404_and_renderer_failure_is_502(client, monkeypatch):
+    pid = _mk(client, "tg:1")
+    assert client.get(f"/projects/{pid}/diagrams/system_context/svg", headers={"X-Archon-Owner": "tg:2"}).status_code == 404
+    from app.renderer_client import RenderResult
+
+    async def broken(*a, **k):
+        return RenderResult(False, "boom")
+
+    monkeypatch.setattr(client.app.state.engine.renderer, "render", broken)
+    r = client.get(f"/projects/{pid}/diagrams/system_context/svg")
+    assert r.status_code == 502 and "boom" in r.json()["detail"]

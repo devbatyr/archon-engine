@@ -649,3 +649,36 @@ async def test_special_characters_stress_test_all_five_diagrams():
             p.unlink(missing_ok=True)
         test_dir.rmdir()
         await client.aclose()
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    b = path.read_bytes()
+    assert b[:8] == b"\x89PNG\r\n\x1a\n"
+    return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+
+
+@pytest.mark.render
+@pytest.mark.anyio
+async def test_real_renderer_caps_png_size_and_renders_svg():
+    """Phase 4.7: a huge diagram stays within Telegram-friendly limits; the same input renders as SVG."""
+    client = RendererClient(Settings(data_dir=Path("/data"), renderer_url="http://renderer:8081"))
+    d = Path("/data") / "tmp_test_cap"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        wide = "flowchart LR\n" + "\n".join(f"  N{i}[Service number {i} with a long label] --> N{i + 1}" for i in range(40))
+        tall = "flowchart TB\n" + "\n".join(f"  M{i}[Service number {i}] --> M{i + 1}" for i in range(70))
+        for name, code in (("wide", wide), ("tall", tall)):
+            (d / f"{name}.mmd").write_text(code, encoding="utf-8")
+            res = await client.render(f"tmp_test_cap/{name}.mmd", f"tmp_test_cap/{name}.png")
+            assert res.ok, res.error
+            w, h = _png_size(d / f"{name}.png")
+            assert w <= 2400 and h <= 4800, (name, w, h)
+            assert max(w, h) > 1200, (name, w, h)  # downscaled, not destroyed
+        res = await client.render("tmp_test_cap/wide.mmd", "tmp_test_cap/wide.svg")
+        assert res.ok, res.error
+        assert "<svg" in (d / "wide.svg").read_text(encoding="utf-8")[:2000]
+    finally:
+        import shutil
+
+        shutil.rmtree(d, ignore_errors=True)
+        await client.aclose()

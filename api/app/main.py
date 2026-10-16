@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -294,6 +295,23 @@ def create_app(
         _own(pid, owner)
         _, png = store.version_paths(pid, dtype, _version(pid, dtype, version))
         return FileResponse(png, media_type="image/png", filename=f"{dtype.value}.png")
+
+    @app.get("/projects/{pid}/diagrams/{dtype}/svg")
+    async def get_svg(pid: PID, dtype: DiagramType, version: Annotated[int | None, Query(ge=1)] = None, owner: OwnerHdr = None):
+        """SVG is rendered from the stored .mmd on first request (also for old versions) and cached next to it."""
+        _own(pid, owner)
+        mmd, _ = store.version_paths(pid, dtype, _version(pid, dtype, version))
+        svg = mmd.with_suffix(".svg")
+        if not svg.is_file():
+            tmp = store.candidate_paths(pid)[1].with_suffix(".svg")
+            try:
+                res = await renderer.render(store.rel(mmd), store.rel(tmp))
+                if not res.ok:
+                    raise RendererError(f"cannot render stored diagram to SVG: {res.error}")
+                os.replace(tmp, svg)
+            finally:
+                tmp.unlink(missing_ok=True)
+        return FileResponse(svg, media_type="image/svg+xml", filename=f"{dtype.value}.svg")
 
     @app.post("/projects/{pid}/diagrams/{dtype}/refine")
     async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None, wait: bool = False):

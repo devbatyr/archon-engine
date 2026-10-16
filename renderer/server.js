@@ -1,6 +1,7 @@
 'use strict';
 // Minimal HTTP wrapper around mmdc. Reads/writes only inside DATA_DIR (shared volume).
-// POST /render {"input":"rel/path.mmd","output":"rel/path.png"} -> {ok:true} | 422 {ok:false,error}
+// POST /render {"input":"rel/path.mmd","output":"rel/path.png|.svg"} -> {ok:true} | 422 {ok:false,error}
+// PNG is capped at MAX_PNG_WIDTH x MAX_PNG_HEIGHT (Telegram mangles huge images): re-rendered with a smaller scale.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -10,14 +11,22 @@ const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const MMDC = process.env.MMDC || '/home/mermaidcli/node_modules/.bin/mmdc';
 const PUPPETEER_CFG = process.env.PUPPETEER_CONFIG || '/puppeteer-config.json';
 const TIMEOUT_MS = parseInt(process.env.RENDER_TIMEOUT_MS || '60000', 10);
+const MAX_W = parseInt(process.env.MAX_PNG_WIDTH || '2400', 10);
+const MAX_H = parseInt(process.env.MAX_PNG_HEIGHT || '4800', 10);
 const PORT = parseInt(process.env.PORT || '8081', 10);
 
-function inside(rel, ext) {
+function inside(rel, exts) {
   if (typeof rel !== 'string' || !rel) throw new Error('path must be a non-empty string');
   const abs = path.resolve(DATA, rel);
   if (!abs.startsWith(DATA + path.sep)) throw new Error('path escapes data dir');
-  if (path.extname(abs) !== ext) throw new Error('expected a ' + ext + ' file');
+  if (!exts.includes(path.extname(abs))) throw new Error('expected a ' + exts.join(' or ') + ' file');
   return abs;
+}
+
+// IHDR holds width and height of a PNG at bytes 16..24.
+function pngSize(file) {
+  const b = fs.readFileSync(file);
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 }
 
 function cleanError(text) {
@@ -37,9 +46,9 @@ function enqueue(fn) {
   return run;
 }
 
-function render(input, output) {
+function mmdc(input, output, scale) {
   return new Promise((resolve) => {
-    const args = ['-i', input, '-o', output, '-b', 'white', '-s', '2', '-p', PUPPETEER_CFG];
+    const args = ['-i', input, '-o', output, '-b', 'white', '-s', String(scale), '-p', PUPPETEER_CFG];
     execFile(MMDC, args, { timeout: TIMEOUT_MS, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         const msg = cleanError((stderr || '') + '\n' + (err.killed ? 'render timed out' : '')) || String(err.message);
@@ -49,6 +58,15 @@ function render(input, output) {
       resolve({ ok: true });
     });
   });
+}
+
+async function render(input, output) {
+  const res = await mmdc(input, output, 2);
+  if (!res.ok || path.extname(output) !== '.png') return res;
+  const { w, h } = pngSize(output);
+  const factor = Math.min(1, MAX_W / w, MAX_H / h);
+  if (factor < 1) return mmdc(input, output, Math.max(0.25, +(2 * factor * 0.99).toFixed(3)));
+  return res;
 }
 
 function send(res, status, obj) {
@@ -79,8 +97,8 @@ const server = http.createServer(async (req, res) => {
       try { payload = JSON.parse(await readBody(req)); } catch (e) { return send(res, 400, { ok: false, error: 'invalid JSON body' }); }
       let input, output;
       try {
-        input = inside(payload.input, '.mmd');
-        output = inside(payload.output, '.png');
+        input = inside(payload.input, ['.mmd']);
+        output = inside(payload.output, ['.png', '.svg']);
       } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
       if (!fs.existsSync(input)) return send(res, 400, { ok: false, error: 'input file not found' });
       const result = await enqueue(() => render(input, output));

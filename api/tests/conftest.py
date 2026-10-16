@@ -127,7 +127,8 @@ class FakeRenderer:
         code = (self.data_dir / input_rel).read_text()
         if "BROKEN" in code:
             return RenderResult(False, "Parse error on line 2: BROKEN")
-        (self.data_dir / output_rel).write_bytes(PNG)
+        out = self.data_dir / output_rel
+        out.write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg"></svg>' if output_rel.endswith(".svg") else PNG)
         return RenderResult(True)
 
     async def ping(self):
