@@ -8,6 +8,7 @@ services:
   renderer:
     build: ./renderer
     user: *user
+    init: true  # PID 1 reaps the orphaned chromium/crashpad processes of mmdc (otherwise they pile up as zombies)
     volumes:
       - ./data:/data
     expose:

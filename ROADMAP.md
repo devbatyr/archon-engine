@@ -225,3 +225,17 @@ AC 3b, два прогона `verify_phase3_live.py` (gemma4:12b) после и�
 - `7490b05` phase 4.6: restart recovery: queued jobs return to the queue in order, running jobs become failed
 - `0c0e6f8` phase 4.7: GET .../svg (rendered on demand, cached); PNG capped at 2400x4800 by the renderer
 - `e748fcf` phase 4.8: CLI (refine-project, entities history/revert, reattach, jobs, events, fetch --svg) and README bot contract
+
+### REVIEW: фаза 4 (2026-10-16)
+
+Проверено: 229 passed в Docker (повтор ревьюера). Прочитаны `jobs.py`, `events.py`, `main.py`, изменения `pipeline.py`/`storage.py`/`renderer/server.js`. Очередь, лимиты, изоляция владельцев, токен, события, восстановление после рестарта и `?wait=true` сделаны аккуратно и покрыты тестами. `fix(review 3b)` принят: `review3b_lavka_lang.json` — `label_language_match` 1.00. Фаза **не принята** из-за пунктов 1 и 2.
+
+Решения из отчёта: 1, 2, 4, 5, 6 приняты. Решение 3 принято для revert диаграммы, для reattach — нет (см. пункт 2).
+
+- REVIEW 4.7 (блокер): в контейнере renderer копятся зомби-процессы. После полного прогона тестов у ревьюера: 1428 процессов в состоянии `Z` (714 `chromium` + 714 `chrome_crashpad`, родитель — PID 1). PID 1 — `node /app/server.js` без init, он не подбирает осиротевших потомков mmdc/Chromium. Это наиболее вероятная причина «зависшего renderer» из отчёта, и на долгоживущем сервисе для бота он гарантированно упрётся в лимит процессов. Исправить: `init: true` у сервиса `renderer` в `docker-compose.yml` (или tini в `ENTRYPOINT`). Проверка: полный прогон тестов, затем `docker compose exec renderer ps -o stat | grep -c Z` → 0. Цифры до/после — в отчёт.
+- REVIEW 4.3 (блокер): `POST …/diagrams/{type}/reattach` выполняется вне очереди, но вызывает `_generate_one`, а тот при сбое детерминированного генератора уходит в LLM. Получается вызов на общей GPU параллельно с воркером. Кроме того, reattach проверяет только lock диаграммы и проходит, пока у проекта есть `queued`-job или `running` refine на стадии патча. Нужно: reattach — отдельный `JobKind.reattach` через очередь (`202 {job_id}`, `?wait=true` — прежнее тело), CLI и README обновить. `POST …/diagrams/{type}/revert` остаётся синхронным (копия файла, без LLM), но при активном job'е проекта → 409. Тесты на оба случая.
+- REVIEW 4.8 (обязательно до приёмки): живой smoke-прогон на настоящих Ollama и renderer через HTTP API с токеном и `X-Archon-Owner`. Порядок: создать проект («Лавка»), опросить `events?after=n` до `job_done`; затем refine проекта (202) с `callback_url` на локальный приёмник внутри скрипта, `GET /jobs/{id}` с позицией; второй запрос того же владельца во время job'а → 409/429 по правилам; `GET …/svg` и `…/png` (проверить размер PNG ≤ 2400×4800). Скрипт — `api/tests/smoke_phase4_live.py`, результат — `evals/results/phase4_smoke.json`: события по порядку, полученные вебхуки, коды ответов, размеры PNG. Если Ollama недоступна — так и написать.
+- REVIEW (процесс, к сведению): коммит 4.6 сделан до просмотра результата тестов. Это нарушение правила 3, хорошо, что ты сам его отметил. Дальше: сначала результат тестов, потом коммит.
+- Бэклог (не делать сейчас): подпись вебхука (HMAC-заголовок с общим секретом) и allowlist хостов для `callback_url` — перед любым публичным доступом к API; ротация `events.jsonl`/`jobs/`; выгрузка завершённых job'ов из памяти.
+
+Коммиты: `fix(review 4.N): …`. После — короткий отчёт ниже и стоп. Фазу 5 не начинать.
