@@ -137,7 +137,7 @@ async def _call_stage(
 class StageSpec:
     name: str
     system_prompt: str
-    build_user_prompt: Callable[..., str]  # (prompt, text, entities, lang=None)
+    build_user_prompt: Callable[..., str]  # (prompt, text, entities, lang=None, known=None)
     build_schema: Callable[[Entities], dict[str, Any]]
     model_cls: type[BaseModel]
     apply_to_entities: Callable[[Entities, Any], None]
@@ -224,16 +224,17 @@ def _base_user_prefix(prompt: str, text: str) -> str:
     return f"RESEARCH DOCUMENT (markdown):\n{text}\n\nUSER REQUEST:\n{prompt}"
 
 
-def _build_system_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+def _build_system_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None, known: Entities | None = None) -> str:
     lang_inst = prompts.language_instruction(lang or prompts.detect_document_language(text))
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE1_INSTRUCTION}\n\n"
         f"{lang_inst}"
+        f"{prompts.known_entities_block(known)}"
     )
 
 
-def _build_relations_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+def _build_relations_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None, known: Entities | None = None) -> str:
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -247,7 +248,7 @@ def _build_relations_prompt(prompt: str, text: str, ent: Entities, lang: str | N
     )
 
 
-def _build_data_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+def _build_data_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None, known: Entities | None = None) -> str:
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE3_INSTRUCTION}\n\n"
@@ -256,7 +257,7 @@ def _build_data_prompt(prompt: str, text: str, ent: Entities, lang: str | None =
     )
 
 
-def _build_scenarios_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+def _build_scenarios_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None, known: Entities | None = None) -> str:
     lang_inst = prompts.language_instruction(lang or prompts.detect_document_language(text))
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
@@ -272,7 +273,7 @@ def _build_scenarios_prompt(prompt: str, text: str, ent: Entities, lang: str | N
     )
 
 
-def _build_deployment_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+def _build_deployment_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None, known: Entities | None = None) -> str:
     comp_names = [c.name for c in ent.components]
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
@@ -365,8 +366,10 @@ async def _execute_stage(
     schema = stage.build_schema(entities)
     parts: list[Entities] = []
     failure: Exception | None = None
+    seen = Entities()  # stage 1 reads the chunks one after another and tells each one what the earlier ones found
     for i, chunk in enumerate(chunks, 1):
-        user_prompt = stage.build_user_prompt(prompt, chunk, entities, lang=lang) + suffix
+        known = seen if stage.name == "extract_system" and len(chunks) > 1 and (seen.actors or seen.external_systems or seen.components) else None
+        user_prompt = stage.build_user_prompt(prompt, chunk, entities, lang=lang, known=known) + suffix
         try:
             res = await _call_stage(
                 llm, settings, stage.name, stage.system_prompt, user_prompt, schema, stage.model_cls, metrics, warnings, attempt=attempt,
@@ -383,6 +386,8 @@ async def _execute_stage(
         part = Entities()
         stage.apply_to_entities(part, res)
         parts.append(part)
+        if stage.name == "extract_system":
+            MERGERS[stage.name](seen, part)
     if not parts:
         if stage.name == "extract_system" and attempt == 1 and failure is not None:
             raise failure

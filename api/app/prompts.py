@@ -158,6 +158,27 @@ def localize_prompt(items: list[tuple[int, str, str]]) -> str:
     )
 
 
+def known_entities_block(known) -> str:
+    """Stage 1 on the second and later chunks of a long document: what the earlier chunks already found.
+
+    Without it every chunk invents its own names for the same things (a translation, a plural, a service name from a
+    deployment table), and the merge by code cannot know that they are one entity."""
+    if known is None:
+        return ""
+    lines = [
+        "\n\nALREADY EXTRACTED FROM EARLIER PARTS OF THE DOCUMENT (do not list these again):",
+        f"Actors: {', '.join(a.name for a in known.actors) or 'None'}",
+        f"External systems: {', '.join(x.name for x in known.external_systems) or 'None'}",
+        f"Components: {', '.join(c.name for c in known.components) or 'None'}",
+        "RULES FOR THIS PART: if the text refers to one of the entities above (a synonym, a translation, a plural form, a "
+        "name with a note in parentheses, or a container/image/service identifier of a listed component) do NOT list it "
+        "again and do NOT invent another name for it. List only entities that are clearly different from all of the above. "
+        "Do not list people or services that are only mentioned in passing (staff roles, managers, support engineers) as actors; "
+        "a container name from a deployment table is not a new component.",
+    ]
+    return "\n".join(lines)
+
+
 EXTRACTION_COMMON_SYSTEM = """You are a senior software architect.
 Analyze the provided research document and user request to extract architectural specifications into JSON.
 Output ONLY the JSON object conforming to the schema."""

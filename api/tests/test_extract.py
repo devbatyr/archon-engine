@@ -885,3 +885,95 @@ def test_fitting_document_has_no_chunk_warnings(settings):
     llm = ScriptableLLM()
     _, warnings, _ = asyncio.run(extract_entities(llm, settings, "Create arch", "# R\nShort"))
     assert not any("chunk" in w or "shortened" in w for w in warnings)
+
+
+# ---------------------------------------------------------------- phase 5.3: duplicates between chunks
+from app.chunking import MERGERS, key, slug_of
+from app.models import Actor, Component, Container, Deployment, ExternalSystem
+
+
+def _ents(**kw) -> Entities:
+    return Entities(**kw)
+
+
+def test_note_in_parentheses_and_plural_do_not_make_a_new_entity():
+    assert key("Fast Payment System (СБП)") == key("Fast Payment System")
+    assert key("Клиенты") == key("клиент") and key("Операторы") == key("оператор") and key("Operators") == key("Operator")
+    assert key("Redis Cluster") != key("Redis Cache")
+
+
+def test_merge_external_systems_and_actors_across_chunks():
+    into = _ents(actors=[Actor(name="Retail Client")], external_systems=[ExternalSystem(name="Fast Payment System", description="")])
+    part = _ents(actors=[Actor(name="Retail Clients", description="people")], external_systems=[ExternalSystem(name="Fast Payment System (СБП)", description="SBP")])
+    MERGERS["extract_system"](into, part)
+    assert [a.name for a in into.actors] == ["Retail Client"] and into.actors[0].description == "people"
+    assert [x.name for x in into.external_systems] == ["Fast Payment System"] and into.external_systems[0].description == "SBP"
+
+
+@pytest.mark.parametrize("slug,full", [
+    ("api-gateway", "Public API Gateway"), ("kafka", "Apache Kafka"), ("postgres", "Core PostgreSQL"),
+    ("scanner-service", "Warehouse Scanner Service"), ("label-printer", "Label Printing Worker"), ("route-optimizer", "Route Optimizer Worker"),
+    ("kafka-broker", "Apache Kafka"), ("payment-service", "Payment Processing Service"),
+])
+def test_container_identifier_is_not_a_separate_component(slug, full):
+    assert slug_of(slug, full)
+    for first, second in ((full, slug), (slug, full)):  # whichever chunk comes first, the full name survives
+        into = _ents(components=[Component(name=first, kind="service")])
+        MERGERS["extract_system"](into, _ents(components=[Component(name=second, kind="service")]))
+        assert [c.name for c in into.components] == [full]
+
+
+def test_slug_is_not_guessed_when_it_fits_several_components_or_none():
+    assert not slug_of("payment-worker", "Payment Processing Service")
+    assert not slug_of("Public API Gateway", "Public API Gateway")
+    into = _ents(components=[Component(name="Postgres Primary", kind="database"), Component(name="Postgres Replica", kind="database")])
+    MERGERS["extract_system"](into, _ents(components=[Component(name="postgres", kind="database")]))
+    assert len(into.components) == 3  # ambiguous: kept apart rather than merged into the wrong one
+    into = _ents(components=[Component(name="Billing Service", kind="service")])
+    MERGERS["extract_system"](into, _ents(components=[Component(name="redis", kind="cache")]))
+    assert {c.name for c in into.components} == {"Billing Service", "redis"}
+
+
+def _cnt(name, component, **kw) -> Container:
+    return Container(name=name, component=component, image=kw.pop("image", ""), **kw)
+
+
+def test_containers_of_one_component_from_different_chunks_are_one_container():
+    into = _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider", networks=["app-net"]),
+                                                   _cnt("postgres", "Core PostgreSQL Cluster")], networks=["app-net"]))
+    part = _ents(deployment=Deployment(containers=[_cnt("idp-service", "Identity Provider", image="keycloak:24", networks=["data-net"]),
+                                                   _cnt("postgres-ledger", "Core PostgreSQL Cluster"),
+                                                   _cnt("redis-cluster", "Redis Cluster")], networks=["data-net"]))
+    MERGERS["extract_deployment"](into, part)
+    names = [c.name for c in into.deployment.containers]
+    assert names == ["identity-provider", "postgres", "redis-cluster"]
+    idp = into.deployment.containers[0]
+    assert idp.image == "keycloak:24" and idp.networks == ["app-net", "data-net"]  # blanks filled, networks united
+    assert into.deployment.networks == ["app-net", "data-net"]
+
+
+def test_replicas_of_one_chunk_stay_separate_containers():
+    into = _ents(deployment=Deployment(containers=[_cnt("api-1", "API Gateway"), _cnt("api-2", "API Gateway")]))
+    MERGERS["extract_deployment"](into, _ents(deployment=Deployment(containers=[_cnt("api-1", "API Gateway", image="x:1")])))
+    assert [c.name for c in into.deployment.containers] == ["api-1", "api-2"] and into.deployment.containers[0].image == "x:1"
+    fresh = _ents()
+    MERGERS["extract_deployment"](fresh, _ents(deployment=Deployment(containers=[_cnt("api-1", "API Gateway"), _cnt("api-2", "API Gateway")])))
+    assert len(fresh.deployment.containers) == 2
+
+
+def test_later_chunks_are_told_what_the_earlier_ones_found():
+    doc = _long_doc()
+    settings = Settings(max_research_chars=len(doc) // 3 + 20, max_repair_attempts=0)
+    llm = ChunkAwareLLM()
+    asyncio.run(extract_entities(llm, settings, "Create arch", doc))
+    prompts_ = [p for st, p in llm.calls if st == "system"]
+    assert "ALREADY EXTRACTED" not in prompts_[0]  # the first chunk sees nothing
+    assert "ALREADY EXTRACTED" in prompts_[1] and "Alpha Service" in prompts_[1].split("ALREADY EXTRACTED")[1]
+    assert "Beta Cache" in prompts_[2].split("ALREADY EXTRACTED")[1]  # the third one also gets what the second added
+    assert "do NOT invent another name" in prompts_[1]
+
+
+def test_short_document_prompt_has_no_known_block(settings):
+    llm = ScriptableLLM()
+    asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
+    assert all("ALREADY EXTRACTED" not in c["prompt"] for c in llm.calls)

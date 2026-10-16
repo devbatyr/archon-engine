@@ -30,6 +30,40 @@ def norm(name: str) -> str:
     return re.sub(r"[\W_]+", "", name.lower())
 
 
+_PAREN = re.compile(r"\s*[(\[][^)\]]*[)\]]")
+_SLUG = re.compile(r"^[a-z0-9]+(?:[-_.][a-z0-9]+)*$")
+_PLURAL = ("ов", "ей", "ы", "и", "s")
+_SLUG_NOISE = {"service", "server", "worker", "broker", "db", "cluster", "storage", "app"}
+_ROLES = {"service", "server", "worker", "broker"}
+
+
+def key(name: str) -> str:
+    """Looser key for the same entity named differently in two chunks: a note in parentheses ("Fast Payment System (СБП)")
+    and a plural ending ("Клиенты" / "Клиент", "Operators" / "Operator") do not make a new entity."""
+    k = norm(_PAREN.sub("", name)) or norm(name)
+    for suf in _PLURAL:
+        if len(k) > len(suf) + 3 and k.endswith(suf):
+            return k[: -len(suf)]
+    return k
+
+
+def _tokens(name: str) -> list[str]:
+    return [t for t in re.split(r"[\W_]+", _PAREN.sub("", name).lower()) if t]
+
+
+def slug_of(slug_name: str, full_name: str) -> bool:
+    """`api-gateway`, `kafka`, `label-printer` are container identifiers of `Public API Gateway`, `Apache Kafka`,
+    `Label Printing Worker`: a lowercase slug whose every word starts the same five letters as some word of the name."""
+    if not _SLUG.match(slug_name) or slug_name == full_name.lower():
+        return False
+    words = _tokens(full_name)
+    own = [t for t in _tokens(slug_name) if t not in _SLUG_NOISE]  # "kafka-broker": only "kafka" has to be found
+    roles, full_roles = {t for t in _tokens(slug_name) if t in _ROLES}, {w for w in words if w in _ROLES}
+    if roles and full_roles and not roles <= full_roles:  # "payment-worker" is not "Payment Processing Service"
+        return False
+    return bool(own) and all(any(w[:5] == t[:5] for w in words) for t in own) and norm(slug_name) != norm(full_name)
+
+
 # ---------------------------------------------------------------- splitting
 def _split_oversized(section: str, limit: int) -> list[str]:
     """A single section above the limit is cut at paragraph, then line, then character boundaries."""
@@ -100,14 +134,31 @@ def select_chunks(chunks: list[str], stage: str, names: list[str], limit: int = 
 
 
 # ---------------------------------------------------------------- merging (dedupe by normalized name)
-def _merge_named(into: list, extra: list, fill: tuple[str, ...]) -> None:
-    by_key = {norm(x.name): x for x in into}
+def _find_same(into: list, name: str, slugs: bool = False):
+    """The entity of `into` that `name` is another name for (same key), or None. With `slugs`, a container-style
+    identifier is matched to the one longer name it abbreviates; if several names fit, it is not guessed."""
+    k = key(name)
+    for x in into:
+        if key(x.name) == k:
+            return x
+    if slugs and _SLUG.match(name):
+        hits = [x for x in into if slug_of(name, x.name)]
+        return hits[0] if len(hits) == 1 else None
+    return None
+
+
+def _merge_named(into: list, extra: list, fill: tuple[str, ...], slugs: bool = False) -> None:
     for x in extra:
-        cur = by_key.get(norm(x.name))
+        cur = _find_same(into, x.name, slugs)
         if cur is None:
-            into.append(x)
-            by_key[norm(x.name)] = x
-            continue
+            if slugs and not _SLUG.match(x.name):  # a slug that arrived first, the full name later: the full name wins
+                short = [y for y in into if _SLUG.match(y.name) and slug_of(y.name, x.name)]
+                if len(short) == 1:
+                    cur = short[0]
+                    cur.name = x.name
+            if cur is None:
+                into.append(x)
+                continue
         for f in fill:  # the first chunk wins; later chunks only fill what it left empty
             if not getattr(cur, f, None) and getattr(x, f, None):
                 setattr(cur, f, getattr(x, f))
@@ -119,10 +170,10 @@ def _merge_system(into: Entities, part: Entities) -> None:
     _merge_named(into.actors, part.actors, ("description",))
     _merge_named(into.external_systems, part.external_systems, ("description", "protocol"))
     for c in part.components:  # "service" is the schema default: a more specific kind found elsewhere wins
-        cur = next((x for x in into.components if norm(x.name) == norm(c.name)), None)
+        cur = _find_same(into.components, c.name, slugs=True)
         if cur is not None and cur.kind == "service" and c.kind != "service":
             cur.kind = c.kind
-    _merge_named(into.components, part.components, ("tech", "description"))
+    _merge_named(into.components, part.components, ("tech", "description"), slugs=True)
     into.assumptions += [a for a in part.assumptions if a not in into.assumptions]
 
 
@@ -159,9 +210,17 @@ def _merge_deployment(into: Entities, part: Entities) -> None:
     d.hosts += [h for h in p.hosts if h not in d.hosts]
     d.networks += [n for n in p.networks if n not in d.networks]
     d.volumes += [v for v in p.volumes if v not in d.volumes]
-    _merge_named(d.containers, p.containers, ("component", "image", "host"))
+    earlier = list(d.containers)  # containers of the same chunk are never merged with each other (replicas)
     for c in p.containers:
-        cur = next(x for x in d.containers if norm(x.name) == norm(c.name))
+        cur = _find_same(d.containers, c.name)
+        if cur is None and c.component:  # another chunk named the container of the same component differently
+            cur = next((x for x in earlier if x.component == c.component), None)
+        if cur is None:
+            d.containers.append(c)
+            continue
+        for f in ("component", "image", "host"):
+            if not getattr(cur, f) and getattr(c, f):
+                setattr(cur, f, getattr(c, f))
         for attr in ("ports", "volumes", "networks", "env_vars"):
             lst = getattr(cur, attr)
             lst += [v for v in getattr(c, attr) if v not in lst]
