@@ -261,3 +261,71 @@ def reset_stage_fields(ent: Entities, stage: str) -> None:
         ent.scenarios = []
     elif stage == "extract_deployment":
         ent.deployment = Deployment()
+
+
+# ---------------------------------------------------------------- relations must be supported by the text
+_ITEM = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|\|)")
+
+
+def text_units(text: str) -> list[str]:
+    """Paragraphs, list items and table rows of a markdown document, lower-cased: the places where two names
+    standing together mean that the document relates them."""
+    units: list[str] = []
+    cur: list[str] = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):  # a heading is its own unit, it does not glue to the next paragraph
+            if cur:
+                units.append(" ".join(cur))
+                cur = []
+            if line.strip():
+                units.append(line.strip())
+        elif _ITEM.match(line):
+            if cur:
+                units.append(" ".join(cur))
+            cur = [line.strip()]
+            if line.lstrip().startswith("|"):  # a table row is one unit
+                units.append(cur[0])
+                cur = []
+        else:
+            cur.append(line.strip())
+    if cur:
+        units.append(" ".join(cur))
+    return [u.lower() for u in units]
+
+
+def _words(name: str) -> list[str]:
+    """Five-letter prefixes of the words of a name, so that "Printing" matches "Printer" and "Клиенты" matches "клиент"."""
+    return [t[:5] for t in _tokens(name) if len(t) > 2]
+
+
+def _variants(ent: Entities, name: str) -> list[list[str]]:
+    """How an endpoint can be written in the text: its own name, or the name of one of the containers that run it."""
+    names = [name] + [c.name for c in ent.deployment.containers if c.component == name]
+    return [w for w in (_words(n) for n in names) if w]
+
+
+def filter_relations_by_text(ent: Entities, text: str) -> int:
+    """Drop relations whose two ends never stand together in one paragraph, list item or table row. Returns how many.
+
+    Only for documents that were read in several chunks: each chunk adds its own "typical" links and their union
+    accumulates relations the document never states. An endpoint that cannot be looked up (no word of three letters
+    or more) is not judged: the relation stays.
+    """
+    units = text_units(text)
+    src_cache: dict[str, list[list[str]]] = {}
+
+    def variants(name: str) -> list[list[str]]:
+        if name not in src_cache:
+            src_cache[name] = _variants(ent, name)
+        return src_cache[name]
+
+    kept = []
+    for r in ent.relations:
+        a, b = variants(r.source), variants(r.target)
+        if not a or not b or any(
+            any(all(w in u for w in va) for va in a) and any(all(w in u for w in vb) for vb in b) for u in units
+        ):
+            kept.append(r)
+    dropped = len(ent.relations) - len(kept)
+    ent.relations = kept
+    return dropped

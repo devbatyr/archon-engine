@@ -39,7 +39,7 @@ from .entities_check import (
     validate_entities,
 )
 from . import prompts, sanitize
-from .chunking import MERGERS, reset_stage_fields, select_chunks, split_chunks
+from .chunking import MERGERS, filter_relations_by_text, reset_stage_fields, select_chunks, split_chunks
 
 log = logging.getLogger("archon.extract")
 
@@ -578,6 +578,10 @@ async def extract_entities(
                 break
 
     entities = repair_entities_deterministic(entities, warnings, research_text=text)
+    if len(split_chunks(text, settings.max_research_chars)) > 1:  # a document read in one piece is left exactly as it was
+        dropped = filter_relations_by_text(entities, text)
+        if dropped:
+            warnings.append(f"entities: dropped {dropped} relations that no paragraph, list item or table row of the document supports")
     val_res = validate_entities(entities)
 
     for err in val_res.errors:

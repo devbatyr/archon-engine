@@ -1000,3 +1000,89 @@ def test_merged_container_keeps_the_name_of_the_fuller_record():
     into = _ents(deployment=Deployment(containers=[_cnt("idp-service", "Identity Provider", image="keycloak:24", networks=["app-net"])]))
     MERGERS["extract_deployment"](into, _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider")])))
     assert [c.name for c in into.deployment.containers] == ["idp-service"]
+
+
+# ---------------------------------------------------------------- review 5.3b: relations must be supported by the text
+from app.chunking import filter_relations_by_text, text_units
+from app.models import Relation
+
+
+def test_text_units_are_paragraphs_list_items_and_table_rows():
+    doc = "# T\nfirst line\nsecond line\n\n- item one\n  continues\n- item two\n\n| a | b |\n|---|---|\n| row Alpha | row Beta |\n\nlast"
+    units = text_units(doc)
+    assert "first line second line" in units
+    assert "- item one continues" in units and "- item two" in units
+    assert "| row alpha | row beta |" in units and "last" in units
+    assert not any("first line" in u and "item" in u for u in units)  # units do not run into each other
+
+
+def _rel(a, b) -> Relation:
+    return Relation(source=a, target=b, protocol="", description="", is_async=False, interaction="calls")
+
+
+def test_relation_stays_only_if_both_ends_are_in_one_unit():
+    doc = (
+        "# Doc\n\nThe Billing Service charges merchants through Stripe over HTTPS.\n\n"
+        "- The Tracking Service keeps the history in Redis.\n\n"
+        "| Container | Component |\n|---|---|\n| `kafka` | Apache Kafka |\n\n"
+        "Billing Service is described here.\n\nStripe is described far away from it.\n"
+    )
+    ent = _ents(
+        components=[Component(name="Billing Service", kind="service"), Component(name="Tracking Service", kind="service"),
+                    Component(name="Redis", kind="cache"), Component(name="Apache Kafka", kind="broker")],
+        external_systems=[ExternalSystem(name="Stripe", description="")],
+        relations=[_rel("Billing Service", "Stripe"), _rel("Tracking Service", "Redis"), _rel("Billing Service", "Redis"),
+                   _rel("Tracking Service", "Stripe"), _rel("Billing Service", "Apache Kafka")],
+    )
+    assert filter_relations_by_text(ent, doc) == 3
+    assert [(r.source, r.target) for r in ent.relations] == [("Billing Service", "Stripe"), ("Tracking Service", "Redis")]
+
+
+def test_container_name_of_a_component_counts_as_a_mention():
+    doc = "The `postgres` container stores the data of the `shipment-service` container."
+    ent = _ents(
+        components=[Component(name="Core PostgreSQL", kind="database"), Component(name="Shipment Service", kind="service")],
+        deployment=Deployment(containers=[_cnt("postgres", "Core PostgreSQL"), _cnt("shipment-service", "Shipment Service")]),
+        relations=[_rel("Shipment Service", "Core PostgreSQL")],
+    )
+    assert filter_relations_by_text(ent, doc) == 0 and len(ent.relations) == 1
+
+
+def test_endpoint_that_cannot_be_looked_up_is_not_judged_and_plural_matches():
+    ent = _ents(actors=[Actor(name="UI")], components=[Component(name="Orders Service", kind="service")],
+                relations=[_rel("UI", "Orders Service"), _rel("Orders Service", "Orders Service")])
+    assert filter_relations_by_text(ent, "Nothing about them here.") == 1  # "UI" has no word to look for: kept
+    ent2 = _ents(actors=[Actor(name="Клиент")], components=[Component(name="Gateway", kind="gateway")], relations=[_rel("Клиент", "Gateway")])
+    assert filter_relations_by_text(ent2, "Клиенты обращаются к Gateway по HTTPS.") == 0
+
+
+class UngroundedRelationsLLM(ChunkAwareLLM):
+    """Stage 2 always answers with one relation the document never states, on top of one it does."""
+
+    async def generate(self, system, prompt, schema=None):
+        res = await super().generate(system, prompt, schema)
+        if schema and "relations" in schema.get("properties", {}):
+            rels = RelationsExtraction.model_validate_json(res.text).relations
+            rels.append(RelationExtraction(source="Beta Cache", target="Gamma DB", interaction="calls", protocol="", description="", is_async=False))
+            return LLMResult(RelationsExtraction(relations=rels).model_dump_json())
+        return res
+
+
+def test_long_document_drops_relations_the_text_does_not_state_and_says_how_many():
+    doc = _long_doc()
+    settings = Settings(max_research_chars=len(doc) // 3 + 20, max_repair_attempts=0)
+    entities, warnings, _ = asyncio.run(extract_entities(UngroundedRelationsLLM(), settings, "Create arch", doc))
+    pairs = {(r.source, r.target) for r in entities.relations}
+    assert ("Beta Cache", "Gamma DB") not in pairs
+    assert ("Alpha Service", "Beta Cache") in pairs and ("Alpha Service", "Gamma DB") in pairs
+    msgs = [w for w in warnings if "dropped" in w and "relations" in w]
+    assert len(msgs) == 1 and "dropped 1 relations" in msgs[0] and "Beta" not in msgs[0] and "Gamma" not in msgs[0]
+
+
+def test_single_chunk_path_keeps_every_relation_and_adds_no_warning(settings):
+    """The same ungrounded relation in a document that fits one chunk: nothing is filtered."""
+    doc = "# Doc\nMARK_A Alpha Service. MARK_B alpha-service uses Beta Cache. MARK_C Gamma DB.\n"
+    assert len(split_chunks(doc, settings.max_research_chars)) == 1
+    entities, warnings, _ = asyncio.run(extract_entities(UngroundedRelationsLLM(), settings, "Create arch", doc))
+    assert ("Beta Cache", "Gamma DB") in {(r.source, r.target) for r in entities.relations}
+    assert not any("dropped" in w for w in warnings)
