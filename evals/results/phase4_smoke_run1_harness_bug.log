@@ -1,0 +1,452 @@
+ Container archon-engine-eval-run-883da64f7aac Creating 
+ Container archon-engine-eval-run-883da64f7aac Created 
+2026-10-16 15:26:33,047 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects "HTTP/1.1 401 Unauthorized"
+PASS no token -> 401
+2026-10-16 15:26:33,576 INFO httpx: HTTP Request: GET http://192.168.1.20:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-16 15:26:33,585 INFO httpx: HTTP Request: GET http://renderer:8081/health "HTTP/1.1 200 OK"
+2026-10-16 15:26:33,586 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/health "HTTP/1.1 200 OK"
+PASS /health without token answers (200 or 503, never 401)
+PASS Ollama and renderer are up (live run is meaningful)
+2026-10-16 15:26:33,606 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects "HTTP/1.1 202 Accepted"
+PASS POST /projects -> 202 with job_id
+2026-10-16 15:26:33,609 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/ac6570295190 "HTTP/1.1 200 OK"
+2026-10-16 15:26:33,613 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=0 "HTTP/1.1 200 OK"
+2026-10-16 15:26:34,617 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:35,625 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:36,634 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:37,644 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:38,653 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:39,663 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:40,672 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:41,682 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:42,690 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:43,700 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:44,704 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:45,712 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:46,720 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:47,730 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:48,724 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:26:48,729 INFO archon.llm: Ollama generate: wait=0.00s, duration=15.12s, load=4.13s, prompt_eval=1.21s, eval=9.76s, prompt_tokens=1142, completion_tokens=745, model=gemma4:12b
+2026-10-16 15:26:48,744 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=1 "HTTP/1.1 200 OK"
+2026-10-16 15:26:49,753 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:50,762 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:51,772 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:52,782 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:53,792 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:54,797 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:55,805 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:56,814 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:57,824 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:58,759 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:26:58,764 INFO archon.llm: Ollama generate: wait=0.00s, duration=10.03s, load=0.00s, prompt_eval=0.98s, eval=8.70s, prompt_tokens=1033, completion_tokens=743, model=gemma4:12b
+2026-10-16 15:26:58,834 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=3 "HTTP/1.1 200 OK"
+2026-10-16 15:26:59,843 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:00,852 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:01,861 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:02,870 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:03,879 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:04,885 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:05,895 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:06,905 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:07,914 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:08,923 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:09,935 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:10,940 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:11,148 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:11,152 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.38s, load=0.00s, prompt_eval=0.86s, eval=11.15s, prompt_tokens=936, completion_tokens=977, model=gemma4:12b
+2026-10-16 15:27:11,948 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=5 "HTTP/1.1 200 OK"
+2026-10-16 15:27:12,958 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:13,967 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:14,977 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:15,986 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:16,995 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:18,000 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:19,009 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:19,978 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:19,982 INFO archon.llm: Ollama generate: wait=0.00s, duration=8.82s, load=0.00s, prompt_eval=0.87s, eval=7.60s, prompt_tokens=949, completion_tokens=634, model=gemma4:12b
+2026-10-16 15:27:20,019 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=7 "HTTP/1.1 200 OK"
+2026-10-16 15:27:21,027 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:22,037 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:23,043 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:24,052 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:25,058 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:26,067 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:27,076 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:28,084 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:29,095 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:30,103 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:31,113 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:32,123 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:32,401 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:32,406 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.42s, load=0.00s, prompt_eval=0.88s, eval=11.19s, prompt_tokens=961, completion_tokens=958, model=gemma4:12b
+2026-10-16 15:27:33,132 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=9 "HTTP/1.1 200 OK"
+2026-10-16 15:27:34,142 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:35,151 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:36,160 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:37,170 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:37,637 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:37,639 INFO archon.llm: Ollama generate: wait=0.00s, duration=5.22s, load=0.00s, prompt_eval=0.41s, eval=4.46s, prompt_tokens=387, completion_tokens=381, model=gemma4:12b
+2026-10-16 15:27:38,181 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:38,693 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:38,695 INFO archon.llm: Ollama generate: wait=0.00s, duration=1.05s, load=0.00s, prompt_eval=0.24s, eval=0.62s, prompt_tokens=191, completion_tokens=48, model=gemma4:12b
+2026-10-16 15:27:38,730 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:38,732 WARNING archon.engine: Deterministic generator failed for system_context, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:27:39,191 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=11 "HTTP/1.1 200 OK"
+2026-10-16 15:27:40,202 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=13 "HTTP/1.1 200 OK"
+2026-10-16 15:27:41,211 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=13 "HTTP/1.1 200 OK"
+2026-10-16 15:27:42,221 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=13 "HTTP/1.1 200 OK"
+2026-10-16 15:27:42,323 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:42,326 INFO archon.llm: Ollama generate: wait=0.00s, duration=3.59s, load=0.00s, prompt_eval=0.70s, eval=2.80s, prompt_tokens=728, completion_tokens=228, model=gemma4:12b
+2026-10-16 15:27:42,333 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:42,342 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:42,343 WARNING archon.engine: Deterministic generator failed for container_services, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:27:43,231 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=13 "HTTP/1.1 200 OK"
+2026-10-16 15:27:44,242 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:45,251 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:46,261 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:47,271 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:48,281 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:48,739 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:48,744 INFO archon.llm: Ollama generate: wait=0.00s, duration=6.40s, load=0.00s, prompt_eval=1.19s, eval=4.94s, prompt_tokens=1251, completion_tokens=375, model=gemma4:12b
+2026-10-16 15:27:48,755 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:48,766 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:48,768 WARNING archon.engine: Deterministic generator failed for data_flow_sequence, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:27:49,291 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=14 "HTTP/1.1 200 OK"
+2026-10-16 15:27:50,300 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=15 "HTTP/1.1 200 OK"
+2026-10-16 15:27:51,310 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=15 "HTTP/1.1 200 OK"
+2026-10-16 15:27:52,320 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=15 "HTTP/1.1 200 OK"
+2026-10-16 15:27:53,329 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=15 "HTTP/1.1 200 OK"
+2026-10-16 15:27:53,570 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:53,573 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.80s, load=0.01s, prompt_eval=1.10s, eval=3.33s, prompt_tokens=1149, completion_tokens=276, model=gemma4:12b
+2026-10-16 15:27:53,580 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:53,592 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:53,593 WARNING archon.engine: Deterministic generator failed for data_model_erd, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:27:54,340 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=15 "HTTP/1.1 200 OK"
+2026-10-16 15:27:55,350 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=16 "HTTP/1.1 200 OK"
+2026-10-16 15:27:56,359 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=16 "HTTP/1.1 200 OK"
+2026-10-16 15:27:57,368 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=16 "HTTP/1.1 200 OK"
+2026-10-16 15:27:58,378 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=16 "HTTP/1.1 200 OK"
+2026-10-16 15:27:58,700 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:27:58,703 INFO archon.llm: Ollama generate: wait=0.00s, duration=5.11s, load=0.00s, prompt_eval=0.95s, eval=3.81s, prompt_tokens=978, completion_tokens=324, model=gemma4:12b
+2026-10-16 15:27:58,715 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:58,726 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:27:58,727 WARNING archon.engine: Deterministic generator failed for deployment_runtime, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:27:59,387 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=16 "HTTP/1.1 200 OK"
+2026-10-16 15:28:00,396 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:01,404 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:02,413 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:03,423 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:04,432 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:05,442 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+2026-10-16 15:28:06,112 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:06,115 INFO archon.llm: Ollama generate: wait=0.00s, duration=7.38s, load=0.00s, prompt_eval=1.14s, eval=5.93s, prompt_tokens=1182, completion_tokens=460, model=gemma4:12b
+2026-10-16 15:28:06,125 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:06,452 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=17 "HTTP/1.1 200 OK"
+PASS events are numbered 1..N without gaps
+PASS every generate event carries the job id
+PASS 5 extraction stages then render
+FAIL diagram_ready for all 5 diagrams  []
+2026-10-16 15:28:06,460 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/ac6570295190 "HTTP/1.1 200 OK"
+PASS generate job done, position null
+2026-10-16 15:28:06,468 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0 "HTTP/1.1 200 OK"
+FAIL project ready, owner stored  ['failed', 'tg:1001']
+2026-10-16 15:28:06,476 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0 "HTTP/1.1 404 Not Found"
+PASS foreign owner gets 404
+2026-10-16 15:28:06,482 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events "HTTP/1.1 404 Not Found"
+2026-10-16 15:28:06,486 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/ac6570295190 "HTTP/1.1 404 Not Found"
+PASS foreign owner gets 404 for events and jobs
+2026-10-16 15:28:06,505 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects/67b173895de0/refine "HTTP/1.1 202 Accepted"
+PASS refine -> 202 with job_id
+2026-10-16 15:28:06,510 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/97ce25f37262 "HTTP/1.1 200 OK"
+PASS GET /jobs/{id} shows position 0 (running) or 1 (queued)
+2026-10-16 15:28:06,511 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:06,514 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects/67b173895de0/refine "HTTP/1.1 409 Conflict"
+PASS second refine of the same project during the job -> 409
+2026-10-16 15:28:06,517 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects/67b173895de0/diagrams/system_context/reattach "HTTP/1.1 409 Conflict"
+PASS reattach during the job -> 409
+2026-10-16 15:28:06,520 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects/67b173895de0/diagrams/system_context/revert "HTTP/1.1 409 Conflict"
+PASS diagram revert during the job -> 409
+2026-10-16 15:28:06,524 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects "HTTP/1.1 202 Accepted"
+PASS second active job of the owner is accepted (limit is 2)
+2026-10-16 15:28:06,527 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+PASS job of the second project waits behind the refine (position >= 1)
+2026-10-16 15:28:06,530 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects "HTTP/1.1 429 Too Many Requests"
+PASS third active job of the owner -> 429 with Retry-After
+2026-10-16 15:28:06,533 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects "HTTP/1.1 200 OK"
+PASS the rejected request left no project behind
+2026-10-16 15:28:06,536 INFO httpx: HTTP Request: POST http://127.0.0.1:8099/projects "HTTP/1.1 202 Accepted"
+PASS another owner is not limited by the first one (202)
+2026-10-16 15:28:06,540 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=20 "HTTP/1.1 200 OK"
+2026-10-16 15:28:07,547 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:08,553 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:09,561 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:10,573 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:11,582 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:12,588 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:13,596 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:14,604 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:15,614 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:16,624 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:17,633 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:18,642 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:19,650 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:20,656 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:21,666 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:22,677 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:23,683 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:24,689 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:25,451 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:25,464 INFO archon.llm: Ollama generate: wait=0.00s, duration=18.97s, load=0.01s, prompt_eval=4.13s, eval=14.44s, prompt_tokens=4760, completion_tokens=1199, model=gemma4:12b
+2026-10-16 15:28:25,478 INFO archon.engine: refine_project attempt 1 failed: Technology of a component was replaced, but stale traces of the old technology remain: container 'order-service': env_vars mention 'rabbitmq' (component 'RabbitMQ' -> 'Kafka'); container 'payment-worker': env_vars mention 'rabbitmq' (component 'RabbitMQ' -> 'Kafka'); container 'notification-worker': env_vars mention 'rabbitmq' (component 'RabbitMQ' -> 'Kafka'). Add operations: section=containers, op=update, target=<container name>, payload with corrected image and/or the full env_vars list (rename e.g. XXX_URL to the new technology).
+2026-10-16 15:28:25,700 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:26,709 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:27,723 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:28,732 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:29,742 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:30,379 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:30,388 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.91s, load=0.01s, prompt_eval=1.39s, eval=3.36s, prompt_tokens=4911, completion_tokens=259, model=gemma4:12b
+2026-10-16 15:28:30,411 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:30,413 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:30,414 WARNING archon.engine: Deterministic generator failed for system_context, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:28:30,417 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:30,752 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=21 "HTTP/1.1 200 OK"
+2026-10-16 15:28:31,761 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=23 "HTTP/1.1 200 OK"
+2026-10-16 15:28:32,771 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=23 "HTTP/1.1 200 OK"
+2026-10-16 15:28:33,781 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=23 "HTTP/1.1 200 OK"
+2026-10-16 15:28:34,748 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:34,751 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.33s, load=0.00s, prompt_eval=0.72s, eval=2.82s, prompt_tokens=727, completion_tokens=231, model=gemma4:12b
+2026-10-16 15:28:34,759 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:34,774 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:34,776 WARNING archon.engine: Deterministic generator failed for container_services, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:28:34,781 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:34,788 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=23 "HTTP/1.1 200 OK"
+2026-10-16 15:28:35,797 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:36,808 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:37,818 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:38,828 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:39,839 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:40,848 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:40,967 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:40,973 INFO archon.llm: Ollama generate: wait=0.00s, duration=6.19s, load=0.00s, prompt_eval=1.02s, eval=4.84s, prompt_tokens=1244, completion_tokens=371, model=gemma4:12b
+2026-10-16 15:28:40,984 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:40,997 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:40,999 WARNING archon.engine: Deterministic generator failed for data_flow_sequence, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:28:41,004 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:41,858 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=24 "HTTP/1.1 200 OK"
+2026-10-16 15:28:42,869 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=25 "HTTP/1.1 200 OK"
+2026-10-16 15:28:43,878 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=25 "HTTP/1.1 200 OK"
+2026-10-16 15:28:44,887 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=25 "HTTP/1.1 200 OK"
+2026-10-16 15:28:45,855 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:45,858 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.86s, load=0.00s, prompt_eval=1.00s, eval=3.39s, prompt_tokens=1141, completion_tokens=275, model=gemma4:12b
+2026-10-16 15:28:45,865 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:45,880 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:45,881 WARNING archon.engine: Deterministic generator failed for deployment_runtime, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:28:45,886 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:45,894 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=25 "HTTP/1.1 200 OK"
+2026-10-16 15:28:46,904 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:47,913 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:48,924 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:49,935 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:50,945 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:51,954 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:52,967 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,322 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,325 INFO archon.llm: Ollama generate: wait=0.00s, duration=7.44s, load=0.00s, prompt_eval=1.00s, eval=5.96s, prompt_tokens=1173, completion_tokens=472, model=gemma4:12b
+2026-10-16 15:28:53,337 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:28:53,362 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,366 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,369 INFO httpx: HTTP Request: POST http://127.0.0.1:8098/hook "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,979 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/events?after=26 "HTTP/1.1 200 OK"
+2026-10-16 15:28:53,986 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/97ce25f37262 "HTTP/1.1 200 OK"
+PASS refine job done
+PASS refine result has entities_version/changed/unrendered_diagrams
+PASS webhooks of the refine job equal its polled events, in order
+PASS webhooks carry project_id and job_id
+PASS no webhooks for jobs without callback_url
+2026-10-16 15:28:53,994 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0 "HTTP/1.1 200 OK"
+2026-10-16 15:28:54,003 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/system_context/png "HTTP/1.1 404 Not Found"
+FAIL png system_context: 200 and within 2400x4800
+2026-10-16 15:28:54,009 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/container_services/png "HTTP/1.1 404 Not Found"
+FAIL png container_services: 200 and within 2400x4800
+2026-10-16 15:28:54,013 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/data_flow_sequence/png "HTTP/1.1 404 Not Found"
+FAIL png data_flow_sequence: 200 and within 2400x4800
+2026-10-16 15:28:54,017 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/data_model_erd/png "HTTP/1.1 404 Not Found"
+FAIL png data_model_erd: 200 and within 2400x4800
+2026-10-16 15:28:54,020 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/deployment_runtime/png "HTTP/1.1 404 Not Found"
+FAIL png deployment_runtime: 200 and within 2400x4800
+2026-10-16 15:28:54,023 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/container_services/svg "HTTP/1.1 404 Not Found"
+FAIL svg 200, image/svg+xml, starts with <svg  [404, 'application/json']
+2026-10-16 15:28:54,026 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/projects/67b173895de0/diagrams/container_services/mmd "HTTP/1.1 404 Not Found"
+FAIL no stale kafka/rabbit mismatch: container_services mentions Kafka and not RabbitMQ
+2026-10-16 15:28:54,029 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:28:56,038 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:28:58,042 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:00,049 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:02,057 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:04,066 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:04,649 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:04,653 INFO archon.llm: Ollama generate: wait=0.00s, duration=11.30s, load=0.00s, prompt_eval=1.04s, eval=9.80s, prompt_tokens=1142, completion_tokens=733, model=gemma4:12b
+2026-10-16 15:29:06,074 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:08,079 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:10,086 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:12,093 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:14,101 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:14,885 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:14,889 INFO archon.llm: Ollama generate: wait=0.00s, duration=10.23s, load=0.00s, prompt_eval=0.99s, eval=8.88s, prompt_tokens=1033, completion_tokens=739, model=gemma4:12b
+2026-10-16 15:29:16,110 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:18,118 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:20,127 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:22,136 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:24,141 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:26,148 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:27,566 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:27,571 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.68s, load=0.00s, prompt_eval=0.88s, eval=11.37s, prompt_tokens=936, completion_tokens=977, model=gemma4:12b
+2026-10-16 15:29:28,157 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:30,165 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:32,174 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:34,183 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:36,191 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:36,582 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:36,585 INFO archon.llm: Ollama generate: wait=0.00s, duration=9.01s, load=0.00s, prompt_eval=0.88s, eval=7.74s, prompt_tokens=949, completion_tokens=634, model=gemma4:12b
+2026-10-16 15:29:38,199 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:40,207 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:42,215 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:44,222 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:46,230 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:48,239 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:49,221 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:49,224 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.63s, load=0.00s, prompt_eval=0.89s, eval=11.37s, prompt_tokens=961, completion_tokens=958, model=gemma4:12b
+2026-10-16 15:29:50,248 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:52,256 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:54,264 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:54,570 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:54,573 INFO archon.llm: Ollama generate: wait=0.00s, duration=5.34s, load=0.00s, prompt_eval=0.42s, eval=4.53s, prompt_tokens=385, completion_tokens=380, model=gemma4:12b
+2026-10-16 15:29:55,716 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:55,719 INFO archon.llm: Ollama generate: wait=0.00s, duration=1.14s, load=0.00s, prompt_eval=0.24s, eval=0.63s, prompt_tokens=191, completion_tokens=48, model=gemma4:12b
+2026-10-16 15:29:55,754 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:29:55,755 WARNING archon.engine: Deterministic generator failed for system_context, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:29:56,273 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:58,281 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:29:59,619 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:29:59,627 INFO archon.llm: Ollama generate: wait=0.00s, duration=3.87s, load=0.00s, prompt_eval=0.72s, eval=3.02s, prompt_tokens=717, completion_tokens=239, model=gemma4:12b
+2026-10-16 15:29:59,634 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:29:59,646 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:29:59,648 WARNING archon.engine: Deterministic generator failed for container_services, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:30:00,290 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:02,299 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:04,307 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:05,815 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:05,819 INFO archon.llm: Ollama generate: wait=0.00s, duration=6.17s, load=0.00s, prompt_eval=1.18s, eval=4.72s, prompt_tokens=1234, completion_tokens=344, model=gemma4:12b
+2026-10-16 15:30:05,826 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:05,832 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:05,833 WARNING archon.engine: Deterministic generator failed for data_flow_sequence, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:30:06,315 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:08,323 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:10,332 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:11,908 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:11,911 INFO archon.llm: Ollama generate: wait=0.00s, duration=6.08s, load=0.01s, prompt_eval=1.10s, eval=4.62s, prompt_tokens=1135, completion_tokens=366, model=gemma4:12b
+2026-10-16 15:30:11,918 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:11,923 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:11,924 WARNING archon.engine: Deterministic generator failed for data_model_erd, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:30:12,341 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:14,350 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:16,081 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:16,084 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.16s, load=0.00s, prompt_eval=0.96s, eval=2.81s, prompt_tokens=970, completion_tokens=235, model=gemma4:12b
+2026-10-16 15:30:16,091 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:16,103 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:16,104 WARNING archon.engine: Deterministic generator failed for deployment_runtime, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:30:16,358 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:18,366 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:20,374 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:22,383 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:23,674 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:23,677 INFO archon.llm: Ollama generate: wait=0.00s, duration=7.57s, load=0.00s, prompt_eval=1.14s, eval=6.06s, prompt_tokens=1169, completion_tokens=461, model=gemma4:12b
+2026-10-16 15:30:23,681 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:30:24,391 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/6ab0ad453ef9 "HTTP/1.1 200 OK"
+2026-10-16 15:30:24,398 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:26,405 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:28,415 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:30,422 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:32,431 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:34,439 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:34,593 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:34,598 INFO archon.llm: Ollama generate: wait=0.00s, duration=10.91s, load=0.00s, prompt_eval=0.41s, eval=10.04s, prompt_tokens=1142, completion_tokens=738, model=gemma4:12b
+2026-10-16 15:30:36,447 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:38,456 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:40,464 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:42,473 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:43,826 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:43,829 INFO archon.llm: Ollama generate: wait=0.00s, duration=9.23s, load=0.00s, prompt_eval=0.41s, eval=8.22s, prompt_tokens=1033, completion_tokens=681, model=gemma4:12b
+2026-10-16 15:30:44,481 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:46,489 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:48,498 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:50,507 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:52,516 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:54,525 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:56,218 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:30:56,222 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.39s, load=0.00s, prompt_eval=0.38s, eval=11.39s, prompt_tokens=936, completion_tokens=977, model=gemma4:12b
+2026-10-16 15:30:56,533 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:30:58,538 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:00,545 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:02,550 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:04,558 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:05,394 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:05,396 INFO archon.llm: Ollama generate: wait=0.00s, duration=9.17s, load=0.00s, prompt_eval=0.90s, eval=7.74s, prompt_tokens=949, completion_tokens=634, model=gemma4:12b
+2026-10-16 15:31:06,568 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:08,572 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:10,579 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:12,584 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:14,590 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:16,599 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:18,056 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:18,059 INFO archon.llm: Ollama generate: wait=0.00s, duration=12.66s, load=0.00s, prompt_eval=0.89s, eval=11.38s, prompt_tokens=961, completion_tokens=958, model=gemma4:12b
+2026-10-16 15:31:18,607 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:20,615 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:22,623 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:23,064 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:23,065 INFO archon.llm: Ollama generate: wait=0.00s, duration=5.00s, load=0.00s, prompt_eval=0.40s, eval=4.21s, prompt_tokens=369, completion_tokens=352, model=gemma4:12b
+2026-10-16 15:31:24,147 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:24,148 INFO archon.llm: Ollama generate: wait=0.00s, duration=1.08s, load=0.00s, prompt_eval=0.24s, eval=0.64s, prompt_tokens=191, completion_tokens=48, model=gemma4:12b
+2026-10-16 15:31:24,158 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:24,159 WARNING archon.engine: Deterministic generator failed for system_context, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:31:24,628 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:26,636 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:27,084 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:27,089 INFO archon.llm: Ollama generate: wait=0.00s, duration=2.93s, load=0.00s, prompt_eval=0.71s, eval=2.13s, prompt_tokens=723, completion_tokens=164, model=gemma4:12b
+2026-10-16 15:31:27,098 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:27,110 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:27,111 WARNING archon.engine: Deterministic generator failed for container_services, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:31:28,645 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:30,657 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:32,666 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:33,250 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:33,254 INFO archon.llm: Ollama generate: wait=0.00s, duration=6.14s, load=0.00s, prompt_eval=1.16s, eval=4.67s, prompt_tokens=1206, completion_tokens=345, model=gemma4:12b
+2026-10-16 15:31:33,265 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:33,276 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:33,278 WARNING archon.engine: Deterministic generator failed for data_flow_sequence, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:31:34,671 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:36,680 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:38,192 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:38,195 INFO archon.llm: Ollama generate: wait=0.00s, duration=4.91s, load=0.00s, prompt_eval=1.11s, eval=3.41s, prompt_tokens=1140, completion_tokens=272, model=gemma4:12b
+2026-10-16 15:31:38,202 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:38,214 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:38,216 WARNING archon.engine: Deterministic generator failed for data_model_erd, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:31:38,688 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:40,697 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:42,705 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:43,459 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:43,461 INFO archon.llm: Ollama generate: wait=0.00s, duration=5.24s, load=0.00s, prompt_eval=0.95s, eval=3.85s, prompt_tokens=973, completion_tokens=324, model=gemma4:12b
+2026-10-16 15:31:43,472 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:43,483 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:43,485 WARNING archon.engine: Deterministic generator failed for deployment_runtime, falling back to LLM: renderer error HTTP 400: {"ok":false,"error":"input file not found"}
+2026-10-16 15:31:44,713 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:46,722 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:48,731 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:50,739 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+2026-10-16 15:31:51,421 INFO httpx: HTTP Request: POST http://192.168.1.20:11434/api/generate "HTTP/1.1 200 OK"
+2026-10-16 15:31:51,426 INFO archon.llm: Ollama generate: wait=0.00s, duration=7.94s, load=0.00s, prompt_eval=1.14s, eval=6.43s, prompt_tokens=1173, completion_tokens=496, model=gemma4:12b
+2026-10-16 15:31:51,436 INFO httpx: HTTP Request: POST http://renderer:8081/render "HTTP/1.1 400 Bad Request"
+2026-10-16 15:31:52,748 INFO httpx: HTTP Request: GET http://127.0.0.1:8099/jobs/48c5208bd7ab "HTTP/1.1 200 OK"
+
+25/34 checks passed. Report: /srv/evals/results/phase4_smoke.json
+

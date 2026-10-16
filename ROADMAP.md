@@ -239,3 +239,21 @@ AC 3b, два прогона `verify_phase3_live.py` (gemma4:12b) после и�
 - Бэклог (не делать сейчас): подпись вебхука (HMAC-заголовок с общим секретом) и allowlist хостов для `callback_url` — перед любым публичным доступом к API; ротация `events.jsonl`/`jobs/`; выгрузка завершённых job'ов из памяти.
 
 Коммиты: `fix(review 4.N): …`. После — короткий отчёт ниже и стоп. Фазу 5 не начинать.
+
+#### Отчёт по REVIEW фазы 4
+
+Тесты: 234 passed в Docker (результат смотрел до каждого коммита).
+
+**Исправлено**
+- `fe21c49` fix(review 4.7): `init: true` у сервиса `renderer`. **Зомби в контейнере renderer: 1428 до (измерено `ps -eo stat | grep -c Z` перед правкой) → 0 после** полного прогона тестов и 0 после живого smoke-прогона.
+- `6bc3168` fix(review 4.3): `reattach` — отдельный `JobKind.reattach` через очередь (`202 {job_id}`, `?wait=true` возвращает прежнее тело `{status, state}`); `POST …/diagrams/{type}/revert` остался синхронным, но при активном job'е проекта отвечает 409. Тесты: reattach как job и `?wait=true`; LLM-fallback при reattach выполняется внутри воркера (все вызовы LLM несут id этого job'а); 409 для reattach и revert при активном job'е. CLI (`reattach` с `?wait=true`) и README обновлены.
+- `59318be` fix(review 4.8): добавлен `api/tests/smoke_phase4_live.py`. Первый smoke-прогон нашёл дефект кода: когда не отрисовалась ни одна диаграмма, job завершался `done` при проекте `failed`. Теперь такой job `failed` с текстом ошибки (при `partial` остаётся `done`); два теста.
+
+**Живой smoke-прогон** (`gemma4:12b`, настоящие Ollama и renderer, API поднят в процессе скрипта с токеном и `X-Archon-Owner`, данные в `/data/smoke_p4`, `data/projects` не затрагивался)
+- Итог: **34/34 проверок**, `evals/results/phase4_smoke.json`, лог `evals/results/phase4_smoke.log`.
+- Первый прогон дал 25/34 и сохранён: `evals/results/phase4_smoke_run1_harness_bug.json` (`.log`). Причина — две вещи: ошибка скрипта (пути для renderer считались относительно `/data/smoke_p4`, а renderer ждёт относительно `/data`; исправлено переопределением `ProjectStore.rel`, как в `verify_phase3_live.py`) и дефект «job `done` при проекте `failed`» (исправлен в `59318be`).
+- Что подтверждено наблюдением: токен (401 без него, `/health` без токена отвечает); события идут подряд 1..N с `job_id`, 5 стадий извлечения и `render`, `diagram_ready` ×5, `job_done`; чужой владелец получает 404 на проект, события и job; refine → 202, позиция job'а 0 (running) / 1 (queued), второй refine того же проекта, reattach и revert диаграммы во время job'а → 409; вторая генерация того же владельца принята (позиция 1), третья → 429 с `Retry-After` и без созданного проекта; другой владелец → 202; вебхуки refine-job'а совпадают с поллингом по порядку и содержат `project_id`/`job_id`, для job'ов без `callback_url` вебхуков нет; refine «RabbitMQ → Kafka»: в `container_services` есть Kafka и нет RabbitMQ.
+- Размеры PNG (px, все в пределах 2400×4800): system_context 1568×388, container_services 1568×2402, data_flow_sequence 1568×446, data_model_erd 1264×1868, deployment_runtime 1568×1212. SVG `container_services`: 227 334 байт, `image/svg+xml`.
+- Ограничения: один проект и один сценарий («Лавка»); время ожидания в smoke не измерялось как метрика; вебхук проверен на локальном приёмнике, а не на внешнем.
+
+Бэклог из ревью (HMAC-подпись вебхука, allowlist хостов, ротация `events.jsonl`/`jobs/`, выгрузка завершённых job'ов из памяти) не трогал.

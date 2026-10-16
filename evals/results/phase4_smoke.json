@@ -1,0 +1,2307 @@
+{
+  "checks": [
+    {
+      "check": "no token -> 401",
+      "ok": true,
+      "detail": 401
+    },
+    {
+      "check": "/health without token answers (200 or 503, never 401)",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "check": "Ollama and renderer are up (live run is meaningful)",
+      "ok": true,
+      "detail": {
+        "status": "ok",
+        "ollama": {
+          "ok": true,
+          "detail": "ok"
+        },
+        "renderer": {
+          "ok": true,
+          "detail": "ok"
+        }
+      }
+    },
+    {
+      "check": "POST /projects -> 202 with job_id",
+      "ok": true,
+      "detail": 202
+    },
+    {
+      "check": "events are numbered 1..N without gaps",
+      "ok": true,
+      "detail": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "check": "every generate event carries the job id",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "5 extraction stages then render",
+      "ok": true,
+      "detail": [
+        "extract_system",
+        "extract_relations",
+        "extract_data",
+        "extract_scenarios",
+        "extract_deployment",
+        "localize_labels",
+        "render"
+      ]
+    },
+    {
+      "check": "diagram_ready for all 5 diagrams",
+      "ok": true,
+      "detail": [
+        "container_services",
+        "data_flow_sequence",
+        "data_model_erd",
+        "deployment_runtime",
+        "system_context"
+      ]
+    },
+    {
+      "check": "generate job done, position null",
+      "ok": true,
+      "detail": {
+        "status": "done",
+        "position": null,
+        "error": null
+      }
+    },
+    {
+      "check": "project ready, owner stored",
+      "ok": true,
+      "detail": [
+        "ready",
+        "tg:1001"
+      ]
+    },
+    {
+      "check": "foreign owner gets 404",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "foreign owner gets 404 for events and jobs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "refine -> 202 with job_id",
+      "ok": true,
+      "detail": "{\"job_id\":\"860defb604e6\",\"id\":\"860defb604e6\",\"project_id\":\"8d97df370200\",\"owner\":\"tg:1001\",\"kind\":\"refine_project\",\"status\":\"queued\",\"params\":{\"instruction\":\"Замени RabbitMQ на Kafka\"},\"result\":null,\""
+    },
+    {
+      "check": "GET /jobs/{id} shows position 0 (running) or 1 (queued)",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "check": "second refine of the same project during the job -> 409",
+      "ok": true,
+      "detail": 409
+    },
+    {
+      "check": "reattach during the job -> 409",
+      "ok": true,
+      "detail": 409
+    },
+    {
+      "check": "diagram revert during the job -> 409",
+      "ok": true,
+      "detail": 409
+    },
+    {
+      "check": "second active job of the owner is accepted (limit is 2)",
+      "ok": true,
+      "detail": 202
+    },
+    {
+      "check": "job of the second project waits behind the refine (position >= 1)",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "check": "third active job of the owner -> 429 with Retry-After",
+      "ok": true,
+      "detail": [
+        429,
+        {
+          "date": "Fri, 16 Oct 2026 15:38:09 GMT",
+          "server": "uvicorn",
+          "retry-after": "30",
+          "content-length": "77",
+          "content-type": "application/json"
+        }
+      ]
+    },
+    {
+      "check": "the rejected request left no project behind",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "check": "another owner is not limited by the first one (202)",
+      "ok": true,
+      "detail": 202
+    },
+    {
+      "check": "refine job done",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "refine result has entities_version/changed/unrendered_diagrams",
+      "ok": true,
+      "detail": [
+        "affected_diagrams",
+        "changed",
+        "entities_version",
+        "record",
+        "rendered_diagrams",
+        "summary",
+        "unrendered_diagrams"
+      ]
+    },
+    {
+      "check": "webhooks of the refine job equal its polled events, in order",
+      "ok": true,
+      "detail": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "check": "webhooks carry project_id and job_id",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "no webhooks for jobs without callback_url",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "png system_context: 200 and within 2400x4800",
+      "ok": true,
+      "detail": [
+        1568,
+        388
+      ]
+    },
+    {
+      "check": "png container_services: 200 and within 2400x4800",
+      "ok": true,
+      "detail": [
+        1568,
+        2402
+      ]
+    },
+    {
+      "check": "png data_flow_sequence: 200 and within 2400x4800",
+      "ok": true,
+      "detail": [
+        1568,
+        446
+      ]
+    },
+    {
+      "check": "png data_model_erd: 200 and within 2400x4800",
+      "ok": true,
+      "detail": [
+        1264,
+        1868
+      ]
+    },
+    {
+      "check": "png deployment_runtime: 200 and within 2400x4800",
+      "ok": true,
+      "detail": [
+        1568,
+        1212
+      ]
+    },
+    {
+      "check": "svg 200, image/svg+xml, starts with <svg",
+      "ok": true,
+      "detail": [
+        200,
+        "image/svg+xml"
+      ]
+    },
+    {
+      "check": "no stale kafka/rabbit mismatch: container_services mentions Kafka and not RabbitMQ",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "calls": [
+    {
+      "method": "POST",
+      "url": "/projects",
+      "owner": "tg:1001",
+      "status": 202,
+      "seconds": 0.02
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/f7843709a339",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/f7843709a339",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200",
+      "owner": "tg:2002",
+      "status": 404,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:2002",
+      "status": 404,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/f7843709a339",
+      "owner": "tg:2002",
+      "status": 404,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects/8d97df370200/refine",
+      "owner": "tg:1001",
+      "status": 202,
+      "seconds": 0.02
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/860defb604e6",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects/8d97df370200/refine",
+      "owner": "tg:1001",
+      "status": 409,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects/8d97df370200/diagrams/system_context/reattach",
+      "owner": "tg:1001",
+      "status": 409,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects/8d97df370200/diagrams/system_context/revert",
+      "owner": "tg:1001",
+      "status": 409,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects",
+      "owner": "tg:1001",
+      "status": 202,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects",
+      "owner": "tg:1001",
+      "status": 429,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "POST",
+      "url": "/projects",
+      "owner": "tg:2002",
+      "status": 202,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/events",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/860defb604e6",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/system_context/png",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/container_services/png",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/data_flow_sequence/png",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/data_model_erd/png",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/deployment_runtime/png",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/container_services/svg",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 2.22
+    },
+    {
+      "method": "GET",
+      "url": "/projects/8d97df370200/diagrams/container_services/mmd",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/95d8b0616567",
+      "owner": "tg:1001",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.0
+    },
+    {
+      "method": "GET",
+      "url": "/jobs/3753f74eb693",
+      "owner": "tg:2002",
+      "status": 200,
+      "seconds": 0.01
+    }
+  ],
+  "model": "gemma4:12b",
+  "health": {
+    "status": "ok",
+    "ollama": {
+      "ok": true,
+      "detail": "ok"
+    },
+    "renderer": {
+      "ok": true,
+      "detail": "ok"
+    }
+  },
+  "first_job_after_create": {
+    "status": "running",
+    "position": 0,
+    "kind": "generate"
+  },
+  "generate_events": [
+    {
+      "n": 1,
+      "ts": "2026-10-16T15:36:53.233373+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_system"
+      }
+    },
+    {
+      "n": 2,
+      "ts": "2026-10-16T15:37:08.211743+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_system"
+      }
+    },
+    {
+      "n": 3,
+      "ts": "2026-10-16T15:37:08.212142+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_relations"
+      }
+    },
+    {
+      "n": 4,
+      "ts": "2026-10-16T15:37:18.394317+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_relations"
+      }
+    },
+    {
+      "n": 5,
+      "ts": "2026-10-16T15:37:18.394691+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_data"
+      }
+    },
+    {
+      "n": 6,
+      "ts": "2026-10-16T15:37:30.847863+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_data"
+      }
+    },
+    {
+      "n": 7,
+      "ts": "2026-10-16T15:37:30.848258+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_scenarios"
+      }
+    },
+    {
+      "n": 8,
+      "ts": "2026-10-16T15:37:39.724685+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_scenarios"
+      }
+    },
+    {
+      "n": 9,
+      "ts": "2026-10-16T15:37:39.725086+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_deployment"
+      }
+    },
+    {
+      "n": 10,
+      "ts": "2026-10-16T15:37:52.241478+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "extract_deployment"
+      }
+    },
+    {
+      "n": 11,
+      "ts": "2026-10-16T15:37:52.249544+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "localize_labels"
+      }
+    },
+    {
+      "n": 12,
+      "ts": "2026-10-16T15:37:58.728250+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "localize_labels"
+      }
+    },
+    {
+      "n": 13,
+      "ts": "2026-10-16T15:37:58.751502+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "render"
+      }
+    },
+    {
+      "n": 14,
+      "ts": "2026-10-16T15:38:00.843118+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "diagram": "system_context",
+        "version": 1,
+        "kind": "generate",
+        "entities_version": 1
+      }
+    },
+    {
+      "n": 15,
+      "ts": "2026-10-16T15:38:03.239901+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "diagram": "container_services",
+        "version": 1,
+        "kind": "generate",
+        "entities_version": 1
+      }
+    },
+    {
+      "n": 16,
+      "ts": "2026-10-16T15:38:04.691563+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "diagram": "data_flow_sequence",
+        "version": 1,
+        "kind": "generate",
+        "entities_version": 1
+      }
+    },
+    {
+      "n": 17,
+      "ts": "2026-10-16T15:38:06.935220+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "diagram": "data_model_erd",
+        "version": 1,
+        "kind": "generate",
+        "entities_version": 1
+      }
+    },
+    {
+      "n": 18,
+      "ts": "2026-10-16T15:38:09.256018+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "diagram": "deployment_runtime",
+        "version": 1,
+        "kind": "generate",
+        "entities_version": 1
+      }
+    },
+    {
+      "n": 19,
+      "ts": "2026-10-16T15:38:09.256204+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "stage": "render"
+      }
+    },
+    {
+      "n": 20,
+      "ts": "2026-10-16T15:38:09.257491+00:00",
+      "type": "job_done",
+      "project_id": "8d97df370200",
+      "job_id": "f7843709a339",
+      "data": {
+        "kind": "generate",
+        "status": "done",
+        "error": null
+      }
+    }
+  ],
+  "refine_accepted": {
+    "status": "queued",
+    "position": 1,
+    "kind": "refine_project"
+  },
+  "refine_job_while_active": {
+    "status": "running",
+    "position": 0
+  },
+  "second_project_job_position": 1,
+  "refine_events": [
+    {
+      "n": 21,
+      "ts": "2026-10-16T15:38:09.875551+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "stage": "patch"
+      }
+    },
+    {
+      "n": 22,
+      "ts": "2026-10-16T15:38:33.437024+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "stage": "patch"
+      }
+    },
+    {
+      "n": 23,
+      "ts": "2026-10-16T15:38:33.440962+00:00",
+      "type": "stage_started",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "stage": "render"
+      }
+    },
+    {
+      "n": 24,
+      "ts": "2026-10-16T15:38:35.520344+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "diagram": "system_context",
+        "version": 2,
+        "kind": "refine",
+        "entities_version": 2
+      }
+    },
+    {
+      "n": 25,
+      "ts": "2026-10-16T15:38:37.885995+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "diagram": "container_services",
+        "version": 2,
+        "kind": "refine",
+        "entities_version": 2
+      }
+    },
+    {
+      "n": 26,
+      "ts": "2026-10-16T15:38:39.350508+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "diagram": "data_flow_sequence",
+        "version": 2,
+        "kind": "refine",
+        "entities_version": 2
+      }
+    },
+    {
+      "n": 27,
+      "ts": "2026-10-16T15:38:41.638388+00:00",
+      "type": "diagram_ready",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "diagram": "deployment_runtime",
+        "version": 2,
+        "kind": "refine",
+        "entities_version": 2
+      }
+    },
+    {
+      "n": 28,
+      "ts": "2026-10-16T15:38:41.638555+00:00",
+      "type": "stage_done",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "stage": "render"
+      }
+    },
+    {
+      "n": 29,
+      "ts": "2026-10-16T15:38:41.639100+00:00",
+      "type": "job_done",
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "data": {
+        "kind": "refine_project",
+        "status": "done",
+        "error": null
+      }
+    }
+  ],
+  "refine_job": {
+    "job_id": "860defb604e6",
+    "id": "860defb604e6",
+    "project_id": "8d97df370200",
+    "owner": "tg:1001",
+    "kind": "refine_project",
+    "status": "done",
+    "params": {
+      "instruction": "Замени RabbitMQ на Kafka"
+    },
+    "result": {
+      "entities_version": 2,
+      "changed": true,
+      "summary": "",
+      "affected_diagrams": [
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime",
+        "system_context"
+      ],
+      "rendered_diagrams": [
+        "system_context",
+        "container_services",
+        "data_flow_sequence",
+        "deployment_runtime"
+      ],
+      "unrendered_diagrams": [],
+      "record": {
+        "version": 2,
+        "created_at": "2026-10-16T15:38:33.438190Z",
+        "instruction": "Замени RabbitMQ на Kafka",
+        "parent_version": 1,
+        "sha256": "40cdbf63bbc4a234",
+        "affected_diagrams": [
+          "container_services",
+          "data_flow_sequence",
+          "deployment_runtime",
+          "system_context"
+        ]
+      }
+    },
+    "error": null,
+    "created_at": "2026-10-16T15:38:09.872750Z",
+    "callback_url": "http://127.0.0.1:8098/hook",
+    "started_at": "2026-10-16T15:38:09.873102Z",
+    "finished_at": "2026-10-16T15:38:41.638815Z",
+    "position": null
+  },
+  "webhooks": [
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 21,
+        "ts": "2026-10-16T15:38:09.875551+00:00",
+        "type": "stage_started",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "stage": "patch"
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 22,
+        "ts": "2026-10-16T15:38:33.437024+00:00",
+        "type": "stage_done",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "stage": "patch"
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 23,
+        "ts": "2026-10-16T15:38:33.440962+00:00",
+        "type": "stage_started",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "stage": "render"
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 24,
+        "ts": "2026-10-16T15:38:35.520344+00:00",
+        "type": "diagram_ready",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "diagram": "system_context",
+          "version": 2,
+          "kind": "refine",
+          "entities_version": 2
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 25,
+        "ts": "2026-10-16T15:38:37.885995+00:00",
+        "type": "diagram_ready",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "diagram": "container_services",
+          "version": 2,
+          "kind": "refine",
+          "entities_version": 2
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 26,
+        "ts": "2026-10-16T15:38:39.350508+00:00",
+        "type": "diagram_ready",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "diagram": "data_flow_sequence",
+          "version": 2,
+          "kind": "refine",
+          "entities_version": 2
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 27,
+        "ts": "2026-10-16T15:38:41.638388+00:00",
+        "type": "diagram_ready",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "diagram": "deployment_runtime",
+          "version": 2,
+          "kind": "refine",
+          "entities_version": 2
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 28,
+        "ts": "2026-10-16T15:38:41.638555+00:00",
+        "type": "stage_done",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "stage": "render"
+        }
+      }
+    },
+    {
+      "project_id": "8d97df370200",
+      "job_id": "860defb604e6",
+      "event": {
+        "n": 29,
+        "ts": "2026-10-16T15:38:41.639100+00:00",
+        "type": "job_done",
+        "project_id": "8d97df370200",
+        "job_id": "860defb604e6",
+        "data": {
+          "kind": "refine_project",
+          "status": "done",
+          "error": null
+        }
+      }
+    }
+  ],
+  "png_sizes": {
+    "system_context": [
+      1568,
+      388
+    ],
+    "container_services": [
+      1568,
+      2402
+    ],
+    "data_flow_sequence": [
+      1568,
+      446
+    ],
+    "data_model_erd": [
+      1264,
+      1868
+    ],
+    "deployment_runtime": [
+      1568,
+      1212
+    ]
+  },
+  "svg_bytes": 227334,
+  "other_jobs": {
+    "95d8b0616567": "done",
+    "3753f74eb693": "done"
+  },
+  "passed": 34,
+  "failed": []
+}
