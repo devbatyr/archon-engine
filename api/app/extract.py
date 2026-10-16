@@ -39,19 +39,11 @@ from .entities_check import (
     validate_entities,
 )
 from . import prompts, sanitize
+from .chunking import MERGERS, reset_stage_fields, select_chunks, split_chunks
 
 log = logging.getLogger("archon.extract")
 
 T = TypeVar("T", bound=BaseModel)
-
-
-def clip_text(text: str, limit: int) -> tuple[str, bool]:
-    """Keep head and tail of an over-long document (intro and conclusions matter most)."""
-    if len(text) <= limit:
-        return text, False
-    head = int(limit * 0.65)
-    tail = limit - head
-    return text[:head] + "\n\n[... middle of the document omitted ...]\n\n" + text[-tail:], True
 
 
 def make_relations_schema(known_names: list[str]) -> dict[str, Any]:
@@ -145,7 +137,7 @@ async def _call_stage(
 class StageSpec:
     name: str
     system_prompt: str
-    build_user_prompt: Callable[[str, str, Entities], str]
+    build_user_prompt: Callable[..., str]  # (prompt, text, entities, lang=None)
     build_schema: Callable[[Entities], dict[str, Any]]
     model_cls: type[BaseModel]
     apply_to_entities: Callable[[Entities, Any], None]
@@ -232,8 +224,8 @@ def _base_user_prefix(prompt: str, text: str) -> str:
     return f"RESEARCH DOCUMENT (markdown):\n{text}\n\nUSER REQUEST:\n{prompt}"
 
 
-def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
-    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
+def _build_system_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+    lang_inst = prompts.language_instruction(lang or prompts.detect_document_language(text))
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE1_INSTRUCTION}\n\n"
@@ -241,7 +233,7 @@ def _build_system_prompt(prompt: str, text: str, ent: Entities) -> str:
     )
 
 
-def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
+def _build_relations_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -255,7 +247,7 @@ def _build_relations_prompt(prompt: str, text: str, ent: Entities) -> str:
     )
 
 
-def _build_data_prompt(prompt: str, text: str, ent: Entities) -> str:
+def _build_data_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
         f"INSTRUCTION:\n{prompts.STAGE3_INSTRUCTION}\n\n"
@@ -264,8 +256,8 @@ def _build_data_prompt(prompt: str, text: str, ent: Entities) -> str:
     )
 
 
-def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
-    lang_inst = prompts.language_instruction(prompts.detect_document_language(text))
+def _build_scenarios_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
+    lang_inst = prompts.language_instruction(lang or prompts.detect_document_language(text))
     known_summary = (
         f"Actors: {', '.join(a.name for a in ent.actors) or 'None'}\n"
         f"External Systems: {', '.join(x.name for x in ent.external_systems) or 'None'}\n"
@@ -280,7 +272,7 @@ def _build_scenarios_prompt(prompt: str, text: str, ent: Entities) -> str:
     )
 
 
-def _build_deployment_prompt(prompt: str, text: str, ent: Entities) -> str:
+def _build_deployment_prompt(prompt: str, text: str, ent: Entities, lang: str | None = None) -> str:
     comp_names = [c.name for c in ent.components]
     return (
         f"{_base_user_prefix(prompt, text)}\n\n"
@@ -341,6 +333,10 @@ STAGES: list[StageSpec] = [
 STAGE_MAP: dict[str, StageSpec] = {s.name: s for s in STAGES}
 
 
+def _known_names(ent: Entities) -> list[str]:
+    return [a.name for a in ent.actors] + [x.name for x in ent.external_systems] + [c.name for c in ent.components]
+
+
 async def _execute_stage(
     stage: StageSpec,
     llm: LLMClient,
@@ -353,33 +349,50 @@ async def _execute_stage(
     attempt: int = 1,
     error_messages: list[str] | None = None,
 ) -> bool:
-    user_prompt = stage.build_user_prompt(prompt, text, entities)
+    """Run one stage over the whole document.
+
+    A document that fits `max_research_chars` is one chunk and one call. A longer one is split along its
+    headings: the stage reads every chunk (stage 1) or the relevant ones (the rest), and the results are
+    merged by code with deduplication by normalized name.
+    """
+    all_chunks = split_chunks(text, settings.max_research_chars)
+    chunks = select_chunks(all_chunks, stage.name, _known_names(entities))
+    lang = prompts.detect_document_language(text) if len(all_chunks) > 1 else None  # one language for all chunks
+    suffix = ""
     if error_messages:
         err_text = "\n".join(f"- {msg}" for msg in error_messages)
-        user_prompt = f"{user_prompt}\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
+        suffix = f"\n\nPREVIOUS EXTRACTION HAD ERRORS:\n{err_text}\nPlease fix these errors and re-extract:"
     schema = stage.build_schema(entities)
-    try:
-        res = await _call_stage(
-            llm,
-            settings,
-            stage.name,
-            stage.system_prompt,
-            user_prompt,
-            schema,
-            stage.model_cls,
-            metrics,
-            warnings,
-            attempt=attempt,
-        )
-        stage.apply_to_entities(entities, res)
-        return True
-    except (ExtractionError, LLMError) as e:
-        if stage.name == "extract_system" and attempt == 1:
-            raise
-        log.warning("Stage %s attempt %d failed: %s", stage.name, attempt, e)
-        if attempt == 1:
-            warnings.append(f"entities: {stage.name} extraction skipped due to error: {e}")
+    parts: list[Entities] = []
+    failure: Exception | None = None
+    for i, chunk in enumerate(chunks, 1):
+        user_prompt = stage.build_user_prompt(prompt, chunk, entities, lang=lang) + suffix
+        try:
+            res = await _call_stage(
+                llm, settings, stage.name, stage.system_prompt, user_prompt, schema, stage.model_cls, metrics, warnings, attempt=attempt,
+            )
+        except (ExtractionError, LLMError) as e:
+            failure = failure or e
+            log.warning("Stage %s attempt %d failed on chunk %d/%d: %s", stage.name, attempt, i, len(chunks), e)
+            if len(chunks) > 1 and attempt == 1:
+                warnings.append(f"entities: {stage.name} skipped chunk {i}/{len(chunks)} due to error: {e}")
+            continue
+        if len(chunks) == 1:
+            stage.apply_to_entities(entities, res)
+            return True
+        part = Entities()
+        stage.apply_to_entities(part, res)
+        parts.append(part)
+    if not parts:
+        if stage.name == "extract_system" and attempt == 1 and failure is not None:
+            raise failure
+        if attempt == 1 and len(chunks) == 1:
+            warnings.append(f"entities: {stage.name} extraction skipped due to error: {failure}")
         return False
+    reset_stage_fields(entities, stage.name)
+    for part in parts:
+        MERGERS[stage.name](entities, part)
+    return True
 
 
 def _has_cyrillic(text: str) -> bool:
@@ -442,9 +455,7 @@ async def extract_entities(
     warnings: list[str] = []
     metrics: list[CallMetric] = []
 
-    text, clipped = clip_text(research, settings.max_research_chars)
-    if clipped:
-        warnings.append(f"research.md was shortened to {settings.max_research_chars} chars to fit the context window")
+    text = research  # long documents are chunked inside _execute_stage; nothing is cut off
 
     async def note(kind: str, name: str) -> None:
         if progress:

@@ -148,11 +148,11 @@ def test_delete_project(client, settings):
     assert not (settings.data_dir / "projects" / p["id"]).exists()
 
 
-def test_long_research_is_clipped_with_warning(client, settings):
-    big = "x" * (settings.max_research_chars * 2)
+def test_long_research_is_not_shortened(client, settings):
+    big = "# Title\n" + ("x" * 500 + "\n\n") * (settings.max_research_chars // 400)
     r = client.post("/projects", json={"prompt": "p", "research_md": big})
     p = wait_done(client, r.json()["id"])
-    assert any("shortened" in w for w in p["warnings"])
+    assert not any("shortened" in w for w in p["warnings"])
 
 
 def test_recovery_settles_interrupted_projects(settings):

@@ -192,10 +192,11 @@ async def run_extraction_for_case(
     parse_error: str | None = None
     entities = Entities()
     metrics: list[CallMetric] = []
-    clipped = len(research_text) > settings.max_research_chars
+    clipped = False
 
     try:
         entities, warnings, metrics = await extract_entities(llm, settings, prompt_text, research_text)
+        clipped = any("shortened" in w for w in warnings)
     except Exception as e:
         parse_error = str(e)
         metrics = getattr(e, "metrics", []) or []

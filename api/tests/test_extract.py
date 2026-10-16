@@ -159,37 +159,11 @@ def test_staged_extract_entities_dynamic_enum_injected(settings):
     assert "Order Service" in comp_enum
 
 
-def test_extract_entities_warns_on_clipped_research(settings):
-    llm = ScriptableLLM()
-    long_research = "A" * (settings.max_research_chars + 100)
-    entities, warnings, metrics = asyncio.run(
-        extract_entities(llm, settings, "Create arch", long_research)
-    )
-    assert isinstance(entities, Entities)
-    assert any("shortened" in w for w in warnings)
-
-
 def test_extract_entities_fails_on_stage1_llm_failure(settings):
     llm = ScriptableLLM(script=["INVALID_JSON"])
     with pytest.raises(ExtractionError) as exc_info:
         asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
     assert "extract_system" in str(exc_info.value)
-
-
-def test_clip_text():
-    from app.extract import clip_text
-
-    short_text = "Hello world"
-    text, clipped = clip_text(short_text, 100)
-    assert not clipped
-    assert text == short_text
-
-    long_text = "HEAD_" + "X" * 1000 + "_TAIL"
-    text, clipped = clip_text(long_text, 100)
-    assert clipped
-    assert text.startswith("HEAD_")
-    assert text.endswith("_TAIL")
-    assert "[... middle of the document omitted ...]" in text
 
 
 STAGE1_BROKEN = SystemExtraction(
@@ -777,3 +751,112 @@ def test_localize_prompt_forbids_adding_names_not_in_source():
 
     p = localize_prompt([(0, "A -> B", "Save order data")])
     assert "do NOT add entity, product or technology names" in p and '0. [A -> B] "Save order data"' in p
+
+
+# ---------------------------------------------------------------- phase 5: chunking of long documents
+from app.chunking import select_chunks, split_chunks
+from app.config import Settings
+
+
+def test_short_document_is_a_single_untouched_chunk():
+    assert split_chunks("# T\nshort", 100) == ["# T\nshort"]
+
+
+def test_long_document_is_split_along_headings_and_loses_nothing():
+    doc = "# Intro\n" + "a" * 40 + "\n\n## One\n" + "b" * 40 + "\n\n## Two\n" + "c" * 40 + "\n\n## Three\n" + "d" * 40 + "\n"
+    chunks = split_chunks(doc, 100)
+    assert len(chunks) > 1 and "".join(chunks) == doc
+    assert all(len(c) <= 100 for c in chunks)
+    assert all(c.startswith("#") for c in chunks)  # cut only at headings while sections fit
+
+
+def test_oversized_section_is_cut_at_paragraphs_then_lines_then_chars():
+    doc = "# Big\n" + "\n\n".join("p%d " % i + "x" * 30 for i in range(10)) + "\n" + "y" * 250
+    chunks = split_chunks(doc, 100)
+    assert "".join(chunks) == doc and all(len(c) <= 100 for c in chunks)
+
+
+def test_select_chunks_picks_relevant_ones_and_never_none():
+    chunks = ["intro text", "CREATE TABLE orders, columns id, primary key", "docker containers and networks", "nothing here"]
+    assert select_chunks(chunks, "extract_system", []) == chunks
+    assert select_chunks(chunks, "extract_data", []) == [chunks[1]]
+    assert select_chunks(chunks, "extract_deployment", []) == [chunks[2]]
+    assert select_chunks(chunks, "extract_scenarios", []) == [chunks[0]]  # nothing matches: the first chunk, never blind
+    rel = select_chunks(["Alpha talks to Beta", "only Alpha", "Beta and Gamma and Alpha"], "extract_relations", ["Alpha", "Beta", "Gamma"])
+    assert rel == ["Alpha talks to Beta", "Beta and Gamma and Alpha"]
+
+
+class ChunkAwareLLM:
+    """Answers each stage from the markers that are present in the chunk it is shown."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    async def generate(self, system, prompt, schema=None):
+        props = set((schema or {}).get("properties", {}))
+        stage = "system" if "actors" in props else "relations" if "relations" in props else "data" if "data_entities" in props \
+            else "scenarios" if "scenarios" in props else "deployment"
+        self.calls.append((stage, prompt))
+        if stage == "system":
+            comps = []
+            if "MARK_A" in prompt:
+                comps.append(ComponentExtraction(name="Alpha Service", kind="service", tech="", description=""))
+            if "MARK_B" in prompt:
+                comps.append(ComponentExtraction(name="alpha-service", kind="service", tech="FastAPI", description="Alpha"))
+                comps.append(ComponentExtraction(name="Beta Cache", kind="cache", tech="Redis", description=""))
+            if "MARK_C" in prompt:
+                comps.append(ComponentExtraction(name="Gamma DB", kind="database", tech="PostgreSQL", description=""))
+            return LLMResult(SystemExtraction(system_name="Big" if "MARK_A" in prompt else "", summary="", actors=[], external_systems=[], components=comps, assumptions=[]).model_dump_json())
+        if stage == "relations":
+            rels = []
+            if "MARK_B" in prompt:
+                rels.append(RelationExtraction(source="Alpha Service", target="Beta Cache", interaction="calls", protocol="RESP", description="", is_async=False))
+            if "MARK_C" in prompt:
+                rels.append(RelationExtraction(source="Alpha Service", target="Gamma DB", interaction="calls", protocol="SQL", description="", is_async=False))
+            return LLMResult(RelationsExtraction(relations=rels).model_dump_json())
+        return LLMResult("{}")
+
+
+def _long_doc() -> str:
+    pad = "filler text. " * 12
+    return f"# A\nMARK_A Alpha Service {pad}\n# B\nMARK_B alpha-service uses Beta Cache {pad}\n# C\nMARK_C Alpha Service stores in Gamma DB {pad}\n"
+
+
+def test_long_document_is_read_in_chunks_and_merged_without_shortening():
+    doc = _long_doc()
+    settings = Settings(max_research_chars=len(doc) // 3 + 20, max_repair_attempts=0)
+    llm = ChunkAwareLLM()
+    entities, warnings, _ = asyncio.run(extract_entities(llm, settings, "Create arch", doc))
+    system_calls = [p for st, p in llm.calls if st == "system"]
+    assert len(system_calls) == 3  # stage 1 reads every chunk
+    assert not any("shortened" in w for w in warnings)
+    names = sorted(c.name for c in entities.components)
+    assert names == ["Alpha Service", "Beta Cache", "Gamma DB"]  # "alpha-service" is the same component
+    alpha = next(c for c in entities.components if c.name == "Alpha Service")
+    assert alpha.tech == "FastAPI" and alpha.description == "Alpha"  # blanks filled from the later chunk
+    assert entities.system_name == "Big"
+    # facts from the last and the middle chunk survive: relations come from chunks that mention several names
+    assert {(r.source, r.target) for r in entities.relations} == {("Alpha Service", "Beta Cache"), ("Alpha Service", "Gamma DB")}
+    assert all(sum(m in p for m in ("MARK_A", "MARK_B", "MARK_C")) == 1 for p in system_calls)  # a call sees one chunk, not the document
+
+
+def test_one_failed_chunk_does_not_lose_the_others():
+    doc = _long_doc()
+    settings = Settings(max_research_chars=len(doc) // 3 + 20, max_repair_attempts=0)
+
+    class Flaky(ChunkAwareLLM):
+        async def generate(self, system, prompt, schema=None):
+            if schema and "actors" in schema.get("properties", {}) and "MARK_B" in prompt:
+                return LLMResult("not json")
+            return await super().generate(system, prompt, schema)
+
+    entities, warnings, _ = asyncio.run(extract_entities(Flaky(), settings, "Create arch", doc))
+    assert {c.name for c in entities.components} == {"Alpha Service", "Gamma DB"}
+    assert any("skipped chunk 2/3" in w for w in warnings)
+
+
+def test_short_document_still_makes_exactly_five_calls(settings):
+    llm = ScriptableLLM()
+    asyncio.run(extract_entities(llm, settings, "Create arch", "Short research"))
+    assert len(llm.calls) == 5
+    assert "Short research" in llm.calls[0]["prompt"]
