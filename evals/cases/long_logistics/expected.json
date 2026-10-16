@@ -221,6 +221,26 @@
     {
       "source": "Tracking Service",
       "target": "Core PostgreSQL"
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Label Printing Worker"
+    },
+    {
+      "source": "Label Printing Worker",
+      "target": "Core PostgreSQL"
+    },
+    {
+      "source": "Stripe",
+      "target": "Billing Service"
+    },
+    {
+      "source": "Route Optimizer Worker",
+      "target": "Redis"
+    },
+    {
+      "source": "Public API Gateway",
+      "target": "Redis"
     }
   ],
   "data_entities": [
