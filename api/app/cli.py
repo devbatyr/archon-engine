@@ -14,7 +14,12 @@ DONE = {"ready", "partial", "failed"}
 
 
 def client() -> httpx.Client:
-    return httpx.Client(base_url=BASE, timeout=httpx.Timeout(600.0, connect=10.0))
+    headers = {}
+    if os.environ.get("ARCHON_API_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['ARCHON_API_TOKEN']}"
+    if os.environ.get("ARCHON_OWNER"):
+        headers["X-Archon-Owner"] = os.environ["ARCHON_OWNER"]
+    return httpx.Client(base_url=BASE, timeout=httpx.Timeout(600.0, connect=10.0), headers=headers)
 
 
 def check(r: httpx.Response) -> dict | list | str:

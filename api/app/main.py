@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -59,6 +60,18 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
 
     app = FastAPI(title="Archon Engine", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
+
+    if settings.api_token:
+        token = settings.api_token.encode()
+
+        @app.middleware("http")
+        async def _auth(request: Request, call_next):
+            if request.url.path != "/health":
+                supplied = request.headers.get("authorization", "")
+                if not (supplied.startswith("Bearer ") and hmac.compare_digest(supplied[7:].encode(), token)):
+                    return JSONResponse({"detail": "invalid or missing API token"}, status_code=401,
+                                        headers={"WWW-Authenticate": "Bearer"})
+            return await call_next(request)
 
     # ------------------------------------------------------------ errors
     @app.exception_handler(ProjectNotFound)

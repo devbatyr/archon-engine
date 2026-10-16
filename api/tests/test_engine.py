@@ -5,7 +5,9 @@ import json
 import time
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.main import create_app
 from app.models import CallMetric, DiagramType, Project, DiagramState, DiagramStatus, ProjectStatus, utcnow
 from app.pipeline import Engine
 from app.storage import ProjectStore
@@ -428,3 +430,37 @@ def test_owner_header_is_validated_and_legacy_project_has_no_owner(client):
     d = client.get(f"/projects/{_mk(client, None)}").json()
     d.pop("owner")  # a project.json written before phase 4 has no such field
     assert Project.model_validate(d).owner is None
+
+
+# ---------------------------------------------------------------- phase 4.2: API token
+@pytest.fixture
+def secured(tmp_path, llm):
+    from app.config import Settings
+
+    app = create_app(Settings(data_dir=tmp_path, max_repair_attempts=2, api_token="s3cret"), llm, FakeRenderer(tmp_path))
+    with TestClient(app) as c:
+        yield c
+
+
+def test_token_required_everywhere_except_health(secured):
+    assert secured.get("/health").status_code == 200
+    for method, url in [("get", "/projects"), ("post", "/projects"), ("get", "/projects/abcdefabcdef"),
+                        ("get", "/docs"), ("get", "/openapi.json"), ("get", "/projects/abcdefabcdef/events")]:
+        r = getattr(secured, method)(url)
+        assert r.status_code == 401 and r.headers["www-authenticate"] == "Bearer", url
+    for bad in ["Bearer wrong", "Basic s3cret", "s3cret", "Bearer "]:
+        assert secured.get("/projects", headers={"Authorization": bad}).status_code == 401, bad
+    assert secured.get("/projects", headers={"Authorization": "Bearer s3cret"}).json() == []
+
+
+def test_without_configured_token_auth_is_off(client):
+    assert client.get("/projects").status_code == 200
+
+
+def test_cli_sends_token_and_owner_headers(monkeypatch):
+    from app import cli
+
+    monkeypatch.setenv("ARCHON_API_TOKEN", "t0k")
+    monkeypatch.setenv("ARCHON_OWNER", "tg:7")
+    with cli.client() as c:
+        assert c.headers["authorization"] == "Bearer t0k" and c.headers["x-archon-owner"] == "tg:7"

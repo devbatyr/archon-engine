@@ -19,6 +19,7 @@ class Settings:
     max_repair_attempts: int = 2
     renderer_url: str = "http://renderer:8081"
     renderer_timeout: float = 120.0
+    api_token: str = ""  # ARCHON_API_TOKEN; empty = auth disabled
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -35,4 +36,5 @@ class Settings:
             max_repair_attempts=int(e.get("MAX_REPAIR_ATTEMPTS", cls.max_repair_attempts)),
             renderer_url=e.get("RENDERER_URL", cls.renderer_url).rstrip("/"),
             renderer_timeout=float(e.get("RENDERER_TIMEOUT", cls.renderer_timeout)),
+            api_token=e.get("ARCHON_API_TOKEN", ""),
         )
