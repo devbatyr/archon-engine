@@ -42,6 +42,12 @@ def show(p: dict) -> None:
         print(f"  error: {p['error']}")
 
 
+def job_line(j: dict) -> str:
+    pos = f" position={j['position']}" if j.get("position") else ""
+    err = f"  ! {j['error']}" if j.get("error") else ""
+    return f"{j['id']}  {j['kind']:15s} {j['status']:8s}{pos} {j['created_at']}{err}"
+
+
 def wait(c: httpx.Client, pid: str, interval: float = 3.0) -> dict:
     last = ""
     while True:
@@ -71,8 +77,15 @@ def main() -> None:
     s = sub.add_parser("refine"); s.add_argument("id"); s.add_argument("type"); s.add_argument("instruction")
     s = sub.add_parser("revert"); s.add_argument("id"); s.add_argument("type"); s.add_argument("version", type=int)
     s = sub.add_parser("fetch"); s.add_argument("id"); s.add_argument("--out", default="/out"); s.add_argument("--version", type=int)
-    s.add_argument("--type")
+    s.add_argument("--type"); s.add_argument("--svg", action="store_true", help="also save SVG")
     s = sub.add_parser("delete"); s.add_argument("id")
+    s = sub.add_parser("refine-project", help="refine entities of the whole project"); s.add_argument("id"); s.add_argument("instruction")
+    s = sub.add_parser("entities-history"); s.add_argument("id")
+    s = sub.add_parser("entities-revert"); s.add_argument("id"); s.add_argument("version", type=int)
+    s = sub.add_parser("reattach"); s.add_argument("id"); s.add_argument("type")
+    s = sub.add_parser("jobs", help="jobs of a project, newest first"); s.add_argument("id")
+    s = sub.add_parser("job"); s.add_argument("job_id")
+    s = sub.add_parser("events"); s.add_argument("id"); s.add_argument("--after", type=int, default=0)
     a = ap.parse_args()
 
     with client() as c:
@@ -105,6 +118,32 @@ def main() -> None:
         elif a.cmd == "revert":
             r = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/revert", json={"version": a.version}))
             print(f"new version v{r['version']} (copy of v{a.version})")
+        elif a.cmd == "refine-project":
+            r = check(c.post(f"/projects/{a.id}/refine", params={"wait": "true"}, json={"instruction": a.instruction}))
+            print(f"entities v{r['entities_version']}{'' if r['changed'] else ' (nothing changed)'}: {r['summary']}")
+            print(f"  re-rendered: {', '.join(r['rendered_diagrams']) or '-'}")
+            for u in r["unrendered_diagrams"]:
+                print(f"  not rendered: {u['diagram']} ({u['reason']}){': ' + u['error'].splitlines()[0] if u.get('error') else ''}")
+        elif a.cmd == "entities-history":
+            for r in check(c.get(f"/projects/{a.id}/entities/history")):
+                note = f" - {r['instruction']}" if r.get("instruction") else ""
+                print(f"v{r['version']:<3} parent={r['parent_version']} affects={','.join(r['affected_diagrams'])} {r['created_at']}{note}")
+        elif a.cmd == "entities-revert":
+            r = check(c.post(f"/projects/{a.id}/entities/revert", params={"wait": "true"}, json={"version": a.version}))
+            print(f"entities v{r['entities_version']} (copy of v{r['reverted_to']}); re-rendered: {', '.join(r['rendered_diagrams']) or '-'}")
+        elif a.cmd == "reattach":
+            st = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/reattach"))["state"]
+            print(f"{a.type}: {st['status']} v{st['current_version']} detached={st['detached']}")
+        elif a.cmd == "jobs":
+            for j in check(c.get(f"/projects/{a.id}/jobs")):
+                print(job_line(j))
+        elif a.cmd == "job":
+            print(json.dumps(check(c.get(f"/jobs/{a.job_id}")), ensure_ascii=False, indent=2))
+        elif a.cmd == "events":
+            r = check(c.get(f"/projects/{a.id}/events", params={"after": a.after}))
+            for e in r["events"]:
+                print(f"#{e['n']:<4} {e['type']:14s} {json.dumps(e['data'], ensure_ascii=False)}")
+            print(f"last={r['last']}")
         elif a.cmd == "fetch":
             out = Path(a.out) / a.id; out.mkdir(parents=True, exist_ok=True)
             p = check(c.get(f"/projects/{a.id}"))
@@ -116,7 +155,11 @@ def main() -> None:
                 png = c.get(f"/projects/{a.id}/diagrams/{t}/png", params=q)
                 if png.status_code == 200:
                     (out / f"{t}.png").write_bytes(png.content)
-                print(f"saved {out / t}.(mmd|png)")
+                if a.svg:
+                    svg = c.get(f"/projects/{a.id}/diagrams/{t}/svg", params=q)
+                    if svg.status_code == 200:
+                        (out / f"{t}.svg").write_bytes(svg.content)
+                print(f"saved {out / t}.(mmd|png{'|svg' if a.svg else ''})")
         elif a.cmd == "delete":
             check(c.delete(f"/projects/{a.id}")); print("deleted")
 

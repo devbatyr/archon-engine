@@ -33,6 +33,7 @@ services:
       RENDERER_URL: http://renderer:8081
       DATA_DIR: /data
       ARCHON_API_TOKEN: ${ARCHON_API_TOKEN:-}
+      MAX_JOBS_PER_OWNER: ${MAX_JOBS_PER_OWNER:-2}
     volumes:
       - ./data:/data
     ports:
