@@ -183,3 +183,45 @@ AC 3b, два прогона `verify_phase3_live.py` (gemma4:12b) после и�
 - В `localize_prompt` добавлено правило «переводи только то, что сказано в подписи, не добавляй имена, технологии, версии». Тест на наличие правила в `test_extract.py`.
 - Повтор `sample_translations.py` на `lavka` (13 подписей, `evals/results/review3b_translations_lavka.json`): технологии больше не дописываются. Примеры: «Save order and product data → Сохранение данных заказов и товаров» (было «…в PostgreSQL 16»), «Consume OrderCreated event → Потребление события OrderCreated» (было «…в RabbitMQ»), «Process payment → Обработка платежа» (было «…через Stripe API»).
 - Eval `lavka`, repeat 3 (`evals/results/review3b_lavka_lang.json`, лог `.log`): `label_language_match` 1.00 (min 1.00), recall связей 0.92. Порог 0.9 не нарушен, baseline не перезапускался.
+
+### Отчёт: фаза 4 — Готовность к Telegram
+
+Тесты: 229 passed в Docker (было 198 после `fix(review 3b)`). Ollama для фазы 4 не нужна (все тесты на фейках); живой прогон очереди на настоящей gemma я не делал.
+
+**Сделано**
+- **4.1** `Project.owner`, заголовок `X-Archon-Owner` (`^[A-Za-z0-9:_.-]{1,64}$`). Чужой проект, его job'ы, события, диаграммы → 404; список фильтруется. Без заголовка — админ, видит всё; проекты без владельца (в том числе старые) видны только админу.
+- **4.2** `ARCHON_API_TOKEN` → `Authorization: Bearer` (сравнение через `hmac.compare_digest`) на всех путях, кроме `/health` (включая `/docs`, `/openapi.json`). Пустой токен = авторизация выключена. CLI читает `ARCHON_API_TOKEN` и `ARCHON_OWNER`.
+- **4.3** `jobs.py`: одна очередь (FIFO), один воркер для `generate`, `refine_project`, `refine_diagram`, `revert_entities`; `GET /jobs/{id}`, `GET /projects/{id}/jobs`, `position` (0 — идёт, 1 — следующий, `null` — завершён); лимит `MAX_JOBS_PER_OWNER=2` → 429 (`Retry-After`). Job хранится в `projects/<id>/jobs/<job_id>.json`.
+- **4.4** `/refine`, `/entities/revert`, `/diagrams/{t}/refine` → `202 {job_id,…}`; `?wait=true` возвращает прежнее тело и прежние HTTP-коды ошибок.
+- **4.5** `events.py`: журнал `events.jsonl` (`stage_started/stage_done/diagram_ready/diagram_failed/job_done`), `GET /projects/{id}/events?after=n`; `callback_url` в теле запроса, доставка по порядку, 3 попытки (1 и 2 с), сбой вебхука на пайплайн не влияет.
+- **4.6** После рестарта `queued` возвращаются в очередь по `created_at`, `running` → `failed` («interrupted by service restart…») + событие `job_done`.
+- **4.7** `GET …/svg[?version=]` (рендер по первому запросу, кэш `vNNNN.svg`); renderer ограничивает PNG 2400×4800 px (повторный рендер с меньшим масштабом), интеграционный тест на настоящем mmdc: до правки высота была 14962 px, после — в пределах лимита.
+- **4.8** CLI: `refine-project`, `entities-history`, `entities-revert`, `reattach`, `jobs`, `job`, `events`, `fetch --svg`; README: контракт для бота (заголовки, последовательность вызовов, события, вебхук, ошибки), таблицы эндпоинтов и переменных.
+
+**Изменение контракта (отмечено в README и в сообщении коммита 4.4):** `POST /projects/{id}/refine` теперь отвечает `202 {job_id}`. По той же причине (пункт 4.4 «все долгие операции») так же изменились `POST …/entities/revert` и `POST …/diagrams/{type}/refine`; это шире, чем явно названный `/refine`. Старое поведение — `?wait=true`. `POST /projects` и `/generate` остались 202 с телом проекта, к которому добавлено `job_id`. Остальные эндпоинты и формат старых `project.json`/`entities.json` не менялись (новые поля `owner`, `jobs/`, `events.jsonl` необязательны).
+
+**Решения по неоднозначным местам (прошу подтвердить на ревью)**
+1. У проекта не больше одного активного job'а: второй запрос → 409 (как раньше было для refine), а не очередь из нескольких job'ов одного проекта.
+2. Лимит `MAX_JOBS_PER_OWNER` применяется только к запросам с `X-Archon-Owner`; админ/CLI не ограничен.
+3. Reattach и revert отдельной диаграммы остались синхронными (не в списке 4.3 и быстрые); их события приходят без `job_id`.
+4. `callback_url` — поле тела запроса (у `/projects/upload` — form-поле), а не заголовок. Пользовательский URL вызывается сервером: защиты от SSRF (список разрешённых хостов) нет, только проверка схемы `http(s)`. Для бота за токеном это приемлемо, при публичном API нужен allowlist.
+5. SVG рендерится по первому запросу, а не при каждой генерации, чтобы не удваивать работу Chromium и покрыть старые версии.
+6. Позиция в очереди и лимит считаются по job'ам в памяти, восстановленным при старте со всех проектов; история job'ов не чистится.
+
+**Известные проблемы**
+- В `events.jsonl` и `jobs/` нет ротации/очистки.
+- Доставка вебхука не переживает рестарт сервиса (для пропущенных событий есть поллинг по `after`).
+- Старые PNG (до 4.7) не пересоздаются и могут быть шире лимита.
+- Падение трёх тестов с реальным рендерером (`test_render.py`: `ConnectionClosedError`, `render timed out`) один раз случилось в полном прогоне перед коммитом 4.6: контейнер renderer завис после многих запусков. После `docker compose restart renderer` тот же код дал 224 passed. Коммит 4.6 я по ошибке выполнил в той же команде, что и прогон тестов, то есть до просмотра результата; код при этом не менялся и повторный полный прогон был зелёным.
+- Живую проверку очереди на настоящей Ollama и вебхука на настоящем получателе не проводил.
+
+**Коммиты**
+- `dc4c5d1` fix(review 3b): localize_labels must not add names or technologies absent from the source label
+- `0be9e7b` phase 4.1: project owner (X-Archon-Owner), foreign projects are 404
+- `fb2ce23` phase 4.2: ARCHON_API_TOKEN bearer auth on all endpoints except /health; CLI reads token and owner from env
+- `675b798` phase 4.3: single job queue with one worker, GET /jobs/{id}, GET /projects/{id}/jobs, queue positions, per-owner limit (429)
+- `703421f` phase 4.4: refine, entities revert and diagram refine return 202 {job_id}; ?wait=true keeps the old synchronous response
+- `8154d72` phase 4.5: project events (polling with ?after=n) and optional callback_url with retries
+- `7490b05` phase 4.6: restart recovery: queued jobs return to the queue in order, running jobs become failed
+- `0c0e6f8` phase 4.7: GET .../svg (rendered on demand, cached); PNG capped at 2400x4800 by the renderer
+- `e748fcf` phase 4.8: CLI (refine-project, entities history/revert, reattach, jobs, events, fetch --svg) and README bot contract
