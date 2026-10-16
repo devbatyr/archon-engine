@@ -408,3 +408,31 @@ def test_reattach_and_diagram_revert_are_409_while_the_project_has_an_active_job
         gate.open.set()
         wait_job(c, p["job_id"])
         assert c.post(f"/projects/{pid}/diagrams/system_context/revert", json={"version": 1}).status_code == 200  # idle again
+
+
+def test_generate_job_fails_when_no_diagram_could_be_produced(tmp_path, monkeypatch):
+    import app.pipeline as pl
+
+    monkeypatch.setattr(pl, "render_diagram", lambda dt, ent: (_ for _ in ()).throw(ValueError("no data")))
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        j = wait_job(c, p["job_id"])
+        assert j["status"] == "failed" and "no diagram could be generated" in j["error"] and "no data" in j["error"]
+        assert events(c, p["id"])["events"][-1]["data"]["status"] == "failed"
+
+
+def test_generate_job_with_some_diagrams_is_done(tmp_path, monkeypatch):
+    import app.pipeline as pl
+
+    real = pl.render_diagram
+
+    def only_context(dt, ent):
+        if dt != DiagramType.system_context:
+            raise ValueError("no data")
+        return real(dt, ent)
+
+    monkeypatch.setattr(pl, "render_diagram", only_context)
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        j = wait_job(c, p["job_id"])
+        assert j["status"] == "done" and j["result"]["project_status"] == "partial"

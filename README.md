@@ -259,7 +259,7 @@ data/projects/<id>/
 
 ```bash
 docker compose build
-docker compose --profile tools run --rm tests                 # все тесты (232), включая render-тесты через настоящий mmdc
+docker compose --profile tools run --rm tests                 # все тесты (234), включая render-тесты через настоящий mmdc
 docker compose --profile tools run --rm tests pytest -m render  # только интеграция с renderer
 ```
 

@@ -182,7 +182,11 @@ class JobQueue:
         if job.kind == JobKind.generate:
             await self.engine.run_generation(pid, [DiagramType(t) for t in p["types"]] if p.get("types") else None, bool(p.get("reextract")))
             project = self.store.load(pid)
-            return {"project_status": project.status.value, "error": project.error}
+            error = project.error
+            if error is None and project.status.value == "failed":  # nothing was produced: the job did not succeed
+                errs = sorted({st.last_error.splitlines()[0] for st in project.diagrams.values() if st.last_error})
+                error = "no diagram could be generated: " + "; ".join(errs) if errs else "no diagram could be generated"
+            return {"project_status": project.status.value, "error": error}
         if job.kind == JobKind.refine_project:
             return await self.engine.refine_project(pid, p["instruction"])
         if job.kind == JobKind.refine_diagram:
