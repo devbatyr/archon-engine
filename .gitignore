@@ -10,6 +10,10 @@ evals/results/*
 !evals/results/phase3_live_verification.json
 !evals/results/baseline_v4.json
 !evals/results/baseline_v5.*
+!evals/results/baseline_v6*
+!evals/results/v6_parts*/
+!evals/results/v6_exp_relrule/
+!evals/results/phase53_*
 !evals/results/phase5_long_probe.*
 !evals/results/phase3b_live_verification.json
 !evals/results/phase3b_review_*

@@ -1,0 +1,4 @@
+long_document window=0: R 0.97->0.81  P 0.49->0.81
+long_document window=1: R 0.97->0.81  P 0.49->0.52
+long_logistics window=0: R 1.0->0.94  P 0.67->0.76
+long_logistics window=1: R 1.0->1.0  P 0.67->0.74

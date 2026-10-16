@@ -1,0 +1,1109 @@
+{
+  "timestamp": "2026-10-16T18:49:01.524890+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 0.7778,
+      "avg_recall_min": 0.7778,
+      "avg_precision": 0.7778,
+      "avg_f1": 0.7778,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 0.7333,
+      "avg_recall_min": 0.7333,
+      "avg_precision": 0.6875,
+      "avg_f1": 0.7097,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 0.8,
+      "avg_recall_min": 0.8,
+      "avg_precision": 0.75,
+      "avg_f1": 0.7742,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "iot_streaming",
+      "repeat": 1,
+      "duration_s": 79.81,
+      "prompt_tokens": 7882,
+      "completion_tokens": 5701,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 3,
+          "extracted_mean": 3.0,
+          "matched_mean": 3.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 9,
+          "extracted_mean": 9.0,
+          "matched_mean": 9.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 9,
+          "extracted_mean": 9.0,
+          "matched_mean": 7.0,
+          "recall": 0.7778,
+          "recall_min": 0.7778,
+          "precision": 0.7778,
+          "precision_min": 0.7778,
+          "f1": 0.7778,
+          "f1_min": 0.7778,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 15,
+          "extracted_mean": 16.0,
+          "matched_mean": 11.0,
+          "recall": 0.7333,
+          "recall_min": 0.7333,
+          "precision": 0.6875,
+          "precision_min": 0.6875,
+          "f1": 0.7097,
+          "f1_min": 0.7097,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 15,
+          "extracted_mean": 16.0,
+          "matched_mean": 12.0,
+          "recall": 0.8,
+          "recall_min": 0.8,
+          "precision": 0.75,
+          "precision_min": 0.75,
+          "f1": 0.7742,
+          "f1_min": 0.7742,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 6,
+          "extracted_mean": 6.0,
+          "matched_mean": 6.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 9,
+          "extracted_mean": 9.0,
+          "matched_mean": 9.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 27,
+          "extracted_mean": 27.0,
+          "matched_mean": 27.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "iot_streaming",
+          "duration_s": 79.81,
+          "prompt_tokens": 7882,
+          "completion_tokens": 5701,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 15.543,
+              "wait_s": 0.0,
+              "load_s": 0.006,
+              "prompt_eval_s": 1.556,
+              "eval_s": 13.787,
+              "prompt_tokens": 1601,
+              "completion_tokens": 1029,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 15.159,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.085,
+              "eval_s": 13.514,
+              "prompt_tokens": 1502,
+              "completion_tokens": 1062,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.619,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.995,
+              "eval_s": 15.105,
+              "prompt_tokens": 1400,
+              "completion_tokens": 1269,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 9.492,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.999,
+              "eval_s": 7.905,
+              "prompt_tokens": 1418,
+              "completion_tokens": 611,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 14.76,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.636,
+              "eval_s": 14.095,
+              "prompt_tokens": 1425,
+              "completion_tokens": 1181,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 8.241,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.62,
+              "eval_s": 6.911,
+              "prompt_tokens": 536,
+              "completion_tokens": 549,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 9,
+              "extracted": 9,
+              "matched": 9,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 9,
+              "extracted": 9,
+              "matched": 7,
+              "precision": 0.7778,
+              "recall": 0.7778,
+              "f1": 0.7778
+            },
+            "relations": {
+              "expected": 15,
+              "extracted": 16,
+              "matched": 11,
+              "precision": 0.6875,
+              "recall": 0.7333,
+              "f1": 0.7097
+            },
+            "relations_undirected": {
+              "expected": 15,
+              "extracted": 16,
+              "matched": 12,
+              "precision": 0.75,
+              "recall": 0.8,
+              "f1": 0.7742
+            },
+            "data_entities": {
+              "expected": 6,
+              "extracted": 6,
+              "matched": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 9,
+              "extracted": 9,
+              "matched": 9,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 27,
+              "extracted": 27,
+              "matched": 27,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "FleetPulse",
+            "summary": "IoT-платформа для мониторинга автопарка, обеспечивающая сбор потоковой телеметрии с GPS/OBD-II трекеров, обработку геозон, расчет агрегированных показателей и систему оповещений.",
+            "actors": [
+              {
+                "name": "Fleet Dispatcher",
+                "description": "Диспетчер автопарка, следящий за картой в реальном времени, реагирующий на тревоги и настраивающий геозоны."
+              },
+              {
+                "name": "Driver",
+                "description": "Водитель транспортного средства, получающий назначенные маршруты и путевые листы через мобильное приложение."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Mapbox API",
+                "description": "Картографический сервис для рендеринга тайлов, обратного геокодирования и оптимизации маршрутов.",
+                "protocol": "REST/API"
+              },
+              {
+                "name": "Firebase Cloud Messaging",
+                "description": "Облачный сервис Google для отправки push-уведомлений в мобильные приложения водителей.",
+                "protocol": "API"
+              },
+              {
+                "name": "Telegram Bot API",
+                "description": "Шлюз мгновенных оповещений для дежурной службы диспетчеров при авариях и критических сбоях.",
+                "protocol": "API"
+              }
+            ],
+            "components": [
+              {
+                "name": "MQTT Broker",
+                "kind": "broker",
+                "tech": "EMQX",
+                "description": "Принимает входящие TCP-соединения от трекеров, поддерживает до 100 000 одновременных подключений."
+              },
+              {
+                "name": "Ingestion Service",
+                "kind": "service",
+                "tech": "Go",
+                "description": "Слушает топики брокера MQTT, валидирует контрольные суммы пакетов и отправляет нормализованные JSON-события в шину данных."
+              },
+              {
+                "name": "Apache Kafka",
+                "kind": "broker",
+                "tech": "Apache Kafka",
+                "description": "Центральный распределённый брокер потоков сообщений (топики telemetry.raw, telemetry.normalized, alerts)."
+              },
+              {
+                "name": "Geofence Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Выполняет потоковый пространственный анализ координат, сверяя их с полигонами активных геозон и лимитами скорости."
+              },
+              {
+                "name": "Aggregator Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "С интервалом в 1 минуту рассчитывает накопительный пробег, средний расход топлива и моточасы."
+              },
+              {
+                "name": "Fleet API",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Предоставляет REST эндпоинты для фронтенда и push-обновления по WebSocket."
+              },
+              {
+                "name": "TimescaleDB",
+                "kind": "database",
+                "tech": "TimescaleDB",
+                "description": "Расширение PostgreSQL для time-series, сохраняет весь массив сырых телеметрических точек с автоматическим партиционированием."
+              },
+              {
+                "name": "PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL",
+                "description": "Хранит справочные данные: автомобили, водители, полигоны геозон и учетные записи."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Хранит актуальное последнее положение (last-known location) для каждой машины, обеспечивая мгновенную отдачу на карту."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Fleet Dispatcher",
+                "target": "Fleet API",
+                "protocol": "HTTPS/REST",
+                "description": "Управление геозонами и статусом автопарка",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Driver",
+                "target": "Fleet API",
+                "protocol": "HTTPS/REST",
+                "description": "Доступ к маршрутам и путевым листам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Получение координат для карты в реальном времени",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Получение справочных данных",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "TimescaleDB",
+                "protocol": "SQL",
+                "description": "Запрос исторических данных телеметрии",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "Firebase Cloud Messaging",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка push-уведомлений водителям",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "Telegram Bot API",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка критических алертов в Telegram",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fleet API",
+                "target": "Fleet Dispatcher",
+                "protocol": "WebSocket",
+                "description": "Передача обновлений на панель диспетчера",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Ingestion Service",
+                "target": "MQTT Broker",
+                "protocol": "MQTT",
+                "description": "Доставка сырой телеметрии от трекеров",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Ingestion Service",
+                "target": "Apache Kafka",
+                "protocol": "Kafka Protocol",
+                "description": "Отправка нормализованных JSON-событий в Kafka",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Geofence Worker",
+                "protocol": "Kafka Protocol",
+                "description": "Потребление телеметрии для пространственного анализа",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Aggregator Worker",
+                "protocol": "Kafka Protocol",
+                "description": "Потребление телеметрии для расчета метрик",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Geofence Worker",
+                "target": "Mapbox API",
+                "protocol": "HTTPS/REST",
+                "description": "Использование Mapbox для расчетов и геокодирования",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Geofence Worker",
+                "target": "TimescaleDB",
+                "protocol": "SQL",
+                "description": "Хранение обработанной телеметрии и алертов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Aggregator Worker",
+                "target": "TimescaleDB",
+                "protocol": "SQL",
+                "description": "Хранение агрегированных метрик",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Ingestion Service",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Обновление статуса или метаданных автомобиля",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "vehicles",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "vin",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "plate_number",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "model",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "drivers",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "full_name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "phone",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "license_number",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "vehicle_assignments",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "vehicle_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "vehicles"
+                  },
+                  {
+                    "name": "driver_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "drivers"
+                  },
+                  {
+                    "name": "start_time",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "end_time",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "telemetry_points",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "vehicle_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "vehicles"
+                  },
+                  {
+                    "name": "latitude",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "longitude",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "speed",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "fuel_level",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "recorded_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "geofences",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "polygon_geojson",
+                    "type": "json",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "speed_limit",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_active",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "alerts",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "vehicle_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "vehicles"
+                  },
+                  {
+                    "name": "alert_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "message",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "severity",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "vehicles",
+                "target": "vehicle_assignments",
+                "cardinality": "1:N",
+                "label": "vehicle_to_assignments"
+              },
+              {
+                "source": "drivers",
+                "target": "vehicle_assignments",
+                "cardinality": "1:N",
+                "label": "driver_to_assignments"
+              },
+              {
+                "source": "vehicles",
+                "target": "telemetry_points",
+                "cardinality": "1:N",
+                "label": "vehicle_to_telemetry"
+              },
+              {
+                "source": "vehicles",
+                "target": "alerts",
+                "cardinality": "1:N",
+                "label": "vehicle_to_alerts"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Обработка телеметрии и генерация алертов",
+                "steps": [
+                  {
+                    "sender": "MQTT Broker",
+                    "receiver": "Ingestion Service",
+                    "message": "Передача сырых данных телеметрии",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Ingestion Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация события в топик telemetry.normalized",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Geofence Worker",
+                    "message": "Чтение данных для пространственного анализа",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Geofence Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация события в топик alerts",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Telegram Bot API",
+                    "message": "Отправка уведомления о критическом сбое",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Ingestion Service",
+                    "receiver": "TimescaleDB",
+                    "message": "Сохранение точки телеметрии",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Ingestion Service",
+                    "receiver": "Redis",
+                    "message": "Обновление last_known_location",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Мониторинг положения автомобиля диспетчером",
+                "steps": [
+                  {
+                    "sender": "Fleet Dispatcher",
+                    "receiver": "Fleet API",
+                    "message": "Получение статуса транспорта: GET /vehicles/status",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Fleet API",
+                    "receiver": "Redis",
+                    "message": "Запрос текущего положения",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Fleet API",
+                    "receiver": "Fleet Dispatcher",
+                    "message": "Ответ с данными о местоположении",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Fleet API",
+                    "receiver": "Mapbox API",
+                    "message": "Запрос рендеринга тайлов и маршрута",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "mqtt-broker",
+                  "component": "MQTT Broker",
+                  "image": "emqx",
+                  "host": "Ubuntu 24.04",
+                  "ports": [
+                    "1883:1883",
+                    "8883:8883"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "iot-ingress-net",
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": []
+                },
+                {
+                  "name": "ingestion-service",
+                  "component": "Ingestion Service",
+                  "image": "go-ingestion-service",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS"
+                  ]
+                },
+                {
+                  "name": "apache-kafka",
+                  "component": "Apache Kafka",
+                  "image": "kafka",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "kafka_data:/var/lib/kafka/data"
+                  ],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS"
+                  ]
+                },
+                {
+                  "name": "geofence-worker",
+                  "component": "Geofence Worker",
+                  "image": "python-geofence-worker",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "aggregator-worker",
+                  "component": "Aggregator Worker",
+                  "image": "python-aggregator-worker",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "fleet-api",
+                  "component": "Fleet API",
+                  "image": "fastapi-fleet-api",
+                  "host": "Ubuntu 24.04",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "TIMESCALE_URL",
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "TELEGRAM_BOT_TOKEN",
+                    "MAPBOX_KEY"
+                  ]
+                },
+                {
+                  "name": "timescaledb",
+                  "component": "TimescaleDB",
+                  "image": "timescale/timescaledb",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "ts_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "PostgreSQL",
+                  "image": "postgres",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "fleet-internal-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_URL"
+                  ]
+                }
+              ],
+              "networks": [
+                "iot-ingress-net",
+                "fleet-internal-net"
+              ],
+              "volumes": [
+                "ts_data",
+                "pg_data",
+                "kafka_data",
+                "redis_data"
+              ]
+            },
+            "assumptions": [
+              "Система способна обрабатывать до 100 000 одновременных подключений через MQTT Broker.",
+              "Данные телеметрии нормализуются перед попаданием в Apache Kafka.",
+              "Агрегация данных происходит в режиме реального времени с интервалом в 1 минуту."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

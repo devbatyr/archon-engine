@@ -1,0 +1,1032 @@
+{
+  "timestamp": "2026-10-16T18:51:14.637066+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 0.875,
+      "avg_recall_min": 0.875,
+      "avg_precision": 0.875,
+      "avg_f1": 0.875,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "media_streaming",
+      "repeat": 1,
+      "duration_s": 67.55,
+      "prompt_tokens": 7398,
+      "completion_tokens": 4783,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 8.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 8.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 13,
+          "extracted_mean": 13.0,
+          "matched_mean": 13.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 13,
+          "extracted_mean": 13.0,
+          "matched_mean": 13.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 7.0,
+          "recall": 0.875,
+          "recall_min": 0.875,
+          "precision": 0.875,
+          "precision_min": 0.875,
+          "f1": 0.875,
+          "f1_min": 0.875,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 29,
+          "extracted_mean": 29.0,
+          "matched_mean": 29.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "media_streaming",
+          "duration_s": 67.55,
+          "prompt_tokens": 7398,
+          "completion_tokens": 4783,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 13.196,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.56,
+              "eval_s": 11.536,
+              "prompt_tokens": 1617,
+              "completion_tokens": 855,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.73,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.087,
+              "eval_s": 11.144,
+              "prompt_tokens": 1510,
+              "completion_tokens": 891,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 13.131,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.997,
+              "eval_s": 11.555,
+              "prompt_tokens": 1410,
+              "completion_tokens": 967,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.558,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.0,
+              "eval_s": 10.963,
+              "prompt_tokens": 1426,
+              "completion_tokens": 843,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 15.939,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.003,
+              "eval_s": 14.382,
+              "prompt_tokens": 1435,
+              "completion_tokens": 1227,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 8,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 8,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "relations": {
+              "expected": 13,
+              "extracted": 13,
+              "matched": 13,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "relations_undirected": {
+              "expected": 13,
+              "extracted": 13,
+              "matched": 13,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 7,
+              "precision": 0.875,
+              "recall": 0.875,
+              "f1": 0.875
+            },
+            "label_language_match": {
+              "expected": 29,
+              "extracted": 29,
+              "matched": 29,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "StreamWave",
+            "summary": "Платформа публикации и доставки потокового мультимедиа с адаптивным битрейтом (HLS/DASH), обеспечивающая загрузку видео, транскодирование, управление каталогом и защиту контента.",
+            "actors": [
+              {
+                "name": "Авторы контента",
+                "description": "Пользователи, которые загружают исходные видеоролики и настраивают метаданные через студийный веб-кабинет."
+              },
+              {
+                "name": "Зрители",
+                "description": "Пользователи, которые просматривают витрину платформы и воспроизводят видео через смартфоны или веб-браузеры."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "CDN Provider",
+                "description": "Глобальная сеть кэширования для доставки статических видеосегментов к зрителям.",
+                "protocol": "HTTPS"
+              },
+              {
+                "name": "DRM License API",
+                "description": "Внешняя служба лицензирования для получения ключей шифрования контента.",
+                "protocol": "HTTPS/REST"
+              }
+            ],
+            "components": [
+              {
+                "name": "Edge Proxy",
+                "kind": "gateway",
+                "tech": "Nginx",
+                "description": "Терминирует HTTPS-сессии, защищает внутренний периметр и разделяет потоки трафика."
+              },
+              {
+                "name": "Catalog Service",
+                "kind": "service",
+                "tech": "Go",
+                "description": "Обслуживает запросы зрителей к витрине, каналам и плейлистам."
+              },
+              {
+                "name": "Upload Service",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Принимает исходные видеофайлы, проверяет формат и сохраняет их в объектное хранилище."
+              },
+              {
+                "name": "Transcoding Worker",
+                "kind": "worker",
+                "tech": "Python + FFmpeg",
+                "description": "Выполняет параллельное транскодирование видео в мультибитрейтные профили и готовит HLS-потоки."
+              },
+              {
+                "name": "Apache Kafka",
+                "kind": "broker",
+                "tech": "Apache Kafka",
+                "description": "Распределённый брокер сообщений, служащий шиной событий платформы."
+              },
+              {
+                "name": "PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL",
+                "description": "Реляционная база данных для хранения постоянного состояния и метаданных."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Система кэширования для горячих данных метаданных, популярных подборок и сессий пользователей."
+              },
+              {
+                "name": "MinIO Storage",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "S3-совместимый кластер для хранения бинарных медиафайлов и зашифрованных фрагментов."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Зрители",
+                "target": "Edge Proxy",
+                "protocol": "HTTPS",
+                "description": "Зрители запрашивают контент через Edge Proxy",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Авторы контента",
+                "target": "Edge Proxy",
+                "protocol": "HTTPS",
+                "description": "Авторы загружают видео через Edge Proxy",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Edge Proxy",
+                "target": "Catalog Service",
+                "protocol": "HTTP/Internal",
+                "description": "Пересылка запросов на просмотр витрины",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Edge Proxy",
+                "target": "Upload Service",
+                "protocol": "HTTP/Internal",
+                "description": "Пересылка тяжелых медиаданных для загрузки",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Edge Proxy",
+                "target": "CDN Provider",
+                "protocol": "HTTP/HTTPS",
+                "description": "Перенаправление запросов к статическим видеосегментам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Catalog Service",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование горячих данных метаданных и сессий",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Catalog Service",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Сохранение постоянного состояния и метаданных",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Upload Service",
+                "target": "MinIO Storage",
+                "protocol": "S3",
+                "description": "Сохранение бинарных медиафайлов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Upload Service",
+                "target": "Apache Kafka",
+                "protocol": "AMQP/Kafka Protocol",
+                "description": "Публикация события VideoUploaded",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Transcoding Worker",
+                "protocol": "AMQP/Kafka Protocol",
+                "description": "Подписка на события для транскодирования",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Transcoding Worker",
+                "target": "MinIO Storage",
+                "protocol": "S3",
+                "description": "Выкачка оригинала и загрузка готовых фрагментов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Transcoding Worker",
+                "target": "DRM License API",
+                "protocol": "HTTPS/REST",
+                "description": "Получение ключей шифрования контента",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Transcoding Worker",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Обновление статуса готовности ролика",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "channels",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "author_name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "description",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "videos",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "channel_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "channels"
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "duration_sec",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "video_assets",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "video_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "videos"
+                  },
+                  {
+                    "name": "resolution",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "bitrate",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "manifest_path",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "playlists",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "channel_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "channels"
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_public",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "views",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "video_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "videos"
+                  },
+                  {
+                    "name": "user_ip",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "watched_sec",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "watched_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "channels",
+                "target": "videos",
+                "cardinality": "1:N",
+                "label": "channel_id"
+              },
+              {
+                "source": "videos",
+                "target": "video_assets",
+                "cardinality": "1:N",
+                "label": "video_id"
+              },
+              {
+                "source": "channels",
+                "target": "playlists",
+                "cardinality": "1:N",
+                "label": "channel_id"
+              },
+              {
+                "source": "videos",
+                "target": "views",
+                "cardinality": "1:N",
+                "label": "video_id"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Загрузка и обработка видео контента",
+                "steps": [
+                  {
+                    "sender": "Авторы контента",
+                    "receiver": "Edge Proxy",
+                    "message": "HTTPS запрос на загрузку видеофайла",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Edge Proxy",
+                    "receiver": "Upload Service",
+                    "message": "Пересылка бинарных данных видео",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Upload Service",
+                    "receiver": "MinIO Storage",
+                    "message": "Сохранение исходного файла",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Upload Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация события VideoUploaded",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Transcoding Worker",
+                    "message": "Уведомление о новом видео для обработки",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Transcoding Worker",
+                    "receiver": "MinIO Storage",
+                    "message": "Запрос исходного файла",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Transcoding Worker",
+                    "receiver": "DRM License API",
+                    "message": "Запрос ключей шифрования (HTTPS/REST)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Transcoding Worker",
+                    "receiver": "MinIO Storage",
+                    "message": "Загрузка транскодированных фрагментов и манифестов",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Transcoding Worker",
+                    "receiver": "PostgreSQL",
+                    "message": "Обновление статуса готовности ролика",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Просмотр видео пользователем",
+                "steps": [
+                  {
+                    "sender": "Зрители",
+                    "receiver": "Edge Proxy",
+                    "message": "Запрос на просмотр видео (HTTPS)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Edge Proxy",
+                    "receiver": "Catalog Service",
+                    "message": "Запрос метаданных видео",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Catalog Service",
+                    "receiver": "Redis",
+                    "message": "Запрос кэшированных данных",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Catalog Service",
+                    "receiver": "Edge Proxy",
+                    "message": "Ответ с метаданными и ссылками",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Зрители",
+                    "receiver": "Edge Proxy",
+                    "message": "Запрос медиасегментов",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Edge Proxy",
+                    "receiver": "CDN Provider",
+                    "message": "Перенаправление запроса к ближайшему edge-серверу",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "CDN Provider",
+                    "receiver": "Зрители",
+                    "message": "Подача видеопотока",
+                    "kind": "reply"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "edge-proxy",
+                  "component": "Edge Proxy",
+                  "image": "nginx",
+                  "host": "Ubuntu 24.04",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "edge-net",
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "catalog-service",
+                  "component": "Catalog Service",
+                  "image": "go-app",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "upload-service",
+                  "component": "Upload Service",
+                  "image": "fastapi-app",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "transcoding-worker",
+                  "component": "Transcoding Worker",
+                  "image": "python-ffmpeg-worker",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "kafka",
+                  "component": "Apache Kafka",
+                  "image": "kafka",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "PostgreSQL",
+                  "image": "postgres",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "stream_pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "stream_redis_data:/data"
+                  ],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                },
+                {
+                  "name": "minio-storage",
+                  "component": "MinIO Storage",
+                  "image": "minio",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "stream_minio_data:/data"
+                  ],
+                  "networks": [
+                    "media-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "S3_ENDPOINT",
+                    "DRM_LICENSE_KEY"
+                  ]
+                }
+              ],
+              "networks": [
+                "edge-net",
+                "media-net"
+              ],
+              "volumes": [
+                "stream_pg_data",
+                "stream_minio_data",
+                "stream_redis_data"
+              ]
+            },
+            "assumptions": [
+              "Используется Docker Compose для оркестрации контейнеров.",
+              "Сеть разделена на публичный сегмент (edge-net) и внутренний сегмент (media-net).",
+              "Транскодирование происходит асинхронно через события в Kafka."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

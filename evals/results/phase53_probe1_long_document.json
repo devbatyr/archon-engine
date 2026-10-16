@@ -1,0 +1,2174 @@
+{
+  "timestamp": "2026-10-16T18:15:59.666713+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.8333,
+      "avg_f1": 0.9091,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 0.9286,
+      "avg_recall_min": 0.9286,
+      "avg_precision": 0.9286,
+      "avg_f1": 0.9286,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 0.9524,
+      "avg_recall_min": 0.9524,
+      "avg_precision": 0.4878,
+      "avg_f1": 0.6452,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 0.9524,
+      "avg_recall_min": 0.9524,
+      "avg_precision": 0.4878,
+      "avg_f1": 0.6452,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.7273,
+      "avg_f1": 0.8421,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.5,
+      "avg_f1": 0.6667,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 0.6429,
+      "avg_recall_min": 0.6429,
+      "avg_precision": 0.6429,
+      "avg_f1": 0.6429,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "long_document",
+      "repeat": 1,
+      "duration_s": 295.7,
+      "prompt_tokens": 63109,
+      "completion_tokens": 19997,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 5,
+          "extracted_mean": 6.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.8333,
+          "precision_min": 0.8333,
+          "f1": 0.9091,
+          "f1_min": 0.9091,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 14,
+          "extracted_mean": 14.0,
+          "matched_mean": 14.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 14,
+          "extracted_mean": 14.0,
+          "matched_mean": 13.0,
+          "recall": 0.9286,
+          "recall_min": 0.9286,
+          "precision": 0.9286,
+          "precision_min": 0.9286,
+          "f1": 0.9286,
+          "f1_min": 0.9286,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 21,
+          "extracted_mean": 41.0,
+          "matched_mean": 20.0,
+          "recall": 0.9524,
+          "recall_min": 0.9524,
+          "precision": 0.4878,
+          "precision_min": 0.4878,
+          "f1": 0.6452,
+          "f1_min": 0.6452,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 21,
+          "extracted_mean": 41.0,
+          "matched_mean": 20.0,
+          "recall": 0.9524,
+          "recall_min": 0.9524,
+          "precision": 0.4878,
+          "precision_min": 0.4878,
+          "f1": 0.6452,
+          "f1_min": 0.6452,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 8,
+          "extracted_mean": 11.0,
+          "matched_mean": 8.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.7273,
+          "precision_min": 0.7273,
+          "f1": 0.8421,
+          "f1_min": 0.8421,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 6,
+          "extracted_mean": 12.0,
+          "matched_mean": 6.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.5,
+          "precision_min": 0.5,
+          "f1": 0.6667,
+          "f1_min": 0.6667,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 14,
+          "extracted_mean": 14.0,
+          "matched_mean": 9.0,
+          "recall": 0.6429,
+          "recall_min": 0.6429,
+          "precision": 0.6429,
+          "precision_min": 0.6429,
+          "f1": 0.6429,
+          "f1_min": 0.6429,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 77,
+          "extracted_mean": 77.0,
+          "matched_mean": 77.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "long_document",
+          "duration_s": 295.7,
+          "prompt_tokens": 63109,
+          "completion_tokens": 19997,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 30.278,
+              "wait_s": 0.0,
+              "load_s": 4.147,
+              "prompt_eval_s": 4.44,
+              "eval_s": 21.616,
+              "prompt_tokens": 5042,
+              "completion_tokens": 1544,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 24.509,
+              "wait_s": 0.0,
+              "load_s": 0.013,
+              "prompt_eval_s": 4.747,
+              "eval_s": 19.176,
+              "prompt_tokens": 5535,
+              "completion_tokens": 1359,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 23.457,
+              "wait_s": 0.0,
+              "load_s": 0.015,
+              "prompt_eval_s": 3.735,
+              "eval_s": 19.142,
+              "prompt_tokens": 4283,
+              "completion_tokens": 1422,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 21.525,
+              "wait_s": 0.0,
+              "load_s": 0.011,
+              "prompt_eval_s": 1.217,
+              "eval_s": 19.6,
+              "prompt_tokens": 4992,
+              "completion_tokens": 1542,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 22.68,
+              "wait_s": 0.0,
+              "load_s": 0.011,
+              "prompt_eval_s": 1.024,
+              "eval_s": 20.814,
+              "prompt_tokens": 5262,
+              "completion_tokens": 1640,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.759,
+              "wait_s": 0.0,
+              "load_s": 0.008,
+              "prompt_eval_s": 1.002,
+              "eval_s": 17.931,
+              "prompt_tokens": 3999,
+              "completion_tokens": 1447,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.979,
+              "wait_s": 0.0,
+              "load_s": 0.011,
+              "prompt_eval_s": 1.129,
+              "eval_s": 15.017,
+              "prompt_tokens": 4867,
+              "completion_tokens": 1196,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.082,
+              "wait_s": 0.0,
+              "load_s": 0.012,
+              "prompt_eval_s": 0.94,
+              "eval_s": 18.303,
+              "prompt_tokens": 5137,
+              "completion_tokens": 1478,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.096,
+              "wait_s": 0.0,
+              "load_s": 0.009,
+              "prompt_eval_s": 0.926,
+              "eval_s": 18.353,
+              "prompt_tokens": 3874,
+              "completion_tokens": 1515,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 14.424,
+              "wait_s": 0.0,
+              "load_s": 0.011,
+              "prompt_eval_s": 1.139,
+              "eval_s": 12.449,
+              "prompt_tokens": 4908,
+              "completion_tokens": 964,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 15.262,
+              "wait_s": 0.0,
+              "load_s": 0.012,
+              "prompt_eval_s": 0.984,
+              "eval_s": 13.444,
+              "prompt_tokens": 5178,
+              "completion_tokens": 1012,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 27.453,
+              "wait_s": 0.0,
+              "load_s": 0.01,
+              "prompt_eval_s": 1.138,
+              "eval_s": 25.485,
+              "prompt_tokens": 4892,
+              "completion_tokens": 1996,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.634,
+              "wait_s": 0.0,
+              "load_s": 0.012,
+              "prompt_eval_s": 0.931,
+              "eval_s": 17.87,
+              "prompt_tokens": 3899,
+              "completion_tokens": 1452,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.564,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.243,
+              "eval_s": 17.657,
+              "prompt_tokens": 1241,
+              "completion_tokens": 1430,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 5,
+              "extracted": 6,
+              "matched": 5,
+              "precision": 0.8333,
+              "recall": 1.0,
+              "f1": 0.9091
+            },
+            "components": {
+              "expected": 14,
+              "extracted": 14,
+              "matched": 14,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 14,
+              "extracted": 14,
+              "matched": 13,
+              "precision": 0.9286,
+              "recall": 0.9286,
+              "f1": 0.9286
+            },
+            "relations": {
+              "expected": 21,
+              "extracted": 41,
+              "matched": 20,
+              "precision": 0.4878,
+              "recall": 0.9524,
+              "f1": 0.6452
+            },
+            "relations_undirected": {
+              "expected": 21,
+              "extracted": 41,
+              "matched": 20,
+              "precision": 0.4878,
+              "recall": 0.9524,
+              "f1": 0.6452
+            },
+            "data_entities": {
+              "expected": 8,
+              "extracted": 11,
+              "matched": 8,
+              "precision": 0.7273,
+              "recall": 1.0,
+              "f1": 0.8421
+            },
+            "data_relations": {
+              "expected": 6,
+              "extracted": 12,
+              "matched": 6,
+              "precision": 0.5,
+              "recall": 1.0,
+              "f1": 0.6667
+            },
+            "containers": {
+              "expected": 14,
+              "extracted": 14,
+              "matched": 9,
+              "precision": 0.6429,
+              "recall": 0.6429,
+              "f1": 0.6429
+            },
+            "label_language_match": {
+              "expected": 77,
+              "extracted": 77,
+              "matched": 77,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "Аверс Банк",
+            "summary": "Платформа цифрового банкинга корпоративного уровня для обслуживания физических и юридических лиц, обеспечивающая проведение платежей, управление счетами, комплаенс-контроль и казначейские операции.",
+            "actors": [
+              {
+                "name": "Retail Client",
+                "description": "Физическое лицо, использующее мобильные приложения и веб-версию для повседневных банковских операций."
+              },
+              {
+                "name": "Corporate Client",
+                "description": "Индивидуальный предприниматель, финансовый директор или бухгалтер предприятия, работающий через защищенный веб-кабинет."
+              },
+              {
+                "name": "Compliance Officer",
+                "description": "Специалист службы безопасности, отвечающий за соблюдение требований ПОД/ФТ/ФРОМУ и анализ подозрительных транзакций."
+              },
+              {
+                "name": "Bank Operator",
+                "description": "Сотрудник службы клиентской поддержки, осуществляющий идентификацию клиентов и разблокировку учетных записей."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Fast Payment System",
+                "description": "Национальный интеграционный шлюз (СБП/НСПК) для мгновенных межбанковских переводов и оплаты по QR-кодам.",
+                "protocol": "ГОСТ TLS, ISO 20022"
+              },
+              {
+                "name": "Credit Bureau",
+                "description": "Национальные бюро кредитных историй (НБКИ, ОКБ) для получения кредитных отчетов и скоринга.",
+                "protocol": "API"
+              },
+              {
+                "name": "Tax Service API",
+                "description": "Межведомственный шлюз СМЭВ для верификации ИНН, СНИЛС и справок о доходах.",
+                "protocol": "СМЭВ 3/4"
+              },
+              {
+                "name": "SMS Gateway",
+                "description": "Распределенный телекоммуникационный шлюз агрегаторов мобильной связи для доставки OTP-кодов и push-уведомлений.",
+                "protocol": "SMPP 3.4, HTTPS REST"
+              },
+              {
+                "name": "National Currency Exchange",
+                "description": "Национальная биржевая инфраструктура (Московская биржа / MOEX) для валютных торгов и котировок.",
+                "protocol": "FIX, FAST"
+              },
+              {
+                "name": "Национальный клиринговый центр (НКЦ)",
+                "description": "Центр для сверки клиринговых отчетов.",
+                "protocol": "File/API"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Envoy Proxy / Kong Gateway",
+                "description": "Фронтальный шлюз API для маршрутизации трафика, валидации токенов JWT и защиты от DDoS."
+              },
+              {
+                "name": "Identity Provider",
+                "kind": "service",
+                "tech": "Keycloak",
+                "description": "Подсистема управления учетными записями, аутентификации (OAuth2, OpenID Connect) и авторизации (RBAC)."
+              },
+              {
+                "name": "Account Ledger Service",
+                "kind": "service",
+                "tech": "Core Banking",
+                "description": "Сервис банковского учета, отвечающий за целостность финансовых балансов и двойную бухгалтерскую запись."
+              },
+              {
+                "name": "Payment Processing Service",
+                "kind": "service",
+                "tech": "Microservice",
+                "description": "Координатор жизненного цикла финансовых транзакций и взаимодействия с внешними шлюзами."
+              },
+              {
+                "name": "Fraud Detection Worker",
+                "kind": "worker",
+                "tech": "Machine Learning",
+                "description": "Аналитический сервис противодействия мошенническим операциям в режиме реального времени."
+              },
+              {
+                "name": "AML Screening Worker",
+                "kind": "worker",
+                "tech": "Microservice",
+                "description": "Фоновый микросервис финансового мониторинга для сверки реквизитов с санкционными списками."
+              },
+              {
+                "name": "Reporting Worker",
+                "kind": "worker",
+                "tech": "Asynchronous Component",
+                "description": "Асинхронный компонент генерации тяжелых финансовых документов и регламентной отчетности."
+              },
+              {
+                "name": "Core PostgreSQL Cluster",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Центральное реляционное хранилище финансовой информации с синхронной репликацией Patroni."
+              },
+              {
+                "name": "Apache Kafka",
+                "kind": "broker",
+                "tech": "Apache Kafka",
+                "description": "Распределенная шина финансовых событий с гарантией Exactly-Once Semantics."
+              },
+              {
+                "name": "Redis Cluster",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Высокопроизводительное in-memory хранилище для сессий, кэширования и проверки ключей идемпотентности."
+              },
+              {
+                "name": "MinIO Document Storage",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "Защищенный программный кластер объектного хранения для сканов документов и договоров."
+              },
+              {
+                "name": "Currency Exchange Gateway",
+                "kind": "gateway",
+                "tech": "Go",
+                "description": "Высокопроизводительный шлюз прямого доступа к биржевым торгам (Direct Market Access)."
+              },
+              {
+                "name": "Loyalty Bonus Worker",
+                "kind": "worker",
+                "tech": "Python, FastAPI",
+                "description": "Асинхронный воркер для расчета кешбэка и обновления баланса бонусных баллов."
+              },
+              {
+                "name": "ClickHouse Analytics DB",
+                "kind": "database",
+                "tech": "ClickHouse",
+                "description": "Колоночная аналитическая СУБД для агрегирования миллиардов событий клиентских трат."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Retail Client",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST, HTTPS/TLS 1.3",
+                "description": "Запросы мобильного приложения и веб-портала",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Corporate Client",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST, mTLS/HTTPS",
+                "description": "Запросы корпоративного веб-кабинета",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Bank Operator",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Действия внутреннего оператора",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Identity Provider",
+                "protocol": "OAuth2/OpenID Connect, gRPC",
+                "description": "Аутентификация и проверка токенов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Payment Processing Service",
+                "protocol": "gRPC/REST, gRPC",
+                "description": "Маршрутизация запросов на оплату",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Account Ledger Service",
+                "protocol": "gRPC",
+                "description": "Проверка баланса и блокировка",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Currency Exchange Gateway",
+                "protocol": "gRPC",
+                "description": "Конвертация валют и фиксация курса",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Apache Kafka",
+                "protocol": "AMQP/Kafka Protocol, AMQP/Kafka, Kafka Protocol",
+                "description": "Публикация событий инициации платежей",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Fast Payment System",
+                "protocol": "ISO 20022 / GOST TLS, HTTPS/REST, External Gateway",
+                "description": "Выполнение внешних платежей через SBP",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "SMS Gateway",
+                "protocol": "SMPP / HTTPS",
+                "description": "Отправка OTP и уведомлений",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Fraud Detection Worker",
+                "protocol": "AMQP/Kafka Protocol, AMQP/Kafka, Kafka Protocol",
+                "description": "Анализ событий платежей в реальном времени",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "AML Screening Worker",
+                "protocol": "AMQP/Kafka Protocol, AMQP/Kafka, Kafka Protocol",
+                "description": "Обработка событий для AML-скрининга",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "AML Screening Worker",
+                "target": "Compliance Officer",
+                "protocol": "Internal Alert System",
+                "description": "Сигнализация подозрительных транзакций",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Currency Exchange Gateway",
+                "target": "National Currency Exchange",
+                "protocol": "FIX / FAST, FIX 4.4 / SSL, External Gateway",
+                "description": "Доступ к рынку и маршрутизация ордеров",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Loyalty Bonus Worker",
+                "protocol": "AMQP/Kafka Protocol, AMQP/Kafka",
+                "description": "Обработка событий завершенных платежей",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Loyalty Bonus Worker",
+                "target": "ClickHouse Analytics DB",
+                "protocol": "SQL, TCP/Native",
+                "description": "Запись данных транзакций и бонусов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Reporting Worker",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Получение данных для генерации отчетов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Reporting Worker",
+                "target": "MinIO Document Storage",
+                "protocol": "S3 API, S3, S3/MinIO",
+                "description": "Хранение сгенерированных отчетов и документов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Account Ledger Service",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Сохранение записей реестра и балансов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Identity Provider",
+                "target": "Redis Cluster",
+                "protocol": "Redis",
+                "description": "Управление сессиями и кэширование",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Redis Cluster",
+                "protocol": "Redis",
+                "description": "Проверка ключей идемпотентности",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Tax Service API",
+                "protocol": "HTTPS/REST",
+                "description": "Верификация ИНН и СНИЛС",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Bank Operator",
+                "target": "MinIO Document Storage",
+                "protocol": "S3 API",
+                "description": "Загрузка и получение документов клиентов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Currency Exchange Gateway",
+                "target": "Redis Cluster",
+                "protocol": "Redis",
+                "description": "Публикация и кэширование котировок",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Currency Exchange Gateway",
+                "target": "Account Ledger Service",
+                "protocol": "gRPC",
+                "description": "Отчет об исполнении для обновления реестра",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "AML Screening Worker",
+                "target": "Credit Bureau",
+                "protocol": "HTTPS/REST",
+                "description": "Проверка кредитной истории клиента",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "AML Screening Worker",
+                "target": "Tax Service API",
+                "protocol": "HTTPS/REST, API",
+                "description": "Проверка налогового соответствия и контрагентов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Loyalty Bonus Worker",
+                "target": "Redis Cluster",
+                "protocol": "Redis",
+                "description": "Получение правил и категорий лояльности",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Reporting Worker",
+                "target": "ClickHouse Analytics DB",
+                "protocol": "TCP/Native",
+                "description": "Агрегация данных для прогнозирования оттока",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Account Ledger Service",
+                "target": "Национальный клиринговый центр (НКЦ)",
+                "protocol": "HTTPS/REST",
+                "description": "Автоматическая сверка с отчетами обмена",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Bank Operator",
+                "target": "Currency Exchange Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Ручное вмешательство в корпоративные FX-ордера",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Account Ledger Service",
+                "protocol": "gRPC",
+                "description": "Маршрутизация в сервис реестра",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Identity Provider",
+                "protocol": "gRPC",
+                "description": "Авторизация и проверка подписи",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Payment Processing Service",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Сохранение транзакций",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Fraud Detection Worker",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Сохранение оценок фрода",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "AML Screening Worker",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Сохранение вердиктов AML",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Reporting Worker",
+                "protocol": "Kafka Protocol",
+                "description": "Обработка событий платежей для отчетности",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Reporting Worker",
+                "target": "SMS Gateway",
+                "protocol": "API",
+                "description": "Отправка уведомлений клиентам",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Currency Exchange Gateway",
+                "target": "Core PostgreSQL Cluster",
+                "protocol": "SQL",
+                "description": "Регистрация валютных транзакций",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Core PostgreSQL Cluster",
+                "target": "Национальный клиринговый центр (НКЦ)",
+                "protocol": "Automated Reconciliation",
+                "description": "Автоматическая сверка транзакций",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Core PostgreSQL Cluster",
+                "target": "ClickHouse Analytics DB",
+                "protocol": "SQL/Native",
+                "description": "Накопление истории расхождений",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "clients",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "full_name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "digital_fingerprint",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "category",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "loyalty_level",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "risk_score",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "tax_number",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "phone",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "accounts",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "clients"
+                  },
+                  {
+                    "name": "account_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "balance",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "currency",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "account_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "account_number",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "opened_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "transactions",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "source_account_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "accounts"
+                  },
+                  {
+                    "name": "destination_account_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "accounts"
+                  },
+                  {
+                    "name": "amount",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "fraud_score",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "timestamp",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "target_account_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "accounts"
+                  },
+                  {
+                    "name": "currency",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "mcc_code",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "payment_method",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "reference_id",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "exchange_rates",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "currency_pair",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "rate",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "bonus_points",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "clients"
+                  },
+                  {
+                    "name": "points_balance",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "tier",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "bonus_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "transactions"
+                  },
+                  {
+                    "name": "points_awarded",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "accrued_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "documents",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "clients"
+                  },
+                  {
+                    "name": "document_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "s3_path",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_encrypted",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "currency_quotes",
+                "fields": [
+                  {
+                    "name": "quote_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "pair",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "bid_price",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "ask_price",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "volatility_coeff",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "last_updated",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "risk_limits",
+                "fields": [
+                  {
+                    "name": "limit_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "clients"
+                  },
+                  {
+                    "name": "max_open_position",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "current_open_position",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "var_score",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "audit_logs",
+                "fields": [
+                  {
+                    "name": "log_id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "transactions"
+                  },
+                  {
+                    "name": "event_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "payload",
+                    "type": "json",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "timestamp",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "client_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "clients"
+                  },
+                  {
+                    "name": "action",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "ip_address",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "user_agent",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "ledgers",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "transactions"
+                  },
+                  {
+                    "name": "debit_account",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "credit_account",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "amount",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "posting_date",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "fraud_checks",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "transaction_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "transactions"
+                  },
+                  {
+                    "name": "risk_score",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "decision",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "rules_triggered",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "checked_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "clients",
+                "target": "accounts",
+                "cardinality": "1:N",
+                "label": "client_owns_accounts"
+              },
+              {
+                "source": "accounts",
+                "target": "transactions",
+                "cardinality": "1:N",
+                "label": "account_has_transactions"
+              },
+              {
+                "source": "clients",
+                "target": "bonus_points",
+                "cardinality": "1:1",
+                "label": "client_has_loyalty_balance"
+              },
+              {
+                "source": "clients",
+                "target": "documents",
+                "cardinality": "1:N",
+                "label": "client_has_documents"
+              },
+              {
+                "source": "clients",
+                "target": "bonus_points",
+                "cardinality": "1:N",
+                "label": "client_earns_points"
+              },
+              {
+                "source": "transactions",
+                "target": "bonus_points",
+                "cardinality": "1:1",
+                "label": "transaction_linked_to_bonus"
+              },
+              {
+                "source": "clients",
+                "target": "risk_limits",
+                "cardinality": "1:1",
+                "label": "client_has_risk_profile"
+              },
+              {
+                "source": "transactions",
+                "target": "audit_logs",
+                "cardinality": "1:N",
+                "label": "transaction_has_audit_trail"
+              },
+              {
+                "source": "accounts",
+                "target": "transactions",
+                "cardinality": "1:N",
+                "label": "account_involved_in_transactions"
+              },
+              {
+                "source": "transactions",
+                "target": "ledgers",
+                "cardinality": "1:N",
+                "label": "transaction_has_ledger_entries"
+              },
+              {
+                "source": "transactions",
+                "target": "fraud_checks",
+                "cardinality": "1:1",
+                "label": "transaction_has_fraud_check"
+              },
+              {
+                "source": "clients",
+                "target": "audit_logs",
+                "cardinality": "1:N",
+                "label": "client_has_audit_logs"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Проведение мгновенного платежа через СБП розничным клиентом",
+                "steps": [
+                  {
+                    "sender": "Retail Client",
+                    "receiver": "API Gateway",
+                    "message": "POST /payments/sbp (данные платежа)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Identity Provider",
+                    "message": "Проверка JWT токена и прав доступа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Payment Processing Service",
+                    "message": "Запрос на инициацию платежа СБП",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Account Ledger Service",
+                    "message": "Запрос на холдирование средств",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "Payment Processing Service",
+                    "message": "Подтверждение холдирования",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация: payments.initiated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Fraud Detection Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация: fraud.score.calculated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Fast Payment System",
+                    "message": "Отправка сообщения ISO 20022 (pacs.008)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Fast Payment System",
+                    "receiver": "Payment Processing Service",
+                    "message": "Подтверждение клиринга",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Account Ledger Service",
+                    "message": "Запрос на окончательное списание",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "Payment Processing Service",
+                    "message": "Подтверждение списания",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "SMS Gateway",
+                    "message": "Запрос на отправку push-уведомления",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Проверка транзакции на комплаенс (AML) и блокировка",
+                "steps": [
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация: payments.initiated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "AML Screening Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация: aml.screening.completed",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "AML Screening Worker",
+                    "receiver": "Compliance Officer",
+                    "message": "Алерт о подозрительной транзакции (115-ФЗ)",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Compliance Officer",
+                    "receiver": "Payment Processing Service",
+                    "message": "Запрос на приостановку операции",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Account Ledger Service",
+                    "message": "Запрос на блокировку средств",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "Payment Processing Service",
+                    "message": "Подтверждение блокировки",
+                    "kind": "reply"
+                  }
+                ]
+              },
+              {
+                "name": "Процесс обмена валюты и автоматического хеджирования рисков",
+                "steps": [
+                  {
+                    "sender": "Retail Client",
+                    "receiver": "Payment Processing Service",
+                    "message": "Запрос на обмен валюты",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Redis Cluster",
+                    "message": "Получение текущей котировки",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Payment Processing Service",
+                    "receiver": "Currency Exchange Gateway",
+                    "message": "Запрос на Quote Lock (фиксация курса)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Currency Exchange Gateway",
+                    "receiver": "National Currency Exchange",
+                    "message": "Отправка New Order Single (FIX MsgType=D)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "National Currency Exchange",
+                    "receiver": "Currency Exchange Gateway",
+                    "message": "Отчет об исполнении: MsgType=8",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Currency Exchange Gateway",
+                    "receiver": "Account Ledger Service",
+                    "message": "Подтверждение исполнения и запрос на списание/зачисление",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "Core PostgreSQL Cluster",
+                    "message": "Запись бухгалтерских проводок",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Currency Exchange Gateway",
+                    "receiver": "Account Ledger Service",
+                    "message": "Расчет VaR и проверка лимита ОВП",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "National Currency Exchange",
+                    "message": "Инициация балансирующих сделок (FX Swap/Forward)",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Account Ledger Service",
+                    "receiver": "Национальный клиринговый центр (НКЦ)",
+                    "message": "Сверка транзакций и фиксация клиринга",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Начисление бонусов лояльности и аналитический скоринг",
+                "steps": [
+                  {
+                    "sender": "Fast Payment System",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация события payments.cleared",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Loyalty Bonus Worker",
+                    "message": "Потребление события транзакции",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Loyalty Bonus Worker",
+                    "receiver": "Redis Cluster",
+                    "message": "Получение правил повышенного кешбэка",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Loyalty Bonus Worker",
+                    "receiver": "Core PostgreSQL Cluster",
+                    "message": "Обновление баланса в таблице bonus_points",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Loyalty Bonus Worker",
+                    "receiver": "ClickHouse Analytics DB",
+                    "message": "Запись аналитического лога в формате Parquet",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Loyalty Bonus Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Публикация события loyalty.points_accrued",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "SMS Gateway",
+                    "message": "Отправка push-уведомления клиенту",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "ClickHouse Analytics DB",
+                    "receiver": "Reporting Worker",
+                    "message": "Витринный скоринг и предиктивная модель оттока",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Tier III Data Center - Node A",
+                "Tier III Data Center - Node B",
+                "Linux"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "envoyproxy/envoy",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "dmz-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "TLS_CERT_PATH",
+                    "JWT_SECRET_KEY",
+                    "RATE_LIMIT_CONFIG",
+                    "TLS_CONFIG",
+                    "GATEWAY_ROUTES"
+                  ]
+                },
+                {
+                  "name": "identity-provider",
+                  "component": "Identity Provider",
+                  "image": "keycloak/keycloak",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [
+                    "8080:8080"
+                  ],
+                  "volumes": [
+                    "idp_data:/data"
+                  ],
+                  "networks": [
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "KC_DB",
+                    "KC_HOSTNAME",
+                    "KC_PROXY",
+                    "AUTH_CONFIG",
+                    "HSM_KEY_ID"
+                  ]
+                },
+                {
+                  "name": "account-ledger-service",
+                  "component": "Account Ledger Service",
+                  "image": "avers-bank/ledger-service",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "DB_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "DB_CONNECTION",
+                    "LEDGER_POLICY"
+                  ]
+                },
+                {
+                  "name": "payment-processing-service",
+                  "component": "Payment Processing Service",
+                  "image": "avers-bank/payment-service",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "app-net",
+                    "worker-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "LEDGER_SERVICE_URL",
+                    "CURRENCY_GATEWAY_URL",
+                    "KAFKA_TOPIC_PAYMENTS",
+                    "KAFKA_BROKER",
+                    "REDIS_HOST",
+                    "SBP_GATEWAY_URL"
+                  ]
+                },
+                {
+                  "name": "fraud-detection-worker",
+                  "component": "Fraud Detection Worker",
+                  "image": "avers-bank/fraud-worker",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "worker-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_CONSUME_GROUP",
+                    "ML_MODEL_PATH",
+                    "KAFKA_TOPIC",
+                    "RISK_MODEL_VERSION"
+                  ]
+                },
+                {
+                  "name": "aml-screening-worker",
+                  "component": "AML Screening Worker",
+                  "image": "avers-bank/aml-worker",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "worker-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "SANCTION_LIST_URL",
+                    "PEP_DATABASE_PATH",
+                    "KAFKA_TOPIC",
+                    "TAX_SERVICE_URL"
+                  ]
+                },
+                {
+                  "name": "reporting-worker",
+                  "component": "Reporting Worker",
+                  "image": "avers-bank/reporting-worker",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [],
+                  "volumes": [
+                    "report_temp:/tmp/reports"
+                  ],
+                  "networks": [
+                    "worker-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "OUTPUT_FORMAT",
+                    "S3_BUCKET_NAME",
+                    "KAFKA_TOPIC",
+                    "MINIO_ENDPOINT",
+                    "SMS_GATEWAY_URL"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "Core PostgreSQL Cluster",
+                  "image": "postgres:16",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [
+                    "5432:5432"
+                  ],
+                  "volumes": [
+                    "db_data:/var/lib/postgresql/data",
+                    "pg_ledger_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "POSTGRES_PASSWORD",
+                    "PATRONI_NAME",
+                    "POSTGRES_DB",
+                    "POSTGRES_USER"
+                  ]
+                },
+                {
+                  "name": "kafka-broker",
+                  "component": "Apache Kafka",
+                  "image": "confluentinc/cp-kafka",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [
+                    "9092:9092"
+                  ],
+                  "volumes": [
+                    "kafka_logs:/var/lib/kafka/data",
+                    "kafka_stream_data:/var/lib/kafka/data"
+                  ],
+                  "networks": [
+                    "worker-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_LISTENERS",
+                    "KAFKA_ADVERTISED_LISTENERS"
+                  ]
+                },
+                {
+                  "name": "redis-cluster",
+                  "component": "Redis Cluster",
+                  "image": "redis:7",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [
+                    "6379:6379"
+                  ],
+                  "volumes": [
+                    "redis_data:/data",
+                    "redis_cache_data:/data"
+                  ],
+                  "networks": [
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_MEMORY_LIMIT",
+                    "REDIS_PORT"
+                  ]
+                },
+                {
+                  "name": "minio-storage",
+                  "component": "MinIO Document Storage",
+                  "image": "minio/minio",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [
+                    "9000:9000"
+                  ],
+                  "volumes": [
+                    "minio_data:/data",
+                    "minio_doc_data:/data"
+                  ],
+                  "networks": [
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "MINIO_ROOT_USER",
+                    "MINIO_ROOT_PASSWORD"
+                  ]
+                },
+                {
+                  "name": "currency-gateway",
+                  "component": "Currency Exchange Gateway",
+                  "image": "avers-bank/currency-gateway",
+                  "host": "Tier III Data Center - Node A",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "dmz-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "FIX_PROTOCOL_CONFIG",
+                    "FAST_PROTOCOL_CONFIG"
+                  ]
+                },
+                {
+                  "name": "loyalty-worker",
+                  "component": "Loyalty Bonus Worker",
+                  "image": "avers-bank/loyalty-worker",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "worker-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "MCC_CATEGORY_MAP",
+                    "BONUS_CALC_LOGIC"
+                  ]
+                },
+                {
+                  "name": "clickhouse-analytics",
+                  "component": "ClickHouse Analytics DB",
+                  "image": "clickhouse/clickhouse-server",
+                  "host": "Tier III Data Center - Node B",
+                  "ports": [
+                    "8123:8123"
+                  ],
+                  "volumes": [
+                    "clickhouse_data:/var/lib/clickhouse"
+                  ],
+                  "networks": [
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "CH_MAX_THREADS",
+                    "CH_STORAGE_ENGINE"
+                  ]
+                }
+              ],
+              "networks": [
+                "dmz-net",
+                "app-net",
+                "worker-net",
+                "data-net"
+              ],
+              "volumes": [
+                "idp_data",
+                "db_data",
+                "kafka_logs",
+                "redis_data",
+                "minio_data",
+                "report_temp",
+                "clickhouse_data",
+                "pg_ledger_data",
+                "kafka_stream_data",
+                "redis_cache_data",
+                "minio_doc_data"
+              ]
+            },
+            "assumptions": [
+              "Использование протокола ГОСТ TLS для всех критических соединений.",
+              "Применение модели Zero Trust Network Access для внутренних операторов.",
+              "Гарантированная доставка сообщений Exactly-Once в шине Kafka.",
+              "Система использует протокол FIX 4.4 для взаимодействия с биржей.",
+              "Обработка бонусов лояльности строится на конвейерном принципе с горизонтальным шардированием.",
+              "Казначейский контроль осуществляется в режиме T+0 с использованием алгоритма VaR.",
+              "Используется механизм Circuit Breaker для защиты при резких скачках цен.",
+              "Система работает в режиме T+0 для мониторинга рисков.",
+              "Все финансовые транзакции требуют передачи X-Idempotency-Key.",
+              "Данные клиентов шифруются по стандарту AES-256-GCM.",
+              "Сверка транзакций с НКЦ автоматизирована на 100%."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

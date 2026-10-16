@@ -1,0 +1,948 @@
+{
+  "timestamp": "2026-10-16T18:52:17.091727+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 0.9,
+      "avg_recall_min": 0.9,
+      "avg_precision": 0.9,
+      "avg_f1": 0.9,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 0.8,
+      "avg_recall_min": 0.8,
+      "avg_precision": 0.8,
+      "avg_f1": 0.8,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "monolith_db",
+      "repeat": 1,
+      "duration_s": 60.96,
+      "prompt_tokens": 6183,
+      "completion_tokens": 4265,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 3,
+          "extracted_mean": 3.0,
+          "matched_mean": 3.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 10,
+          "extracted_mean": 10.0,
+          "matched_mean": 9.0,
+          "recall": 0.9,
+          "recall_min": 0.9,
+          "precision": 0.9,
+          "precision_min": 0.9,
+          "f1": 0.9,
+          "f1_min": 0.9,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 10,
+          "extracted_mean": 10.0,
+          "matched_mean": 10.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 4.0,
+          "recall": 0.8,
+          "recall_min": 0.8,
+          "precision": 0.8,
+          "precision_min": 0.8,
+          "f1": 0.8,
+          "f1_min": 0.8,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 23,
+          "extracted_mean": 23.0,
+          "matched_mean": 23.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "monolith_db",
+          "duration_s": 60.96,
+          "prompt_tokens": 6183,
+          "completion_tokens": 4265,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 11.522,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.306,
+              "eval_s": 9.611,
+              "prompt_tokens": 1295,
+              "completion_tokens": 709,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 10.176,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.022,
+              "eval_s": 8.738,
+              "prompt_tokens": 1184,
+              "completion_tokens": 717,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 14.163,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.933,
+              "eval_s": 12.772,
+              "prompt_tokens": 1087,
+              "completion_tokens": 1102,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 10.423,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.933,
+              "eval_s": 9.03,
+              "prompt_tokens": 1100,
+              "completion_tokens": 714,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 9.673,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.937,
+              "eval_s": 8.246,
+              "prompt_tokens": 1112,
+              "completion_tokens": 679,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 5.004,
+              "wait_s": 0.0,
+              "load_s": 0.001,
+              "prompt_eval_s": 0.484,
+              "eval_s": 4.051,
+              "prompt_tokens": 405,
+              "completion_tokens": 344,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 3,
+              "extracted": 3,
+              "matched": 3,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "relations": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 9,
+              "precision": 0.9,
+              "recall": 0.9,
+              "f1": 0.9
+            },
+            "relations_undirected": {
+              "expected": 10,
+              "extracted": 10,
+              "matched": 10,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 4,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "label_language_match": {
+              "expected": 23,
+              "extracted": 23,
+              "matched": 23,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "DocuWiki",
+            "summary": "Монолитная система корпоративной базы знаний для управления документацией, версионирования статей и управления правами доступа.",
+            "actors": [
+              {
+                "name": "Employee",
+                "description": "Рядовой сотрудник компании, читает документацию и оставляет комментарии."
+              },
+              {
+                "name": "Editor",
+                "description": "Автор статей, создаёт новые материалы, правит разделы и прикрепляет документы."
+              },
+              {
+                "name": "Admin",
+                "description": "Администратор системы, управляет категориями, правами доступа и глобальными настройками."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Corporate LDAP",
+                "description": "Сервер Active Directory / OpenLDAP для сквозной аутентификации сотрудников по корпоративным учётным записям.",
+                "protocol": "LDAP"
+              },
+              {
+                "name": "SMTP Mail Server",
+                "description": "Почтовый шлюз компании для отправки дайджестов изменений и уведомлений о подписках на статьи.",
+                "protocol": "SMTP"
+              }
+            ],
+            "components": [
+              {
+                "name": "Nginx Reverse Proxy",
+                "kind": "gateway",
+                "tech": "Nginx",
+                "description": "Терминирует HTTPS-соединения, раздаёт статические файлы и проксирует трафик на приложение."
+              },
+              {
+                "name": "DocuWiki Monolith",
+                "kind": "service",
+                "tech": "Django, Gunicorn",
+                "description": "Объединяет серверный рендеринг HTML-страниц, бизнес-логику управления статьями, версионирование и права доступа."
+              },
+              {
+                "name": "Celery Worker",
+                "kind": "worker",
+                "tech": "Python, Celery",
+                "description": "Выполняет ресурсоёмкие асинхронные задачи: полнотекстовую переиндексацию, сборку PDF-архивов статей и отправку email."
+              },
+              {
+                "name": "PostgreSQL 16",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Единое реляционное хранилище для всех пользователей, категорий, статей и истории правок."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Используется одновременно как кэш страниц и объектов, а также в роли легковесного брокера сообщений для Celery."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Employee",
+                "target": "Nginx Reverse Proxy",
+                "protocol": "HTTPS",
+                "description": "Доступ к базе знаний через браузер",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Editor",
+                "target": "Nginx Reverse Proxy",
+                "protocol": "HTTPS",
+                "description": "Управление и создание контента",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Admin",
+                "target": "Nginx Reverse Proxy",
+                "protocol": "HTTPS",
+                "description": "Управление категориями и правами",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Nginx Reverse Proxy",
+                "target": "DocuWiki Monolith",
+                "protocol": "HTTP",
+                "description": "Проксирование запросов к Django приложению",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "DocuWiki Monolith",
+                "target": "Corporate LDAP",
+                "protocol": "LDAP",
+                "description": "Аутентификация пользователей через корпоративный каталог",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "DocuWiki Monolith",
+                "target": "PostgreSQL 16",
+                "protocol": "SQL",
+                "description": "CRUD операции пользователей, статей и категорий",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "DocuWiki Monolith",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование страниц и хранение объектов; отправка фоновых задач",
+                "is_async": true,
+                "interaction": "calls"
+              },
+              {
+                "source": "Celery Worker",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Получение задач из брокера сообщений",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Celery Worker",
+                "target": "PostgreSQL 16",
+                "protocol": "SQL",
+                "description": "Обновление индексов и обработка данных статей",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Celery Worker",
+                "target": "SMTP Mail Server",
+                "protocol": "SMTP",
+                "description": "Отправка дайджестов и уведомлений",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "users",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "username",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "full_name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_admin",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "categories",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "slug",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "description",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "articles",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "category_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "categories"
+                  },
+                  {
+                    "name": "author_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "slug",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "revisions",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "article_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "articles"
+                  },
+                  {
+                    "name": "author_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "content_diff",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "comment",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "attachments",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "article_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "articles"
+                  },
+                  {
+                    "name": "filename",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "file_path",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "file_size",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "categories",
+                "target": "articles",
+                "cardinality": "1:N",
+                "label": "category_id"
+              },
+              {
+                "source": "users",
+                "target": "articles",
+                "cardinality": "1:N",
+                "label": "author_id"
+              },
+              {
+                "source": "articles",
+                "target": "revisions",
+                "cardinality": "1:N",
+                "label": "article_id"
+              },
+              {
+                "source": "users",
+                "target": "revisions",
+                "cardinality": "1:N",
+                "label": "author_id"
+              },
+              {
+                "source": "articles",
+                "target": "attachments",
+                "cardinality": "1:N",
+                "label": "article_id"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Создание и публикация новой статьи",
+                "steps": [
+                  {
+                    "sender": "Editor",
+                    "receiver": "Nginx Reverse Proxy",
+                    "message": "POST /api/articles (создание статьи)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Nginx Reverse Proxy",
+                    "receiver": "DocuWiki Monolith",
+                    "message": "Проксирование запроса на создание статьи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "DocuWiki Monolith",
+                    "receiver": "PostgreSQL 16",
+                    "message": "Вставка данных: INSERT INTO articles",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "DocuWiki Monolith",
+                    "receiver": "Redis",
+                    "message": "Размещение задачи на переиндексацию в очередь",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Redis",
+                    "receiver": "Celery Worker",
+                    "message": "Получение задачи на обработку",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Celery Worker",
+                    "receiver": "PostgreSQL 16",
+                    "message": "Обновление индекса полнотекстового поиска",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Celery Worker",
+                    "receiver": "SMTP Mail Server",
+                    "message": "Отправка уведомления о новой статье",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Авторизация сотрудника через LDAP",
+                "steps": [
+                  {
+                    "sender": "Employee",
+                    "receiver": "Nginx Reverse Proxy",
+                    "message": "GET /login (ввод учетных данных)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Nginx Reverse Proxy",
+                    "receiver": "DocuWiki Monolith",
+                    "message": "Передача данных авторизации",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "DocuWiki Monolith",
+                    "receiver": "Corporate LDAP",
+                    "message": "Запрос проверки учетной записи",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Corporate LDAP",
+                    "receiver": "DocuWiki Monolith",
+                    "message": "Подтверждение учетных данных",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "DocuWiki Monolith",
+                    "receiver": "Redis",
+                    "message": "Кэширование сессии пользователя",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "DocuWiki Monolith",
+                    "receiver": "Nginx Reverse Proxy",
+                    "message": "Успешный вход (Redirect)",
+                    "kind": "reply"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "nginx",
+                  "component": "Nginx Reverse Proxy",
+                  "image": "nginx:latest",
+                  "host": "docu-wiki-server",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "docu-net"
+                  ],
+                  "env_vars": [
+                    "SECRET_KEY"
+                  ]
+                },
+                {
+                  "name": "docuwiki-monolith",
+                  "component": "DocuWiki Monolith",
+                  "image": "django-app:latest",
+                  "host": "docu-wiki-server",
+                  "ports": [],
+                  "volumes": [
+                    "media_data:/media"
+                  ],
+                  "networks": [
+                    "docu-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "LDAP_SERVER_URI",
+                    "SECRET_KEY",
+                    "EMAIL_HOST"
+                  ]
+                },
+                {
+                  "name": "celery-worker",
+                  "component": "Celery Worker",
+                  "image": "celery-worker:latest",
+                  "host": "docu-wiki-server",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "docu-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "REDIS_URL",
+                    "EMAIL_HOST"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "PostgreSQL 16",
+                  "image": "postgres:16",
+                  "host": "docu-wiki-server",
+                  "ports": [],
+                  "volumes": [
+                    "pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "docu-net"
+                  ],
+                  "env_vars": [
+                    "POSTGRES_PASSWORD"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis:latest",
+                  "host": "docu-wiki-server",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "docu-net"
+                  ],
+                  "env_vars": []
+                }
+              ],
+              "networks": [
+                "docu-net"
+              ],
+              "volumes": [
+                "pg_data",
+                "redis_data",
+                "media_data"
+              ]
+            },
+            "assumptions": [
+              "Система развёрнута в единой сети docu-net.",
+              "Используется Docker Compose для оркестрации контейнеров.",
+              "Redis выполняет роль брокера сообщений для Celery."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

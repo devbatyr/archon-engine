@@ -1,0 +1,24 @@
+ Container archon-engine-eval-run-0be95f4ab22d Creating 
+ Container archon-engine-eval-run-0be95f4ab22d Created 
+Running extraction eval on gemma4:12b (http://192.168.1.20:11434) with repeat=3...
+Cases to evaluate: ['long_document']
+
+--- Evaluating case: long_document (run 1/3) ---
+Done long_document (run 1/3) in 297.35s (tokens: in=63114, out=20057)
+
+--- Evaluating case: long_document (run 2/3) ---
+Done long_document (run 2/3) in 290.22s (tokens: in=63105, out=20135)
+
+--- Evaluating case: long_document (run 3/3) ---
+Done long_document (run 3/3) in 293.83s (tokens: in=63227, out=20421)
+
+
+=====================================================================================================================================================================================
+Case             | Time   | P-Tok | C-Tok |   actors    |   ext_sys   | components  |  comp_kind  |  relations  |  rel_undir  |  data_ent   |  data_rel   | containers  | lang_match 
+=====================================================================================================================================================================================
+long_document    | 293.8s | 63148 | 20204 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 0.93 (0.93) | 0.97 (0.95) | 0.97 (0.95) | 1.00 (1.00) | 1.00 (1.00) | 0.95 (0.93) | 1.00 (1.00)
+=====================================================================================================================================================================================
+Values format: Recall mean (min)
+=====================================================================================================================================================================================
+
+Results saved to: /srv/evals/results/v6_parts/long_document.json

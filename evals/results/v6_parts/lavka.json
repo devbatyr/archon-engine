@@ -1,0 +1,1003 @@
+{
+  "timestamp": "2026-10-16T19:25:33.395751+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 0.875,
+      "avg_recall_min": 0.875,
+      "avg_precision": 0.875,
+      "avg_f1": 0.875,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 0.9167,
+      "avg_recall_min": 0.9167,
+      "avg_precision": 0.9167,
+      "avg_f1": 0.9167,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 0.9167,
+      "avg_recall_min": 0.9167,
+      "avg_precision": 0.9167,
+      "avg_f1": 0.9167,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "lavka",
+      "repeat": 1,
+      "duration_s": 62.8,
+      "prompt_tokens": 5598,
+      "completion_tokens": 4479,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 8.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 7.0,
+          "recall": 0.875,
+          "recall_min": 0.875,
+          "precision": 0.875,
+          "precision_min": 0.875,
+          "f1": 0.875,
+          "f1_min": 0.875,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 12,
+          "extracted_mean": 12.0,
+          "matched_mean": 11.0,
+          "recall": 0.9167,
+          "recall_min": 0.9167,
+          "precision": 0.9167,
+          "precision_min": 0.9167,
+          "f1": 0.9167,
+          "f1_min": 0.9167,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 12,
+          "extracted_mean": 12.0,
+          "matched_mean": 11.0,
+          "recall": 0.9167,
+          "recall_min": 0.9167,
+          "precision": 0.9167,
+          "precision_min": 0.9167,
+          "f1": 0.9167,
+          "f1_min": 0.9167,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 8,
+          "extracted_mean": 8.0,
+          "matched_mean": 8.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 24,
+          "extracted_mean": 24.0,
+          "matched_mean": 24.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "lavka",
+          "duration_s": 62.8,
+          "prompt_tokens": 5598,
+          "completion_tokens": 4479,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 11.481,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.11,
+              "eval_s": 10.052,
+              "prompt_tokens": 1142,
+              "completion_tokens": 747,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 10.437,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.998,
+              "eval_s": 9.021,
+              "prompt_tokens": 1033,
+              "completion_tokens": 740,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.69,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.88,
+              "eval_s": 11.446,
+              "prompt_tokens": 936,
+              "completion_tokens": 977,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 9.141,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.886,
+              "eval_s": 7.82,
+              "prompt_tokens": 949,
+              "completion_tokens": 634,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.563,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 0.887,
+              "eval_s": 11.323,
+              "prompt_tokens": 961,
+              "completion_tokens": 951,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 5.418,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.419,
+              "eval_s": 4.58,
+              "prompt_tokens": 386,
+              "completion_tokens": 382,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 1.069,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.245,
+              "eval_s": 0.638,
+              "prompt_tokens": 191,
+              "completion_tokens": 48,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 8,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 7,
+              "precision": 0.875,
+              "recall": 0.875,
+              "f1": 0.875
+            },
+            "relations": {
+              "expected": 12,
+              "extracted": 12,
+              "matched": 11,
+              "precision": 0.9167,
+              "recall": 0.9167,
+              "f1": 0.9167
+            },
+            "relations_undirected": {
+              "expected": 12,
+              "extracted": 12,
+              "matched": 11,
+              "precision": 0.9167,
+              "recall": 0.9167,
+              "f1": 0.9167
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 8,
+              "extracted": 8,
+              "matched": 8,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 24,
+              "extracted": 24,
+              "matched": 24,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "Лавка",
+            "summary": "Система интернет-магазина для приема заказов, обработки платежей через Stripe и фоновой отправки уведомлений.",
+            "actors": [
+              {
+                "name": "Покупатели",
+                "description": "Пользователи, оформляющие заказы через веб-сайт."
+              },
+              {
+                "name": "Администраторы",
+                "description": "Пользователи, управляющие каталогом товаров через админ-панель."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Stripe API",
+                "description": "Внешний платежный шлюз для обработки транзакций.",
+                "protocol": "HTTPS/REST"
+              },
+              {
+                "name": "SendGrid",
+                "description": "Внешний сервис для отправки email-уведомлений и чеков.",
+                "protocol": "API"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Nginx",
+                "description": "Точка входа для внешнего трафика с проверкой JWT."
+              },
+              {
+                "name": "Order Service",
+                "kind": "service",
+                "tech": "FastAPI",
+                "description": "Сервис для приема и сохранения заказов."
+              },
+              {
+                "name": "Payment Worker",
+                "kind": "worker",
+                "tech": "Python (implied)",
+                "description": "Фоновый воркер для обработки платежей через Stripe."
+              },
+              {
+                "name": "Notification Worker",
+                "kind": "worker",
+                "tech": "Python (implied)",
+                "description": "Фоновый воркер для отправки чеков покупателям."
+              },
+              {
+                "name": "RabbitMQ",
+                "kind": "broker",
+                "tech": "RabbitMQ",
+                "description": "Очередь сообщений для передачи событий OrderCreated."
+              },
+              {
+                "name": "PostgreSQL 16",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "Основная реляционная база данных для хранения пользователей, заказов и товаров."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Система для хранения сессий и кэширования каталога товаров."
+              },
+              {
+                "name": "MinIO",
+                "kind": "object_storage",
+                "tech": "MinIO",
+                "description": "S3-совместимое хранилище для фотографий товаров."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Покупатели",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка заказов и просмотр каталога",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Администраторы",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Управление каталогом товаров",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Order Service",
+                "protocol": "HTTP/REST",
+                "description": "Пересылка запросов в Order Service",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Order Service",
+                "target": "PostgreSQL 16",
+                "protocol": "SQL",
+                "description": "Сохранение заказа и статуса",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Order Service",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация события OrderCreated",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Order Service",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Кэширование каталога и сессий",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Order Service",
+                "target": "MinIO",
+                "protocol": "S3",
+                "description": "Доступ к изображениям товаров",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Payment Worker",
+                "protocol": "AMQP",
+                "description": "Потребление события OrderCreated",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Payment Worker",
+                "target": "Stripe API",
+                "protocol": "HTTPS/REST",
+                "description": "Обработка платежа",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Stripe API",
+                "target": "API Gateway",
+                "protocol": "Webhook",
+                "description": "Обратный вызов статуса платежа",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Notification Worker",
+                "protocol": "AMQP",
+                "description": "Потребление события успеха платежа",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Notification Worker",
+                "target": "SendGrid",
+                "protocol": "HTTPS/REST",
+                "description": "Отправка письма с чеком",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "users",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "password_hash",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "products",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "sku",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "price",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "stock_quantity",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "orders",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "user_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "users"
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "total_amount",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "order_items",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "order_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "orders"
+                  },
+                  {
+                    "name": "product_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "products"
+                  },
+                  {
+                    "name": "quantity",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "price",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "payments",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "order_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "orders"
+                  },
+                  {
+                    "name": "amount",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "provider",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "paid_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "users",
+                "target": "orders",
+                "cardinality": "1:N",
+                "label": "user_orders"
+              },
+              {
+                "source": "orders",
+                "target": "order_items",
+                "cardinality": "1:N",
+                "label": "order_contents"
+              },
+              {
+                "source": "products",
+                "target": "order_items",
+                "cardinality": "1:N",
+                "label": "product_in_orders"
+              },
+              {
+                "source": "orders",
+                "target": "payments",
+                "cardinality": "1:N",
+                "label": "order_payments"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Оформление заказа и оплата",
+                "steps": [
+                  {
+                    "sender": "Покупатели",
+                    "receiver": "API Gateway",
+                    "message": "POST /orders (создание заказа)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Order Service",
+                    "message": "Передача данных заказа",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Order Service",
+                    "receiver": "PostgreSQL 16",
+                    "message": "Сохранение заказа со статусом PENDING",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Order Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события OrderCreated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Payment Worker",
+                    "message": "Получение события OrderCreated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Payment Worker",
+                    "receiver": "Stripe API",
+                    "message": "Запрос на проведение платежа (HTTPS/REST)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Stripe API",
+                    "receiver": "API Gateway",
+                    "message": "Получение вебхука: Webhook POST /webhooks/stripe",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Order Service",
+                    "message": "Передача данных вебхука",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Order Service",
+                    "receiver": "PostgreSQL 16",
+                    "message": "Обновление статуса заказа на PAID",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Уведомление покупателя о заказе",
+                "steps": [
+                  {
+                    "sender": "Order Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события OrderCreated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Notification Worker",
+                    "message": "Получение события OrderCreated",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Notification Worker",
+                    "receiver": "SendGrid",
+                    "message": "Отправка чека по email",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "nginx",
+                  "host": "Ubuntu 24.04",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "frontend-net"
+                  ],
+                  "env_vars": [
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "order-service",
+                  "component": "Order Service",
+                  "image": "fastapi",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "frontend-net",
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "RABBITMQ_URL",
+                    "JWT_SECRET"
+                  ]
+                },
+                {
+                  "name": "payment-worker",
+                  "component": "Payment Worker",
+                  "image": "python-worker",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "RABBITMQ_URL",
+                    "STRIPE_API_KEY"
+                  ]
+                },
+                {
+                  "name": "notification-worker",
+                  "component": "Notification Worker",
+                  "image": "python-worker",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL",
+                    "SENDGRID_API_KEY"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "PostgreSQL 16",
+                  "image": "postgres:16",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": []
+                },
+                {
+                  "name": "rabbitmq",
+                  "component": "RabbitMQ",
+                  "image": "rabbitmq",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "minio",
+                  "component": "MinIO",
+                  "image": "minio",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "minio_data:/data"
+                  ],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": []
+                }
+              ],
+              "networks": [
+                "frontend-net",
+                "backend-net"
+              ],
+              "volumes": [
+                "pg_data",
+                "redis_data",
+                "minio_data"
+              ]
+            },
+            "assumptions": [
+              "Используется Docker Compose для развертывания всех компонентов на одном сервере Ubuntu 24.04.",
+              "Безопасность обеспечивается через JWT токены на уровне API Gateway.",
+              "Связь между сервисами и воркерами осуществляется через асинхронные сообщения в RabbitMQ."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+long_document unmatched relations over 3 runs: 64 | both endpoints in one paragraph (proxy): 12 | reversed pair also present: 0
+  ungrounded examples: ['AML Screening Worker -> Compliance Officer', 'AML Screening Worker -> Core PostgreSQL Cluster', 'AML Screening Worker -> Credit Bureau', 'API Gateway -> Redis Cluster', 'API Gateway -> SMS Gateway', 'Account Ledger Service -> ClickHouse Analytics DB']
+long_logistics unmatched relations over 3 runs: 25 | both endpoints in one paragraph (proxy): 15 | reversed pair also present: 3
+  ungrounded examples: ['Apache Kafka -> Label Printing Worker', 'Global Carrier API -> Public API Gateway', 'Support Agent -> Public API Gateway', 'Warehouse Scanner Service -> PgBouncer']

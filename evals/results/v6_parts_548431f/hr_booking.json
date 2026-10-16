@@ -1,0 +1,966 @@
+{
+  "timestamp": "2026-10-16T18:47:40.145329+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 0.8571,
+      "avg_recall_min": 0.8571,
+      "avg_precision": 0.8571,
+      "avg_f1": 0.8571,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "hr_booking",
+      "repeat": 1,
+      "duration_s": 64.98,
+      "prompt_tokens": 7806,
+      "completion_tokens": 4471,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 2,
+          "extracted_mean": 2.0,
+          "matched_mean": 2.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 7,
+          "extracted_mean": 7.0,
+          "matched_mean": 7.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 7,
+          "extracted_mean": 7.0,
+          "matched_mean": 6.0,
+          "recall": 0.8571,
+          "recall_min": 0.8571,
+          "precision": 0.8571,
+          "precision_min": 0.8571,
+          "f1": 0.8571,
+          "f1_min": 0.8571,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 11,
+          "extracted_mean": 11.0,
+          "matched_mean": 11.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 11,
+          "extracted_mean": 11.0,
+          "matched_mean": 11.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 7,
+          "extracted_mean": 7.0,
+          "matched_mean": 7.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 23,
+          "extracted_mean": 23.0,
+          "matched_mean": 23.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "hr_booking",
+          "duration_s": 64.98,
+          "prompt_tokens": 7806,
+          "completion_tokens": 4471,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 14.845,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.62,
+              "eval_s": 12.565,
+              "prompt_tokens": 1626,
+              "completion_tokens": 868,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 10.272,
+              "wait_s": 0.0,
+              "load_s": 0.003,
+              "prompt_eval_s": 1.086,
+              "eval_s": 8.752,
+              "prompt_tokens": 1519,
+              "completion_tokens": 703,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 13.269,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.0,
+              "eval_s": 11.747,
+              "prompt_tokens": 1415,
+              "completion_tokens": 990,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 9.637,
+              "wait_s": 0.0,
+              "load_s": 0.029,
+              "prompt_eval_s": 1.002,
+              "eval_s": 8.006,
+              "prompt_tokens": 1435,
+              "completion_tokens": 643,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 11.494,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.637,
+              "eval_s": 10.83,
+              "prompt_tokens": 1440,
+              "completion_tokens": 914,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "localize_labels",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 5.468,
+              "wait_s": 0.0,
+              "load_s": 0.002,
+              "prompt_eval_s": 0.452,
+              "eval_s": 4.276,
+              "prompt_tokens": 371,
+              "completion_tokens": 353,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 2,
+              "extracted": 2,
+              "matched": 2,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 7,
+              "extracted": 7,
+              "matched": 7,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components_kind": {
+              "expected": 7,
+              "extracted": 7,
+              "matched": 6,
+              "precision": 0.8571,
+              "recall": 0.8571,
+              "f1": 0.8571
+            },
+            "relations": {
+              "expected": 11,
+              "extracted": 11,
+              "matched": 11,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "relations_undirected": {
+              "expected": 11,
+              "extracted": 11,
+              "matched": 11,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_entities": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 7,
+              "extracted": 7,
+              "matched": 7,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "label_language_match": {
+              "expected": 23,
+              "extracted": 23,
+              "matched": 23,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "DeskFlow",
+            "summary": "Корпоративная платформа для автоматизации организации гибридного офиса, позволяющая сотрудникам бронировать рабочие места и переговорные комнаты, а также офисным менеджерам управлять доступностью зон и анализировать загруженность пространства.",
+            "actors": [
+              {
+                "name": "Сотрудники",
+                "description": "Пользователи, которые бронируют индивидуальные рабочие места и переговорные комнаты через веб-интерфейс или мобильное приложение."
+              },
+              {
+                "name": "Офис-менеджеры",
+                "description": "Администраторы, которые настраивают доступность рабочих зон, добавляют новые офисы и этажи, и анализируют загруженность офисного пространства."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Google Calendar API",
+                "description": "Внешняя служба календарей для создания событий и прикрепления ссылок на онлайн-встречи.",
+                "protocol": "HTTPS/REST"
+              },
+              {
+                "name": "BambooHR API",
+                "description": "Корпоративная HR-система для получения актуальных данных о сотрудниках, их отделах и статусах отпусков.",
+                "protocol": "HTTPS/REST"
+              }
+            ],
+            "components": [
+              {
+                "name": "API Gateway",
+                "kind": "gateway",
+                "tech": "Traefik",
+                "description": "Входной шлюз, который терминирует внешние соединения, проверяет корпоративные JWT-токены и перенаправляет вызовы к внутренним компонентам."
+              },
+              {
+                "name": "Booking Service",
+                "kind": "service",
+                "tech": "FastAPI, Python",
+                "description": "Ядро системы, отвечающее за правила резервирования, проверку доступных интервалов времени и оформление заявок."
+              },
+              {
+                "name": "Notification Worker",
+                "kind": "worker",
+                "tech": "Python, Celery",
+                "description": "Асинхронный процесс, который слушает очередь событий в RabbitMQ и генерирует персональные оповещения для участников."
+              },
+              {
+                "name": "Calendar Sync Worker",
+                "kind": "worker",
+                "tech": "Python",
+                "description": "Асинхронный процесс для синхронизации бронирований с Google Calendar API и получения данных из BambooHR API."
+              },
+              {
+                "name": "RabbitMQ",
+                "kind": "broker",
+                "tech": "RabbitMQ",
+                "description": "Распределённый брокер сообщений (шина событий) для передачи доменных событий между сервисами и воркерами."
+              },
+              {
+                "name": "PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL",
+                "description": "Реляционная СУБД для хранения долгосрочной информации о локациях, учетных записях и бронированиях."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis",
+                "description": "Система кэширования и распределённых блокировок для предотвращения одновременного бронирования одного ресурса."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Сотрудники",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Запросы пользователей через веб/мобильное приложение",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Офис-менеджеры",
+                "target": "API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Действия управления (настройка офисов, этажей)",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "API Gateway",
+                "target": "Booking Service",
+                "protocol": "HTTP/Internal",
+                "description": "Пересылка запросов во внутренние сервисы",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Booking Service",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Распределенная блокировка и кэширование статусов",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Booking Service",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Хранение бронирований и локаций",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Booking Service",
+                "target": "RabbitMQ",
+                "protocol": "AMQP",
+                "description": "Публикация событий бронирования",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Notification Worker",
+                "protocol": "AMQP",
+                "description": "Потребление событий бронирования для уведомлений",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Notification Worker",
+                "target": "PostgreSQL",
+                "protocol": "SQL",
+                "description": "Сохранение сгенерированных уведомлений",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "RabbitMQ",
+                "target": "Calendar Sync Worker",
+                "protocol": "AMQP",
+                "description": "Потребление событий бронирования для синхронизации календаря",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Calendar Sync Worker",
+                "target": "Google Calendar API",
+                "protocol": "HTTPS/REST",
+                "description": "Создание событий в календаре",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Calendar Sync Worker",
+                "target": "BambooHR API",
+                "protocol": "HTTPS/REST",
+                "description": "Периодическая синхронизация данных сотрудников",
+                "is_async": false,
+                "interaction": "calls"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "employees",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "full_name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "department",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_active",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "offices",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "city",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "address",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "meeting_rooms",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "office_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "offices"
+                  },
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "capacity",
+                    "type": "int",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "has_display",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "bookings",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "employee_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "employees"
+                  },
+                  {
+                    "name": "room_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "meeting_rooms"
+                  },
+                  {
+                    "name": "start_time",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "end_time",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "notifications",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "booking_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "bookings"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "is_read",
+                    "type": "boolean",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "offices",
+                "target": "meeting_rooms",
+                "cardinality": "1:N",
+                "label": "contains"
+              },
+              {
+                "source": "employees",
+                "target": "bookings",
+                "cardinality": "1:N",
+                "label": "makes"
+              },
+              {
+                "source": "meeting_rooms",
+                "target": "bookings",
+                "cardinality": "1:N",
+                "label": "is_booked_in"
+              },
+              {
+                "source": "bookings",
+                "target": "notifications",
+                "cardinality": "1:N",
+                "label": "triggers"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Бронирование переговорной комнаты",
+                "steps": [
+                  {
+                    "sender": "Сотрудники",
+                    "receiver": "API Gateway",
+                    "message": "POST /bookings (запрос на бронирование)",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "API Gateway",
+                    "receiver": "Booking Service",
+                    "message": "Перенаправление запроса на бронирование",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Booking Service",
+                    "receiver": "Redis",
+                    "message": "Запрос распределенной блокировки и проверка статуса",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Booking Service",
+                    "receiver": "PostgreSQL",
+                    "message": "Сохранение данных о бронировании",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Booking Service",
+                    "receiver": "RabbitMQ",
+                    "message": "Публикация события бронирования",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Notification Worker",
+                    "message": "Доставка события бронирования",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Notification Worker",
+                    "receiver": "PostgreSQL",
+                    "message": "Сохранение уведомления",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "RabbitMQ",
+                    "receiver": "Calendar Sync Worker",
+                    "message": "Доставка события бронирования",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Calendar Sync Worker",
+                    "receiver": "Google Calendar API",
+                    "message": "Создание события в календаре через HTTPS/REST",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Синхронизация данных сотрудников",
+                "steps": [
+                  {
+                    "sender": "Calendar Sync Worker",
+                    "receiver": "BambooHR API",
+                    "message": "Запрос актуального списка сотрудников и статусов",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "BambooHR API",
+                    "receiver": "Calendar Sync Worker",
+                    "message": "Ответ с данными сотрудников",
+                    "kind": "reply"
+                  },
+                  {
+                    "sender": "Calendar Sync Worker",
+                    "receiver": "PostgreSQL",
+                    "message": "Обновление данных сотрудников в БД",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "API Gateway",
+                  "image": "traefik",
+                  "host": "Ubuntu 24.04",
+                  "ports": [
+                    "80:80",
+                    "443:443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "ingress-net",
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "RABBITMQ_URL",
+                    "REDIS_URL",
+                    "GOOGLE_CALENDAR_CLIENT_SECRET",
+                    "BAMBOOHR_API_TOKEN"
+                  ]
+                },
+                {
+                  "name": "booking-service",
+                  "component": "Booking Service",
+                  "image": "fastapi-python",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "RABBITMQ_URL",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "notification-worker",
+                  "component": "Notification Worker",
+                  "image": "python-celery",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "calendar-sync-worker",
+                  "component": "Calendar Sync Worker",
+                  "image": "python-celery",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL",
+                    "GOOGLE_CALENDAR_CLIENT_SECRET",
+                    "BAMBOOHR_API_TOKEN"
+                  ]
+                },
+                {
+                  "name": "rabbitmq",
+                  "component": "RabbitMQ",
+                  "image": "rabbitmq",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "RABBITMQ_URL"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "PostgreSQL",
+                  "image": "postgres",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "deskflow_pg_data:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis",
+                  "host": "Ubuntu 24.04",
+                  "ports": [],
+                  "volumes": [
+                    "deskflow_redis_data:/data"
+                  ],
+                  "networks": [
+                    "office-net"
+                  ],
+                  "env_vars": [
+                    "REDIS_URL"
+                  ]
+                }
+              ],
+              "networks": [
+                "ingress-net",
+                "office-net"
+              ],
+              "volumes": [
+                "deskflow_pg_data",
+                "deskflow_redis_data"
+              ]
+            },
+            "assumptions": [
+              "Система предполагает наличие корпоративной системы аутентификации для выдачи JWT-токенов.",
+              "Синхронизация с BambooHR выполняется периодически в фоновом режиме.",
+              "Все компоненты развёрнуты в изолированных сетях внутри Docker-контейнеров."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

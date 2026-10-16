@@ -1,0 +1,1485 @@
+{
+  "timestamp": "2026-10-16T18:18:30.929814+00:00",
+  "model": "gemma4:12b",
+  "ollama_url": "http://192.168.1.20:11434",
+  "repeat": 1,
+  "averages": {
+    "actors": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "external_systems": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "components": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.9167,
+      "avg_f1": 0.9565,
+      "avg_empty_rate": 0.0
+    },
+    "components_kind": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.9167,
+      "avg_f1": 0.9565,
+      "avg_empty_rate": 0.0
+    },
+    "relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.6538,
+      "avg_f1": 0.7907,
+      "avg_empty_rate": 0.0
+    },
+    "relations_undirected": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 0.6538,
+      "avg_f1": 0.7907,
+      "avg_empty_rate": 0.0
+    },
+    "data_entities": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "data_relations": {
+      "avg_recall": 1.0,
+      "avg_recall_min": 1.0,
+      "avg_precision": 1.0,
+      "avg_f1": 1.0,
+      "avg_empty_rate": 0.0
+    },
+    "containers": {
+      "avg_recall": 0.9091,
+      "avg_recall_min": 0.9091,
+      "avg_precision": 0.8333,
+      "avg_f1": 0.8696,
+      "avg_empty_rate": 0.0
+    }
+  },
+  "results": [
+    {
+      "case": "long_logistics",
+      "repeat": 1,
+      "duration_s": 149.64,
+      "prompt_tokens": 33456,
+      "completion_tokens": 10432,
+      "repair_attempts_mean": 0.0,
+      "clipped": false,
+      "parse_error": null,
+      "scores": {
+        "actors": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "external_systems": {
+          "expected": 4,
+          "extracted_mean": 4.0,
+          "matched_mean": 4.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "components": {
+          "expected": 11,
+          "extracted_mean": 12.0,
+          "matched_mean": 11.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.9167,
+          "precision_min": 0.9167,
+          "f1": 0.9565,
+          "f1_min": 0.9565,
+          "empty_rate": 0.0
+        },
+        "components_kind": {
+          "expected": 11,
+          "extracted_mean": 12.0,
+          "matched_mean": 11.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.9167,
+          "precision_min": 0.9167,
+          "f1": 0.9565,
+          "f1_min": 0.9565,
+          "empty_rate": 0.0
+        },
+        "relations": {
+          "expected": 17,
+          "extracted_mean": 26.0,
+          "matched_mean": 17.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.6538,
+          "precision_min": 0.6538,
+          "f1": 0.7907,
+          "f1_min": 0.7907,
+          "empty_rate": 0.0
+        },
+        "relations_undirected": {
+          "expected": 17,
+          "extracted_mean": 26.0,
+          "matched_mean": 17.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 0.6538,
+          "precision_min": 0.6538,
+          "f1": 0.7907,
+          "f1_min": 0.7907,
+          "empty_rate": 0.0
+        },
+        "data_entities": {
+          "expected": 6,
+          "extracted_mean": 6.0,
+          "matched_mean": 6.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "data_relations": {
+          "expected": 5,
+          "extracted_mean": 5.0,
+          "matched_mean": 5.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        },
+        "containers": {
+          "expected": 11,
+          "extracted_mean": 12.0,
+          "matched_mean": 10.0,
+          "recall": 0.9091,
+          "recall_min": 0.9091,
+          "precision": 0.8333,
+          "precision_min": 0.8333,
+          "f1": 0.8696,
+          "f1_min": 0.8696,
+          "empty_rate": 0.0
+        },
+        "label_language_match": {
+          "expected": 57,
+          "extracted_mean": 57.0,
+          "matched_mean": 57.0,
+          "recall": 1.0,
+          "recall_min": 1.0,
+          "precision": 1.0,
+          "precision_min": 1.0,
+          "f1": 1.0,
+          "f1_min": 1.0,
+          "empty_rate": 0.0
+        }
+      },
+      "runs": [
+        {
+          "case": "long_logistics",
+          "duration_s": 149.64,
+          "prompt_tokens": 33456,
+          "completion_tokens": 10432,
+          "clipped": false,
+          "parse_error": null,
+          "repair_attempts": 0,
+          "stage_metrics": [
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.93,
+              "wait_s": 0.0,
+              "load_s": 0.008,
+              "prompt_eval_s": 4.167,
+              "eval_s": 16.329,
+              "prompt_tokens": 4746,
+              "completion_tokens": 1193,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_system",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.273,
+              "wait_s": 0.0,
+              "load_s": 0.005,
+              "prompt_eval_s": 2.568,
+              "eval_s": 13.163,
+              "prompt_tokens": 2801,
+              "completion_tokens": 988,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 20.993,
+              "wait_s": 0.0,
+              "load_s": 0.007,
+              "prompt_eval_s": 1.222,
+              "eval_s": 19.126,
+              "prompt_tokens": 4692,
+              "completion_tokens": 1564,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_relations",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 14.362,
+              "wait_s": 0.0,
+              "load_s": 0.006,
+              "prompt_eval_s": 0.998,
+              "eval_s": 12.571,
+              "prompt_tokens": 2544,
+              "completion_tokens": 1049,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_data",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 16.161,
+              "wait_s": 0.0,
+              "load_s": 0.008,
+              "prompt_eval_s": 1.128,
+              "eval_s": 14.217,
+              "prompt_tokens": 4585,
+              "completion_tokens": 1202,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 12.484,
+              "wait_s": 0.0,
+              "load_s": 0.007,
+              "prompt_eval_s": 1.129,
+              "eval_s": 11.278,
+              "prompt_tokens": 4582,
+              "completion_tokens": 899,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_scenarios",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 8.773,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 0.959,
+              "eval_s": 7.033,
+              "prompt_tokens": 2434,
+              "completion_tokens": 598,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.675,
+              "wait_s": 0.0,
+              "load_s": 0.007,
+              "prompt_eval_s": 1.134,
+              "eval_s": 17.737,
+              "prompt_tokens": 4610,
+              "completion_tokens": 1386,
+              "ok": true,
+              "error": null
+            },
+            {
+              "stage": "extract_deployment",
+              "diagram": null,
+              "attempt": 1,
+              "duration_s": 19.993,
+              "wait_s": 0.0,
+              "load_s": 0.004,
+              "prompt_eval_s": 1.001,
+              "eval_s": 18.203,
+              "prompt_tokens": 2462,
+              "completion_tokens": 1553,
+              "ok": true,
+              "error": null
+            }
+          ],
+          "scores": {
+            "actors": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "external_systems": {
+              "expected": 4,
+              "extracted": 4,
+              "matched": 4,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "components": {
+              "expected": 11,
+              "extracted": 12,
+              "matched": 11,
+              "precision": 0.9167,
+              "recall": 1.0,
+              "f1": 0.9565
+            },
+            "components_kind": {
+              "expected": 11,
+              "extracted": 12,
+              "matched": 11,
+              "precision": 0.9167,
+              "recall": 1.0,
+              "f1": 0.9565
+            },
+            "relations": {
+              "expected": 17,
+              "extracted": 26,
+              "matched": 17,
+              "precision": 0.6538,
+              "recall": 1.0,
+              "f1": 0.7907
+            },
+            "relations_undirected": {
+              "expected": 17,
+              "extracted": 26,
+              "matched": 17,
+              "precision": 0.6538,
+              "recall": 1.0,
+              "f1": 0.7907
+            },
+            "data_entities": {
+              "expected": 6,
+              "extracted": 6,
+              "matched": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "data_relations": {
+              "expected": 5,
+              "extracted": 5,
+              "matched": 5,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "containers": {
+              "expected": 11,
+              "extracted": 12,
+              "matched": 10,
+              "precision": 0.8333,
+              "recall": 0.9091,
+              "f1": 0.8696
+            },
+            "label_language_match": {
+              "expected": 57,
+              "extracted": 57,
+              "matched": 57,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "entities": {
+            "system_name": "Cargolane Parcel Logistics Platform",
+            "summary": "A parcel logistics platform for small and medium online merchants that manages shipment creation, route planning, carrier label acquisition, billing, and real-time tracking.",
+            "actors": [
+              {
+                "name": "Shipper",
+                "description": "The merchant that creates shipments, buys labels and follows the delivery status."
+              },
+              {
+                "name": "Courier",
+                "description": "The last-mile driver who receives route sheets and confirms pick-up and delivery."
+              },
+              {
+                "name": "Warehouse Operator",
+                "description": "Works at a regional warehouse, scans incoming and outgoing parcels and resolves exceptions."
+              },
+              {
+                "name": "Support Agent",
+                "description": "Investigates complaints, changes delivery addresses, and issues refunds through the internal back office."
+              }
+            ],
+            "external_systems": [
+              {
+                "name": "Global Carrier API",
+                "description": "REST API of the partner long-distance carrier for buying shipping labels and receiving milestone webhooks.",
+                "protocol": "HTTPS"
+              },
+              {
+                "name": "Stripe",
+                "description": "Payment provider used for charging merchants and settling weekly invoices.",
+                "protocol": "HTTPS"
+              },
+              {
+                "name": "Mapbox",
+                "description": "Routing and geocoding provider for distances, travel times, and address normalisation.",
+                "protocol": "HTTPS"
+              },
+              {
+                "name": "Vonage",
+                "description": "SMS gateway used to notify recipients about planned delivery windows and actual delivery.",
+                "protocol": "HTTPS"
+              }
+            ],
+            "components": [
+              {
+                "name": "Public API Gateway",
+                "kind": "gateway",
+                "tech": "Kong Gateway",
+                "description": "Single entry point for merchants, couriers and the merchant portal. Terminates TLS, validates keys/tokens, and applies rate limits."
+              },
+              {
+                "name": "Shipment Service",
+                "kind": "service",
+                "tech": "Go 1.22",
+                "description": "Owns the life cycle of a shipment: creation, validation, price calculation, and cancellation."
+              },
+              {
+                "name": "Tracking Service",
+                "kind": "service",
+                "tech": "Go 1.22",
+                "description": "Answers tracking requests by reading parcel history from PostgreSQL and Redis."
+              },
+              {
+                "name": "Apache Kafka",
+                "kind": "broker",
+                "tech": "Apache Kafka",
+                "description": "Event backbone of the platform with topics for shipment creation, scanning, route planning, label requests, and delivery completion."
+              },
+              {
+                "name": "Route Optimizer Worker",
+                "kind": "worker",
+                "tech": "Python 3.12, Google OR-Tools",
+                "description": "Consumes shipment and scan events to build routes through regional warehouses using Mapbox data."
+              },
+              {
+                "name": "Label Printing Worker",
+                "kind": "worker",
+                "tech": "Python 3.12",
+                "description": "Consumes label requests, buys labels from Global Carrier API, and stores PDF references."
+              },
+              {
+                "name": "Billing Service",
+                "kind": "service",
+                "tech": "Java 21, Spring Boot",
+                "description": "Calculates shipment prices, creates invoices, and processes charges through Stripe."
+              },
+              {
+                "name": "Warehouse Scanner Service",
+                "kind": "service",
+                "tech": "Go 1.22",
+                "description": "Receives scan events from handheld scanners over gRPC, validates them, and publishes to Kafka."
+              },
+              {
+                "name": "Notification Worker",
+                "kind": "worker",
+                "tech": "Node.js 20",
+                "description": "Consumes route and delivery events to send SMS messages via Vonage."
+              },
+              {
+                "name": "Redis",
+                "kind": "cache",
+                "tech": "Redis 7",
+                "description": "Distributed cache for hot tracking history, Mapbox distance matrices, and API key cache."
+              },
+              {
+                "name": "Core PostgreSQL",
+                "kind": "database",
+                "tech": "PostgreSQL 16",
+                "description": "System of record for shipments, parcels, tracking events, routes, and invoices."
+              },
+              {
+                "name": "PgBouncer",
+                "kind": "gateway",
+                "tech": "PgBouncer",
+                "description": "Connection pooler for the Core PostgreSQL database."
+              }
+            ],
+            "relations": [
+              {
+                "source": "Shipper",
+                "target": "Public API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Merchant creates shipments and tracks parcels via API/Portal; Shipper sends shipment registration and tracking requests",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Courier",
+                "target": "Public API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Courier confirms pick-up and delivery via mobile app",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Warehouse Operator",
+                "target": "Warehouse Scanner Service",
+                "protocol": "gRPC, HTTPS/REST",
+                "description": "Operator scans parcels using handheld scanners; Warehouse Operator performs parcel scanning",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Support Agent",
+                "target": "Public API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Support agent uses internal back office",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Public API Gateway",
+                "target": "Shipment Service",
+                "protocol": "HTTP, HTTPS/REST",
+                "description": "Gateway routes requests to internal services; Gateway routes shipment requests to the Shipment Service",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Public API Gateway",
+                "target": "Tracking Service",
+                "protocol": "HTTP, HTTPS/REST",
+                "description": "Gateway routes tracking requests; Gateway routes tracking requests to the Tracking Service",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Shipment Service",
+                "target": "Apache Kafka",
+                "protocol": "AMQP, Kafka Protocol",
+                "description": "Publishes shipment.created event; Shipment Service publishes shipment.created event",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Shipment Service",
+                "target": "Core PostgreSQL",
+                "protocol": "SQL",
+                "description": "Stores shipment data; Shipment Service stores shipment data",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tracking Service",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Reads hot tracking history; Tracking Service reads hot history from Redis",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Tracking Service",
+                "target": "Core PostgreSQL",
+                "protocol": "SQL",
+                "description": "Reads parcel history; Tracking Service falls back to PostgreSQL on cache miss",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Warehouse Scanner Service",
+                "target": "Apache Kafka",
+                "protocol": "AMQP, Kafka Protocol",
+                "description": "Publishes parcel.scanned event; Warehouse Scanner Service publishes parcel.scanned event",
+                "is_async": true,
+                "interaction": "publishes"
+              },
+              {
+                "source": "Warehouse Scanner Service",
+                "target": "PgBouncer",
+                "protocol": "SQL",
+                "description": "Database connection pooling",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Route Optimizer Worker",
+                "protocol": "AMQP, Kafka Protocol",
+                "description": "Consumes shipment.created and parcel.scanned; Route Optimizer Worker publishes route.planned event; Route Optimizer Worker consumes shipment.created event",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Route Optimizer Worker",
+                "target": "Mapbox",
+                "protocol": "HTTPS/REST",
+                "description": "Requests distances and travel times; Route Optimizer Worker requests travel times",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Route Optimizer Worker",
+                "target": "Redis",
+                "protocol": "Redis",
+                "description": "Stores intermediate distance matrices",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Label Printing Worker",
+                "protocol": "AMQP, Kafka Protocol",
+                "description": "Consumes label.requested; Label Printing Worker consumes label.requested event",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Label Printing Worker",
+                "target": "Global Carrier API",
+                "protocol": "HTTPS/REST",
+                "description": "Buys shipping labels",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Label Printing Worker",
+                "target": "Core PostgreSQL",
+                "protocol": "SQL",
+                "description": "Stores PDF reference",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Billing Service",
+                "target": "Core PostgreSQL",
+                "protocol": "SQL",
+                "description": "Creates invoices and charges",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Billing Service",
+                "target": "Stripe",
+                "protocol": "HTTPS/REST",
+                "description": "Charges merchants",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Stripe",
+                "target": "Billing Service",
+                "protocol": "HTTPS/REST",
+                "description": "Failed payment webhooks",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Notification Worker",
+                "protocol": "AMQP, Kafka Protocol",
+                "description": "Consumes route.planned and delivery.completed; Notification Worker consumes parcel.scanned event",
+                "is_async": true,
+                "interaction": "consumes"
+              },
+              {
+                "source": "Notification Worker",
+                "target": "Vonage",
+                "protocol": "HTTPS/REST",
+                "description": "Sends SMS notifications; Notification Worker sends SMS via Vonage",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Global Carrier API",
+                "target": "Public API Gateway",
+                "protocol": "HTTPS/REST",
+                "description": "Milestone webhooks",
+                "is_async": true,
+                "interaction": "webhook"
+              },
+              {
+                "source": "PgBouncer",
+                "target": "Core PostgreSQL",
+                "protocol": "SQL",
+                "description": "Database connection pooling",
+                "is_async": false,
+                "interaction": "calls"
+              },
+              {
+                "source": "Apache Kafka",
+                "target": "Billing Service",
+                "protocol": "Kafka Protocol",
+                "description": "Billing Service consumes state change events",
+                "is_async": true,
+                "interaction": "consumes"
+              }
+            ],
+            "data_entities": [
+              {
+                "name": "warehouses",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "code",
+                    "type": "string",
+                    "key": "UK",
+                    "references": ""
+                  },
+                  {
+                    "name": "region",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "address",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "routes",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "planned_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "total_distance_km",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "stops",
+                    "type": "json",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "shipments",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "merchant_id",
+                    "type": "uuid",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "route_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "routes"
+                  },
+                  {
+                    "name": "destination_address",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "parcels",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "shipment_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "shipments"
+                  },
+                  {
+                    "name": "warehouse_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "warehouses"
+                  },
+                  {
+                    "name": "weight_kg",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "label_ref",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "tracking_events",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "int",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "parcel_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "parcels"
+                  },
+                  {
+                    "name": "event_type",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "occurred_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "location",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              },
+              {
+                "name": "invoices",
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "uuid",
+                    "key": "PK",
+                    "references": ""
+                  },
+                  {
+                    "name": "shipment_id",
+                    "type": "uuid",
+                    "key": "FK",
+                    "references": "shipments"
+                  },
+                  {
+                    "name": "amount",
+                    "type": "decimal",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "currency",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "status",
+                    "type": "string",
+                    "key": "",
+                    "references": ""
+                  },
+                  {
+                    "name": "issued_at",
+                    "type": "timestamp",
+                    "key": "",
+                    "references": ""
+                  }
+                ]
+              }
+            ],
+            "data_relations": [
+              {
+                "source": "routes",
+                "target": "shipments",
+                "cardinality": "1:N",
+                "label": "route_id"
+              },
+              {
+                "source": "shipments",
+                "target": "parcels",
+                "cardinality": "1:N",
+                "label": "shipment_id"
+              },
+              {
+                "source": "warehouses",
+                "target": "parcels",
+                "cardinality": "1:N",
+                "label": "warehouse_id"
+              },
+              {
+                "source": "parcels",
+                "target": "tracking_events",
+                "cardinality": "1:N",
+                "label": "parcel_id"
+              },
+              {
+                "source": "shipments",
+                "target": "invoices",
+                "cardinality": "1:N",
+                "label": "shipment_id"
+              }
+            ],
+            "scenarios": [
+              {
+                "name": "Shipment Creation and Route Planning",
+                "steps": [
+                  {
+                    "sender": "Shipper",
+                    "receiver": "Public API Gateway",
+                    "message": "POST /shipments",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Public API Gateway",
+                    "receiver": "Shipment Service",
+                    "message": "Forward shipment creation request",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Shipment Service",
+                    "receiver": "Core PostgreSQL",
+                    "message": "Save shipment and calculate price",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Shipment Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish shipment.created",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Route Optimizer Worker",
+                    "message": "Consume shipment.created",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Route Optimizer Worker",
+                    "receiver": "Mapbox",
+                    "message": "Request distances and travel times",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Route Optimizer Worker",
+                    "receiver": "Redis",
+                    "message": "Cache distance matrices",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Route Optimizer Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish route.planned",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Notification Worker",
+                    "message": "Consume route.planned",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Notification Worker",
+                    "receiver": "Vonage",
+                    "message": "Send SMS notification to recipient",
+                    "kind": "sync"
+                  }
+                ]
+              },
+              {
+                "name": "Parcel Scanning and Tracking Update",
+                "steps": [
+                  {
+                    "sender": "Warehouse Operator",
+                    "receiver": "Warehouse Scanner Service",
+                    "message": "gRPC scan event",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Warehouse Scanner Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish parcel.scanned",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Tracking Service",
+                    "message": "Consume parcel.scanned",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Tracking Service",
+                    "receiver": "Core PostgreSQL",
+                    "message": "Update parcel history",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tracking Service",
+                    "receiver": "Redis",
+                    "message": "Update hot tracking history",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Shipper",
+                    "receiver": "Public API Gateway",
+                    "message": "GET /tracking/{id}",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Public API Gateway",
+                    "receiver": "Tracking Service",
+                    "message": "Forward tracking request",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tracking Service",
+                    "receiver": "Redis",
+                    "message": "Fetch hot tracking history",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Tracking Service",
+                    "receiver": "Public API Gateway",
+                    "message": "Return tracking data",
+                    "kind": "reply"
+                  }
+                ]
+              },
+              {
+                "name": "Shipment Registration and Route Planning",
+                "steps": [
+                  {
+                    "sender": "Shipper",
+                    "receiver": "Public API Gateway",
+                    "message": "POST /shipments",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Public API Gateway",
+                    "receiver": "Shipment Service",
+                    "message": "Forward request to Shipment Service",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Shipment Service",
+                    "receiver": "Core PostgreSQL",
+                    "message": "Store shipment data",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Shipment Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish shipment.created",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Route Optimizer Worker",
+                    "message": "Deliver shipment.created event",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Route Optimizer Worker",
+                    "receiver": "Mapbox",
+                    "message": "Request travel times",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Route Optimizer Worker",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish route.planned",
+                    "kind": "async"
+                  }
+                ]
+              },
+              {
+                "name": "Parcel Scanning and Notification",
+                "steps": [
+                  {
+                    "sender": "Warehouse Operator",
+                    "receiver": "Warehouse Scanner Service",
+                    "message": "Scan parcel",
+                    "kind": "sync"
+                  },
+                  {
+                    "sender": "Warehouse Scanner Service",
+                    "receiver": "Apache Kafka",
+                    "message": "Publish parcel.scanned",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Route Optimizer Worker",
+                    "message": "Deliver parcel.scanned event",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Apache Kafka",
+                    "receiver": "Notification Worker",
+                    "message": "Deliver parcel.scanned event",
+                    "kind": "async"
+                  },
+                  {
+                    "sender": "Notification Worker",
+                    "receiver": "Vonage",
+                    "message": "Send SMS to recipient",
+                    "kind": "sync"
+                  }
+                ]
+              }
+            ],
+            "deployment": {
+              "hosts": [
+                "Docker Host",
+                "Ubuntu 24.04"
+              ],
+              "containers": [
+                {
+                  "name": "api-gateway",
+                  "component": "Public API Gateway",
+                  "image": "kong/gateway",
+                  "host": "0.0.0.0:80",
+                  "ports": [
+                    "80:80",
+                    "443:443",
+                    "443:8443"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "edge-net",
+                    "public-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "KONG_PROXY_LISTEN",
+                    "KONG_DATABASE",
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "shipment-service",
+                  "component": "Shipment Service",
+                  "image": "golang:1.22",
+                  "host": "internal",
+                  "ports": [
+                    "8080:8080"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "DB_URL",
+                    "KAFKA_BROKERS",
+                    "DATABASE_URL",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "tracking-service",
+                  "component": "Tracking Service",
+                  "image": "golang:1.22",
+                  "host": "internal",
+                  "ports": [
+                    "8081:8081"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "DB_URL",
+                    "REDIS_URL",
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS"
+                  ]
+                },
+                {
+                  "name": "kafka",
+                  "component": "Apache Kafka",
+                  "image": "confluentinc/cp-kafka",
+                  "host": "internal",
+                  "ports": [
+                    "9092:9092"
+                  ],
+                  "volumes": [
+                    "kafka_data:/var/lib/kafka/data",
+                    "kafkadata:/var/lib/kafka/data"
+                  ],
+                  "networks": [
+                    "backend-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_ZOOKEEPER_CONNECT",
+                    "KAFKA_ADVERTISED_LISTENERS",
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "route-optimizer",
+                  "component": "Route Optimizer Worker",
+                  "image": "python:3.12",
+                  "host": "internal",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "REDIS_URL",
+                    "MAPBOX_API_KEY",
+                    "DATABASE_URL"
+                  ]
+                },
+                {
+                  "name": "label-printer",
+                  "component": "Label Printing Worker",
+                  "image": "python:3.12",
+                  "host": "internal",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "DB_URL",
+                    "CARRIER_API_KEY",
+                    "DATABASE_URL",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "billing-service",
+                  "component": "Billing Service",
+                  "image": "openjdk:21",
+                  "host": "internal",
+                  "ports": [
+                    "8082:8082"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "DB_URL",
+                    "STRIPE_API_KEY",
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "warehouse-scanner",
+                  "component": "Warehouse Scanner Service",
+                  "image": "golang:1.22",
+                  "host": "internal",
+                  "ports": [
+                    "9090:9090"
+                  ],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "DATABASE_URL",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "notification-worker",
+                  "component": "Notification Worker",
+                  "image": "node:20",
+                  "host": "internal",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net",
+                    "app-net"
+                  ],
+                  "env_vars": [
+                    "KAFKA_BROKERS",
+                    "VONAGE_API_KEY",
+                    "DATABASE_URL",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "redis",
+                  "component": "Redis",
+                  "image": "redis:7",
+                  "host": "internal",
+                  "ports": [
+                    "6379:6379"
+                  ],
+                  "volumes": [
+                    "redis_data:/data"
+                  ],
+                  "networks": [
+                    "backend-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "postgres",
+                  "component": "Core PostgreSQL",
+                  "image": "postgres:16",
+                  "host": "internal",
+                  "ports": [
+                    "5432:5432"
+                  ],
+                  "volumes": [
+                    "db_data:/var/lib/postgresql/data",
+                    "pgdata:/var/lib/postgresql/data"
+                  ],
+                  "networks": [
+                    "backend-net",
+                    "data-net"
+                  ],
+                  "env_vars": [
+                    "POSTGRES_PASSWORD",
+                    "DATABASE_URL",
+                    "KAFKA_BROKERS",
+                    "REDIS_URL"
+                  ]
+                },
+                {
+                  "name": "pgbouncer",
+                  "component": "PgBouncer",
+                  "image": "pgbouncer/pgbouncer",
+                  "host": "internal",
+                  "ports": [],
+                  "volumes": [],
+                  "networks": [
+                    "backend-net"
+                  ],
+                  "env_vars": [
+                    "MAX_CLIENTS",
+                    "DEFAULT_POOL_SIZE"
+                  ]
+                }
+              ],
+              "networks": [
+                "edge-net",
+                "backend-net",
+                "public-net",
+                "app-net",
+                "data-net"
+              ],
+              "volumes": [
+                "db_data",
+                "kafka_data",
+                "redis_data",
+                "pgdata",
+                "kafkadata"
+              ]
+            },
+            "assumptions": [
+              "The system handles a peak of 600 parcels per minute.",
+              "Tracking requests must be answered in less than 50 ms.",
+              "The platform must be able to add new carriers without changing the core architecture.",
+              "Data is replicated via streaming replication in the Core PostgreSQL database.",
+              "The system is deployed on three Docker hosts across two data centers.",
+              "The architecture is deliberately event-driven around Apache Kafka.",
+              "Personal data is erased 18 months after delivery.",
+              "The Public API Gateway is the only entry point from the Internet."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+ Container archon-engine-eval-run-084152425074 Creating 
+ Container archon-engine-eval-run-084152425074 Created 
+Running extraction eval on gemma4:12b (http://192.168.1.20:11434) with repeat=3...
+Cases to evaluate: ['long_logistics']
+
+--- Evaluating case: long_logistics (run 1/3) ---
+Done long_logistics (run 1/3) in 150.42s (tokens: in=33572, out=10346)
+
+--- Evaluating case: long_logistics (run 2/3) ---
+Done long_logistics (run 2/3) in 147.68s (tokens: in=33572, out=10378)
+
+--- Evaluating case: long_logistics (run 3/3) ---
+Done long_logistics (run 3/3) in 149.52s (tokens: in=33572, out=10540)
+
+
+=====================================================================================================================================================================================
+Case             | Time   | P-Tok | C-Tok |   actors    |   ext_sys   | components  |  comp_kind  |  relations  |  rel_undir  |  data_ent   |  data_rel   | containers  | lang_match 
+=====================================================================================================================================================================================
+long_logistics   | 149.2s | 33572 | 10421 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00)
+=====================================================================================================================================================================================
+Values format: Recall mean (min)
+=====================================================================================================================================================================================
+
+Results saved to: /srv/evals/results/v6_exp_relrule/long_logistics.json
