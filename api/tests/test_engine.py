@@ -376,3 +376,55 @@ def test_entities_loads_legacy_json_and_supports_expanded_kinds(settings):
 
 
 
+
+
+# ---------------------------------------------------------------- phase 4.1: project owner
+def _mk(client, owner: str | None) -> str:
+    h = {"X-Archon-Owner": owner} if owner else {}
+    r = client.post("/projects", json={"prompt": "Shop with gateway", "research_md": "# Research\nSome text"}, headers=h)
+    assert r.status_code == 202
+    wait_done(client, r.json()["id"])
+    return r.json()["id"]
+
+
+def test_owner_is_stored_and_other_owners_get_404(client):
+    pid = _mk(client, "tg:1")
+    assert client.get(f"/projects/{pid}", headers={"X-Archon-Owner": "tg:1"}).json()["owner"] == "tg:1"
+    other = {"X-Archon-Owner": "tg:2"}
+    for method, url, kw in [
+        ("get", f"/projects/{pid}", {}),
+        ("get", f"/projects/{pid}/entities", {}),
+        ("get", f"/projects/{pid}/entities/history", {}),
+        ("get", f"/projects/{pid}/diagrams/system_context", {}),
+        ("get", f"/projects/{pid}/diagrams/system_context/history", {}),
+        ("get", f"/projects/{pid}/diagrams/system_context/mmd", {}),
+        ("get", f"/projects/{pid}/diagrams/system_context/png", {}),
+        ("post", f"/projects/{pid}/generate", {"json": {}}),
+        ("post", f"/projects/{pid}/refine", {"json": {"instruction": "x"}}),
+        ("post", f"/projects/{pid}/entities/revert", {"json": {"version": 1}}),
+        ("post", f"/projects/{pid}/diagrams/system_context/refine", {"json": {"instruction": "x"}}),
+        ("post", f"/projects/{pid}/diagrams/system_context/revert", {"json": {"version": 1}}),
+        ("post", f"/projects/{pid}/diagrams/system_context/reattach", {}),
+        ("delete", f"/projects/{pid}", {}),
+    ]:
+        assert getattr(client, method)(url, headers=other, **kw).status_code == 404, (method, url)
+    assert client.get(f"/projects/{pid}", headers={"X-Archon-Owner": "tg:1"}).status_code == 200  # still there
+
+
+def test_list_is_filtered_by_owner_and_admin_sees_all(client):
+    a, b, adm = _mk(client, "tg:1"), _mk(client, "tg:2"), _mk(client, None)
+    ids = lambda h: {p["id"] for p in client.get("/projects", headers=h).json()}
+    assert ids({"X-Archon-Owner": "tg:1"}) == {a}
+    assert ids({"X-Archon-Owner": "tg:2"}) == {b}
+    assert {a, b, adm} <= ids({})
+    assert client.get(f"/projects/{a}").json()["owner"] == "tg:1"  # admin (no header) can open any project
+    assert client.get(f"/projects/{adm}", headers={"X-Archon-Owner": "tg:1"}).status_code == 404  # ownerless = admin only
+
+
+def test_owner_header_is_validated_and_legacy_project_has_no_owner(client):
+    assert client.get("/projects", headers={"X-Archon-Owner": "bad owner!"}).status_code == 422
+    from app.models import Project
+
+    d = client.get(f"/projects/{_mk(client, None)}").json()
+    d.pop("owner")  # a project.json written before phase 4 has no such field
+    assert Project.model_validate(d).owner is None

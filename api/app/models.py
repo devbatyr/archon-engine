@@ -216,6 +216,7 @@ class EntitiesVersionRecord(BaseModel):
 class Project(BaseModel):
     id: str
     name: str
+    owner: str | None = Field(default=None, description="tg:<chat_id>; None = created by admin/CLI")
     prompt: str
     status: ProjectStatus = ProjectStatus.created
     created_at: datetime

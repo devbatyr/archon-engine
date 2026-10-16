@@ -67,12 +67,13 @@ class Engine:
         self.renderer = renderer
 
     # ------------------------------------------------------------ lifecycle
-    async def create_project(self, prompt: str, research_md: str, name: str | None = None) -> Project:
+    async def create_project(self, prompt: str, research_md: str, name: str | None = None, owner: str | None = None) -> Project:
         now = utcnow()
         title = (name or prompt.strip().splitlines()[0])[:80]
         project = Project(
             id=uuid.uuid4().hex[:12],
             name=title,
+            owner=owner,
             prompt=prompt,
             created_at=now,
             updated_at=now,
