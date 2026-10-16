@@ -100,7 +100,7 @@ def main() -> None:
                 note = f" - {r['instruction']}" if r.get("instruction") else ""
                 print(f"v{r['version']:<3} {r['kind']:9s} attempts={r['attempts']} {r['created_at']}{note}")
         elif a.cmd == "refine":
-            r = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/refine", json={"instruction": a.instruction}))
+            r = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/refine", params={"wait": "true"}, json={"instruction": a.instruction}))
             print(f"new version v{r['version']} (attempts={r['attempts']})")
         elif a.cmd == "revert":
             r = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/revert", json={"version": a.version}))

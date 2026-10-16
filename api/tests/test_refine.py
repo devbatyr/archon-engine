@@ -133,7 +133,7 @@ def test_refine_project_replace_rabbitmq_with_kafka(client: TestClient, llm):
     )
     llm.script = [patch.model_dump_json()]
 
-    r_ref = client.post(f"/projects/{pid}/refine", json={"instruction": "Замени API Gateway на Kong Gateway"})
+    r_ref = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Замени API Gateway на Kong Gateway"})
     assert r_ref.status_code == 200
     ref_data = r_ref.json()
     assert ref_data["entities_version"] == 2
@@ -170,7 +170,7 @@ def test_invalid_patch_does_not_modify_current_entities_version(client: TestClie
     # Script FakeLLM to return malformed output across all attempts
     llm.script = ["NOT_A_JSON", "STILL_NOT_JSON", "TOTALLY_BROKEN"]
 
-    r_ref = client.post(f"/projects/{pid}/refine", json={"instruction": "Сломай проект"})
+    r_ref = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Сломай проект"})
     assert r_ref.status_code in (500, 422, 502)
 
     # Entities version should remain 1
@@ -186,7 +186,7 @@ def test_detached_diagram_not_overwritten_by_project_refine(client: TestClient, 
 
     # 1. Manually refine container_services
     r_diag_ref = client.post(
-        f"/projects/{pid}/diagrams/container_services/refine",
+        f"/projects/{pid}/diagrams/container_services/refine?wait=true",
         json={"instruction": "Make gateway blue"}
     )
     assert r_diag_ref.status_code == 200
@@ -212,7 +212,7 @@ def test_detached_diagram_not_overwritten_by_project_refine(client: TestClient, 
     )
     llm.script = [patch.model_dump_json()]
 
-    r_ref = client.post(f"/projects/{pid}/refine", json={"instruction": "Обнови версию Postgres"})
+    r_ref = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Обнови версию Postgres"})
     assert r_ref.status_code == 200
     ref_data = r_ref.json()
     assert "container_services" in ref_data["affected_diagrams"]
@@ -229,7 +229,7 @@ def test_reattach_diagram_rerenders_and_clears_detached(client: TestClient, llm)
     pid = p["id"]
 
     # Detach diagram
-    client.post(f"/projects/{pid}/diagrams/container_services/refine", json={"instruction": "manual tweak"})
+    client.post(f"/projects/{pid}/diagrams/container_services/refine?wait=true", json={"instruction": "manual tweak"})
     proj = client.get(f"/projects/{pid}").json()
     assert proj["diagrams"]["container_services"]["detached"] is True
 
@@ -261,7 +261,7 @@ def test_entities_revert_restores_previous_version_and_rerenders(client: TestCli
         ]
     )
     llm.script = [patch.model_dump_json()]
-    r_ref = client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь Redis"})
+    r_ref = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Добавь Redis"})
     assert r_ref.status_code == 200
     assert r_ref.json()["entities_version"] == 2
 
@@ -270,7 +270,7 @@ def test_entities_revert_restores_previous_version_and_rerenders(client: TestCli
     assert any(c["name"] == "Redis" for c in ent_v2["components"])
 
     # Revert to version 1
-    r_rev = client.post(f"/projects/{pid}/entities/revert", json={"version": 1})
+    r_rev = client.post(f"/projects/{pid}/entities/revert?wait=true", json={"version": 1})
     assert r_rev.status_code == 200
     assert r_rev.json()["entities_version"] == 3
     assert r_rev.json()["reverted_to"] == 1
@@ -450,7 +450,7 @@ def test_rename_to_existing_name_is_patch_error():
 def test_noop_patch_creates_no_entities_version(client: TestClient, llm):
     pid = create_ready(client)["id"]
     llm.script = [EntitiesPatch(summary_of_changes="nothing to do", operations=[]).model_dump_json()]
-    r = client.post(f"/projects/{pid}/refine", json={"instruction": "ничего не меняй"})
+    r = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "ничего не меняй"})
     assert r.status_code == 200
     body = r.json()
     assert body["changed"] is False and body["record"] is None and body["entities_version"] == 1
@@ -465,7 +465,7 @@ def test_patch_with_missing_target_goes_through_repair_loop(client: TestClient, 
     bad = _patch(PatchOperation(op="remove", section="relations", target="Ghost to Nobody")).model_dump_json()
     good = _patch(PatchOperation(op="remove", section="relations", target="API Gateway -> Order Service")).model_dump_json()
     llm.script = [bad, good]
-    r = client.post(f"/projects/{pid}/refine", json={"instruction": "убери связь шлюза с заказами"})
+    r = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "убери связь шлюза с заказами"})
     assert r.status_code == 200 and r.json()["entities_version"] == 2
     assert "PREVIOUS ATTEMPT FAILED" in llm.calls[-1]["prompt"] and "not found" in llm.calls[-1]["prompt"]
     pairs = {(x["source"], x["target"]) for x in client.get(f"/projects/{pid}/entities").json()["relations"]}
@@ -518,7 +518,7 @@ def _wait_versions(client: TestClient, pid: str, n: int, timeout: float = 10.0) 
 def test_reextract_creates_next_entities_version_and_keeps_history(client: TestClient, llm, settings):
     pid = create_ready(client)["id"]
     llm.script = [_patch(PatchOperation(op="add", section="components", payload={"name": "Redis", "kind": "cache"})).model_dump_json()]
-    assert client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь Redis"}).json()["entities_version"] == 2
+    assert client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Добавь Redis"}).json()["entities_version"] == 2
     edir = settings.data_dir / "projects" / pid / "entities"
     v1, v2 = (edir / "v0001.json").read_bytes(), (edir / "v0002.json").read_bytes()
 
@@ -534,7 +534,7 @@ def test_reextract_creates_next_entities_version_and_keeps_history(client: TestC
     # the next refine goes to v4 and does not touch v0002/v0003
     v3 = (edir / "v0003.json").read_bytes()
     llm.script = [_patch(PatchOperation(op="add", section="components", payload={"name": "MinIO", "kind": "object_storage"})).model_dump_json()]
-    assert client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь MinIO"}).json()["entities_version"] == 4
+    assert client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Добавь MinIO"}).json()["entities_version"] == 4
     assert (edir / "v0002.json").read_bytes() == v2 and (edir / "v0003.json").read_bytes() == v3
 
 
@@ -622,11 +622,11 @@ def _create_with_research(client: TestClient, research: str) -> str:
 
 def test_refine_language_follows_research_not_instruction(client: TestClient, llm):
     en_pid = _create_with_research(client, "# Research\nThe shop has an API Gateway and an Order Service.")
-    client.post(f"/projects/{en_pid}/refine", json={"instruction": "Добавь кэш Redis для каталога товаров"})
+    client.post(f"/projects/{en_pid}/refine?wait=true", json={"instruction": "Добавь кэш Redis для каталога товаров"})
     assert "must be written in English" in llm.calls[-1]["prompt"]
 
     ru_pid = _create_with_research(client, "# Исследование\nМагазин состоит из шлюза API Gateway и сервиса заказов Order Service.")
-    client.post(f"/projects/{ru_pid}/refine", json={"instruction": "Add a Redis cache for the catalog"})
+    client.post(f"/projects/{ru_pid}/refine?wait=true", json={"instruction": "Add a Redis cache for the catalog"})
     assert "must be written in Russian" in llm.calls[-1]["prompt"]
 
 
@@ -647,7 +647,7 @@ def test_validator_warns_when_communicating_components_share_no_network():
 
 def test_refine_reports_detached_and_failed_diagrams(client: TestClient, llm, monkeypatch):
     pid = create_ready(client)["id"]
-    client.post(f"/projects/{pid}/diagrams/container_services/refine", json={"instruction": "manual tweak"})  # detaches it
+    client.post(f"/projects/{pid}/diagrams/container_services/refine?wait=true", json={"instruction": "manual tweak"})  # detaches it
 
     import app.pipeline as pipeline
     real = pipeline.render_diagram
@@ -662,7 +662,7 @@ def test_refine_reports_detached_and_failed_diagrams(client: TestClient, llm, mo
         PatchOperation(op="add", section="components", payload={"name": "Redis", "kind": "cache"}),
         PatchOperation(op="add", section="data_entities", payload={"name": "reviews"}),
     ).model_dump_json()]
-    body = client.post(f"/projects/{pid}/refine", json={"instruction": "Добавь Redis и таблицу reviews"}).json()
+    body = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Добавь Redis и таблицу reviews"}).json()
     unrendered = {u["diagram"]: u for u in body["unrendered_diagrams"]}
     assert unrendered["container_services"]["reason"] == "detached"
     assert unrendered["data_model_erd"]["reason"] == "failed" and "cannot draw the ERD" in unrendered["data_model_erd"]["error"]
@@ -799,8 +799,8 @@ def test_refine_and_entities_revert_are_409_while_generation_task_is_running(cli
     llm.generate = slow
     try:
         assert client.post(f"/projects/{pid}/generate", json={"reextract": True}).status_code == 202
-        r1 = client.post(f"/projects/{pid}/refine", json={"instruction": "Add cache"})
-        r2 = client.post(f"/projects/{pid}/entities/revert", json={"version": 1})
+        r1 = client.post(f"/projects/{pid}/refine?wait=true", json={"instruction": "Add cache"})
+        r2 = client.post(f"/projects/{pid}/entities/revert?wait=true", json={"version": 1})
         assert (r1.status_code, r2.status_code) == (409, 409)
     finally:
         release.set()

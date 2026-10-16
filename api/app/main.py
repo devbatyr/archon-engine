@@ -211,12 +211,12 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return _own(pid, owner).entities_versions
 
     @app.post("/projects/{pid}/entities/revert")
-    async def revert_entities(pid: PID, body: RevertEntitiesRequest, owner: OwnerHdr = None, wait: bool = True):
+    async def revert_entities(pid: PID, body: RevertEntitiesRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
         return await _accepted(await queue.submit(pid, owner, JobKind.revert_entities, {"version": body.version}), wait)
 
     @app.post("/projects/{pid}/refine")
-    async def refine_project(pid: PID, body: RefineProjectRequest, owner: OwnerHdr = None, wait: bool = True):
+    async def refine_project(pid: PID, body: RefineProjectRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
         return await _accepted(await queue.submit(pid, owner, JobKind.refine_project, {"instruction": body.instruction}), wait)
 
@@ -273,7 +273,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, r
         return FileResponse(png, media_type="image/png", filename=f"{dtype.value}.png")
 
     @app.post("/projects/{pid}/diagrams/{dtype}/refine")
-    async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None, wait: bool = True):
+    async def refine(pid: PID, dtype: DiagramType, body: RefineRequest, owner: OwnerHdr = None, wait: bool = False):
         _own(pid, owner)
         job = await queue.submit(pid, owner, JobKind.refine_diagram, {"diagram": dtype.value, "instruction": body.instruction})
         return await _accepted(job, wait)

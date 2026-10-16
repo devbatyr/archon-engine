@@ -86,7 +86,7 @@ def test_refine_creates_new_version_and_keeps_history(client, llm):
     p = create_ready(client)
     pid = p["id"]
     llm.script = ['flowchart LR\n  U["User"] -->|"HTTPS"| S["System"]\n  S -->|"gRPC"| N["Notifier"]\n']
-    r = client.post(f"/projects/{pid}/diagrams/system_context/refine", json={"instruction": "add notifier"})
+    r = client.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "add notifier"})
     assert r.status_code == 200 and r.json()["version"] == 2
     assert "Notifier" in client.get(f"/projects/{pid}/diagrams/system_context/mmd").text
     assert "Notifier" not in client.get(f"/projects/{pid}/diagrams/system_context/mmd?version=1").text
@@ -103,7 +103,7 @@ def test_failed_refine_leaves_current_version_untouched(client, llm):
     p = create_ready(client)
     pid = p["id"]
     llm.script = ["flowchart LR\n  BROKEN --> A\n  A --> B\n"] * 3
-    r = client.post(f"/projects/{pid}/diagrams/system_context/refine", json={"instruction": "break it"})
+    r = client.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "break it"})
     assert r.status_code == 422 and r.json()["attempts"] == 3
     st = client.get(f"/projects/{pid}").json()["diagrams"]["system_context"]
     assert st["current_version"] == 1 and len(st["versions"]) == 1 and st["status"] == "ready"
@@ -115,7 +115,7 @@ def test_revert_appends_new_version_copying_old_content(client, llm):
     pid = p["id"]
     original = client.get(f"/projects/{pid}/diagrams/system_context/mmd").text
     llm.script = ['flowchart LR\n  A["a"] --> B["b"]\n  B --> C["c"]\n']
-    client.post(f"/projects/{pid}/diagrams/system_context/refine", json={"instruction": "x"})
+    client.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "x"})
     r = client.post(f"/projects/{pid}/diagrams/system_context/revert", json={"version": 1})
     assert r.status_code == 200 and r.json()["version"] == 3
     assert client.get(f"/projects/{pid}/diagrams/system_context/mmd").text == original
@@ -189,7 +189,7 @@ def test_llm_metrics_recorded_in_project(client, llm):
 
     # Test refine records refine stage metric
     llm.script = ['flowchart LR\n  U["User"] --> S["System"]\n  S --> P["Partner"]\n']
-    client.post(f"/projects/{p['id']}/diagrams/system_context/refine", json={"instruction": "update"})
+    client.post(f"/projects/{p['id']}/diagrams/system_context/refine?wait=true", json={"instruction": "update"})
     updated = client.get(f"/projects/{p['id']}").json()
     assert len(updated["metrics"]) == 6
     assert updated["metrics"][-1]["stage"] == "refine"
@@ -402,9 +402,9 @@ def test_owner_is_stored_and_other_owners_get_404(client):
         ("get", f"/projects/{pid}/diagrams/system_context/mmd", {}),
         ("get", f"/projects/{pid}/diagrams/system_context/png", {}),
         ("post", f"/projects/{pid}/generate", {"json": {}}),
-        ("post", f"/projects/{pid}/refine", {"json": {"instruction": "x"}}),
-        ("post", f"/projects/{pid}/entities/revert", {"json": {"version": 1}}),
-        ("post", f"/projects/{pid}/diagrams/system_context/refine", {"json": {"instruction": "x"}}),
+        ("post", f"/projects/{pid}/refine?wait=true", {"json": {"instruction": "x"}}),
+        ("post", f"/projects/{pid}/entities/revert?wait=true", {"json": {"version": 1}}),
+        ("post", f"/projects/{pid}/diagrams/system_context/refine?wait=true", {"json": {"instruction": "x"}}),
         ("post", f"/projects/{pid}/diagrams/system_context/revert", {"json": {"version": 1}}),
         ("post", f"/projects/{pid}/diagrams/system_context/reattach", {}),
         ("delete", f"/projects/{pid}", {}),

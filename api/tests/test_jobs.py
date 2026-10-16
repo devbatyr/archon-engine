@@ -143,3 +143,35 @@ def test_jobs_are_persisted_on_disk(tmp_path):
 
     jobs = ProjectStore(tmp_path).load_jobs(p["id"])
     assert [j.id for j in jobs] == [p["job_id"]] and jobs[0].status.value == "done"
+
+
+# ---------------------------------------------------------------- 4.4: async refine
+def test_refine_is_202_with_job_id_and_result_in_job(tmp_path):
+    llm = FakeLLM()
+    with make(tmp_path, llm) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        llm.script = ['{"summary_of_changes": "noop", "operations": []}']
+        r = c.post(f"/projects/{p['id']}/refine", json={"instruction": "ничего"})
+        assert r.status_code == 202 and r.json()["kind"] == "refine_project" and r.json()["job_id"]
+        j = wait_job(c, r.json()["job_id"])
+        assert j["status"] == "done" and j["result"]["changed"] is False and j["result"]["entities_version"] == 1
+
+
+def test_entities_revert_and_diagram_refine_are_202_and_wait_true_keeps_old_body(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        pid = p["id"]
+        r = c.post(f"/projects/{pid}/entities/revert", json={"version": 1})
+        assert r.status_code == 202
+        j = wait_job(c, r.json()["job_id"])
+        assert j["status"] == "done" and j["result"]["reverted_to"] == 1 and j["result"]["entities_version"] == 2
+        r = c.post(f"/projects/{pid}/diagrams/system_context/refine", json={"instruction": "x"})
+        assert r.status_code == 202 and r.json()["kind"] == "refine_diagram"
+        j = wait_job(c, r.json()["job_id"])
+        assert j["status"] == "done" and j["result"]["version"] == 3
+        old = c.post(f"/projects/{pid}/entities/revert?wait=true", json={"version": 1})
+        assert old.status_code == 200 and old.json()["entities_version"] == 3 and "job_id" not in old.json()
+        old = c.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "y"})
+        assert old.status_code == 200 and old.json()["version"] == 4
