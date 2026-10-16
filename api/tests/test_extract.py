@@ -979,6 +979,17 @@ def test_short_document_prompt_has_no_known_block(settings):
     assert all("ALREADY EXTRACTED" not in c["prompt"] for c in llm.calls)
 
 
+def test_merged_container_prefers_the_name_that_is_in_the_document():
+    doc = "The table lists `idp-service` and `ledger-service` on app-net."
+    into = _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider", image="x", networks=["a", "b"]),
+                                                   _cnt("ledger-service", "Ledger")]))
+    part = _ents(deployment=Deployment(containers=[_cnt("idp-service", "Identity Provider"), _cnt("account-ledger", "Ledger", image="y")]))
+    MERGERS["extract_deployment"](into, part, doc)
+    # the fuller invented name loses to the literal one; for "ledger-service" the old name is the literal one and stays
+    assert [c.name for c in into.deployment.containers] == ["idp-service", "ledger-service"]
+    MERGERS["extract_deployment"](_ents(), _ents(), "")  # no text: only richness decides, nothing breaks
+
+
 def test_merged_container_keeps_the_name_of_the_fuller_record():
     # chunk 1 mentions the container in passing, chunk 2 holds the deployment table with image, ports and networks
     into = _ents(deployment=Deployment(containers=[_cnt("identity-provider", "Identity Provider")]))

@@ -164,7 +164,7 @@ def _merge_named(into: list, extra: list, fill: tuple[str, ...], slugs: bool = F
                 setattr(cur, f, getattr(x, f))
 
 
-def _merge_system(into: Entities, part: Entities) -> None:
+def _merge_system(into: Entities, part: Entities, text: str = "") -> None:
     into.system_name = into.system_name or part.system_name
     into.summary = into.summary or part.summary
     _merge_named(into.actors, part.actors, ("description",))
@@ -177,13 +177,13 @@ def _merge_system(into: Entities, part: Entities) -> None:
     into.assumptions += [a for a in part.assumptions if a not in into.assumptions]
 
 
-def _merge_relations(into: Entities, part: Entities) -> None:
+def _merge_relations(into: Entities, part: Entities, text: str = "") -> None:
     from .entities_check import deduplicate_relations
 
     into.relations = deduplicate_relations(into.relations + part.relations)
 
 
-def _merge_data(into: Entities, part: Entities) -> None:
+def _merge_data(into: Entities, part: Entities, text: str = "") -> None:
     by_key = {norm(t.name): t for t in into.data_entities}
     for t in part.data_entities:
         cur = by_key.get(norm(t.name))
@@ -200,7 +200,7 @@ def _merge_data(into: Entities, part: Entities) -> None:
             seen.add((norm(r.source), norm(r.target), r.label))
 
 
-def _merge_scenarios(into: Entities, part: Entities) -> None:
+def _merge_scenarios(into: Entities, part: Entities, text: str = "") -> None:
     have = {norm(s.name) for s in into.scenarios}
     into.scenarios += [s for s in part.scenarios if norm(s.name) not in have]
 
@@ -209,7 +209,16 @@ def _richness(c) -> int:
     return bool(c.image) + bool(c.host) + len(c.ports) + len(c.volumes) + len(c.networks) + len(c.env_vars)
 
 
-def _merge_deployment(into: Entities, part: Entities) -> None:
+def _in_text(name: str, text: str) -> bool:
+    """The identifier appears in the document as a word of its own (a name the model made up does not)."""
+    return bool(text) and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", text, re.I) is not None
+
+
+def _name_rank(c, text: str) -> tuple[bool, int]:
+    return _in_text(c.name, text), _richness(c)
+
+
+def _merge_deployment(into: Entities, part: Entities, text: str = "") -> None:
     d, p = into.deployment, part.deployment
     d.hosts += [h for h in p.hosts if h not in d.hosts]
     d.networks += [n for n in p.networks if n not in d.networks]
@@ -222,7 +231,7 @@ def _merge_deployment(into: Entities, part: Entities) -> None:
         if cur is None:
             d.containers.append(c)
             continue
-        if _richness(c) > _richness(cur):  # the deployment table beats a passing mention: its name is the one to keep
+        if _name_rank(c, text) > _name_rank(cur, text):  # a name found in the document beats an invented one; then the fuller record
             cur.name = c.name
         for f in ("component", "image", "host"):
             if not getattr(cur, f) and getattr(c, f):

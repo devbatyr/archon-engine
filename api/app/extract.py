@@ -387,7 +387,7 @@ async def _execute_stage(
         stage.apply_to_entities(part, res)
         parts.append(part)
         if stage.name == "extract_system":
-            MERGERS[stage.name](seen, part)
+            MERGERS[stage.name](seen, part, text)
     if not parts:
         if stage.name == "extract_system" and attempt == 1 and failure is not None:
             raise failure
@@ -396,7 +396,7 @@ async def _execute_stage(
         return False
     reset_stage_fields(entities, stage.name)
     for part in parts:
-        MERGERS[stage.name](entities, part)
+        MERGERS[stage.name](entities, part, text)
     return True
 
 
