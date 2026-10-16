@@ -132,7 +132,7 @@ def main() -> None:
             r = check(c.post(f"/projects/{a.id}/entities/revert", params={"wait": "true"}, json={"version": a.version}))
             print(f"entities v{r['entities_version']} (copy of v{r['reverted_to']}); re-rendered: {', '.join(r['rendered_diagrams']) or '-'}")
         elif a.cmd == "reattach":
-            st = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/reattach"))["state"]
+            st = check(c.post(f"/projects/{a.id}/diagrams/{a.type}/reattach", params={"wait": "true"}))["state"]
             print(f"{a.type}: {st['status']} v{st['current_version']} detached={st['detached']}")
         elif a.cmd == "jobs":
             for j in check(c.get(f"/projects/{a.id}/jobs")):

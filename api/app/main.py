@@ -24,6 +24,7 @@ from .models import (
     Project,
     ProjectStatus,
     RefineProjectRequest,
+    ReattachRequest,
     RefineRequest,
     RevertEntitiesRequest,
     RevertRequest,
@@ -322,13 +323,16 @@ def create_app(
     @app.post("/projects/{pid}/diagrams/{dtype}/revert")
     async def revert(pid: PID, dtype: DiagramType, body: RevertRequest, owner: OwnerHdr = None):
         _own(pid, owner)
+        if queue.active_for_project(pid):  # a queued/running job may be about to write new versions of this diagram
+            raise DiagramBusy("project already has an active job; wait for it to finish")
         rec = await engine.revert(pid, dtype, body.version)
         return {"version": rec.version, "record": rec}
 
     @app.post("/projects/{pid}/diagrams/{dtype}/reattach")
-    async def reattach(pid: PID, dtype: DiagramType, owner: OwnerHdr = None):
+    async def reattach(pid: PID, dtype: DiagramType, body: ReattachRequest | None = None, owner: OwnerHdr = None, wait: bool = False):
+        """Goes through the queue: if the deterministic generator fails, reattach falls back to the LLM."""
         _own(pid, owner)
-        st = await engine.reattach(pid, dtype)
-        return {"status": "ok", "state": st}
+        job = await queue.submit(pid, owner, JobKind.reattach, {"diagram": dtype.value}, body.callback_url if body else None)
+        return await _accepted(job, wait)
 
     return app

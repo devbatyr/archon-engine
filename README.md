@@ -185,8 +185,8 @@ archon delete <id>
 | `GET` | `/projects/{id}/diagrams/{type}/png[?version=N]` | PNG (новые версии не шире 2400 и не выше 4800 px) |
 | `GET` | `/projects/{id}/diagrams/{type}/svg[?version=N]` | SVG; рендерится при первом запросе и кэшируется рядом с `.mmd` |
 | `POST` | `/projects/{id}/diagrams/{type}/refine` | ручная правка диаграммы `{"instruction", "callback_url?"}` → `detached`; **202 `{job_id, …}`**, `?wait=true` — старый ответ |
-| `POST` | `/projects/{id}/diagrams/{type}/revert` | `{"version": N}` |
-| `POST` | `/projects/{id}/diagrams/{type}/reattach` | снять `detached` и перегенерировать из entities |
+| `POST` | `/projects/{id}/diagrams/{type}/revert` | `{"version": N}`; синхронный (копия файла, без LLM), при активном job'е проекта — `409` |
+| `POST` | `/projects/{id}/diagrams/{type}/reattach` | снять `detached` и перегенерировать из entities; через очередь (при сбое генератора возможен вызов LLM): **202 `{job_id, …}`**, `?wait=true` — старое тело `{status, state}` |
 
 `{type}`: `system_context`, `container_services`, `data_flow_sequence`, `data_model_erd`, `deployment_runtime`.
 
@@ -201,7 +201,7 @@ archon delete <id>
 - `502` — ошибка LLM или renderer;
 - `503` — `/health`, если Ollama или renderer недоступны.
 
-> **Изменение контракта (фаза 4.4).** `POST /projects/{id}/refine`, `POST /projects/{id}/entities/revert` и `POST /projects/{id}/diagrams/{type}/refine` больше не возвращают результат сразу: они отвечают `202 {job_id, status, position, …}`. Прежнее синхронное поведение и прежнее тело ответа — с `?wait=true` (ошибки при этом отображаются в те же HTTP-коды, что раньше). `POST /projects` и `POST /projects/{id}/generate` по-прежнему отвечают 202 с телом проекта, к которому добавлено поле `job_id`.
+> **Изменение контракта (фаза 4.4, дополнено ревью 4.3).** `POST /projects/{id}/refine`, `POST /projects/{id}/entities/revert`, `POST /projects/{id}/diagrams/{type}/refine` и `POST /projects/{id}/diagrams/{type}/reattach` больше не возвращают результат сразу: они отвечают `202 {job_id, status, position, …}`. Прежнее синхронное поведение и прежнее тело ответа — с `?wait=true` (ошибки при этом отображаются в те же HTTP-коды, что раньше). `POST /projects` и `POST /projects/{id}/generate` по-прежнему отвечают 202 с телом проекта, к которому добавлено поле `job_id`.
 
 ---
 
@@ -209,7 +209,7 @@ archon delete <id>
 
 **Заголовки.** `Authorization: Bearer $ARCHON_API_TOKEN` на каждый запрос, кроме `/health`; `X-Archon-Owner: tg:<chat_id>` — владелец (`^[A-Za-z0-9:_.-]{1,64}$`). С этим заголовком видны только проекты владельца, чужой проект и его job'ы — `404`. Без заголовка — режим администратора/CLI: видны все проекты, лимита на число job'ов нет. Проекты, созданные без владельца (в том числе до фазы 4), видны только администратору.
 
-**Очередь.** Все долгие операции (`generate`, `refine_project`, `refine_diagram`, `revert_entities`) идут через одну очередь с одним воркером: на общей GPU одновременно работает один job. У проекта не больше одного активного (`queued`/`running`) job'а, иначе `409`; у владельца — не больше `MAX_JOBS_PER_OWNER` (по умолчанию 2), иначе `429`. `position` в job'е: `0` — выполняется, `1` — следующий на старт, `null` — завершён.
+**Очередь.** Все долгие операции (`generate`, `refine_project`, `refine_diagram`, `revert_entities`, `reattach`) идут через одну очередь с одним воркером: на общей GPU одновременно работает один job. У проекта не больше одного активного (`queued`/`running`) job'а, иначе `409`; у владельца — не больше `MAX_JOBS_PER_OWNER` (по умолчанию 2), иначе `429`. `position` в job'е: `0` — выполняется, `1` — следующий на старт, `null` — завершён.
 
 **Типовая последовательность:**
 
@@ -228,7 +228,7 @@ archon delete <id>
 | `diagram_failed` | `diagram`, `error` |
 | `job_done` | `kind`, `status` (`done`/`failed`), `error` |
 
-У каждого события есть `job_id` (или `null` для ручных действий вне очереди: revert/reattach диаграммы). Последнее событие job'а — всегда `job_done`.
+У каждого события есть `job_id` (или `null` для ручного revert диаграммы, который идёт вне очереди). Последнее событие job'а — всегда `job_done`.
 
 **Вебхук.** `callback_url` (только `http://` или `https://`) можно передать в теле любого запроса, создающего job. На него `POST`ом уходит каждое событие этого job'а по порядку: `{"project_id", "job_id", "event": {...}}`. Ответ с кодом < 300 считается доставкой; иначе 3 попытки с паузами 1 и 2 с, после чего событие пропускается. Вебхук никогда не влияет на пайплайн; надёжный канал — поллинг событий. Доставка не переживает рестарт сервиса, для пропущенного достаточно запросить события с `after`.
 
@@ -259,7 +259,7 @@ data/projects/<id>/
 
 ```bash
 docker compose build
-docker compose --profile tools run --rm tests                 # все тесты (229), включая render-тесты через настоящий mmdc
+docker compose --profile tools run --rm tests                 # все тесты (232), включая render-тесты через настоящий mmdc
 docker compose --profile tools run --rm tests pytest -m render  # только интеграция с renderer
 ```
 

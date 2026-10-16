@@ -190,4 +190,6 @@ class JobQueue:
             return {"version": rec.version, "attempts": rec.attempts, "record": rec}
         if job.kind == JobKind.revert_entities:
             return await self.engine.revert_entities(pid, int(p["version"]))
+        if job.kind == JobKind.reattach:
+            return {"status": "ok", "state": await self.engine.reattach(pid, DiagramType(p["diagram"]))}
         raise EngineError(f"unknown job kind {job.kind}")

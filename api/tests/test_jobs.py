@@ -354,3 +354,57 @@ def test_restart_requeues_queued_jobs_in_order_and_fails_running_ones(tmp_path):
         assert first["finished_at"] <= second["started_at"]
         assert wait_done(c, q1_p.id)["status"] == "ready" and wait_done(c, q2_p.id)["status"] == "ready"
         assert c.get(f"/projects/{q1_p.id}").json()["error"] is None  # not reported as "interrupted"
+
+
+# ---------------------------------------------------------------- review 4.3: reattach goes through the queue
+def test_reattach_is_a_job_and_wait_true_keeps_old_body(tmp_path):
+    with make(tmp_path, FakeLLM()) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        pid = p["id"]
+        c.post(f"/projects/{pid}/diagrams/system_context/refine?wait=true", json={"instruction": "tweak"})  # detaches
+        r = c.post(f"/projects/{pid}/diagrams/system_context/reattach")
+        assert r.status_code == 202 and r.json()["kind"] == "reattach"
+        j = wait_job(c, r.json()["job_id"])
+        assert j["status"] == "done" and j["result"]["state"]["detached"] is False
+        evs = events(c, pid)["events"]
+        assert [e["job_id"] for e in evs if e["type"] == "diagram_ready"][-1] == r.json()["job_id"]
+        old = c.post(f"/projects/{pid}/diagrams/system_context/reattach?wait=true")
+        assert old.status_code == 200 and old.json()["status"] == "ok" and old.json()["state"]["detached"] is False
+
+
+def test_reattach_llm_fallback_runs_inside_the_worker_not_beside_it(tmp_path, monkeypatch):
+    import app.pipeline as pl
+    from app.events import current_job
+
+    llm = FakeLLM()
+    seen: list[str | None] = []
+    orig = llm.generate
+
+    async def spy(system, prompt, schema=None):
+        seen.append(current_job.get())
+        return await orig(system, prompt, schema)
+
+    with make(tmp_path, llm) as c:
+        p = create(c)
+        wait_job(c, p["job_id"])
+        llm.generate = spy
+        monkeypatch.setattr(pl, "render_diagram", lambda dt, ent: (_ for _ in ()).throw(RuntimeError("generator broke")))
+        r = c.post(f"/projects/{p['id']}/diagrams/system_context/reattach")
+        j = wait_job(c, r.json()["job_id"])
+        assert j["status"] == "done"
+        assert seen and set(seen) == {r.json()["job_id"]}  # every LLM call belongs to the queued job
+
+
+def test_reattach_and_diagram_revert_are_409_while_the_project_has_an_active_job(tmp_path):
+    llm = FakeLLM()
+    gate = Gate(llm)
+    with make(tmp_path, llm) as c:
+        p = create(c)  # generation is queued/running behind the closed gate
+        pid = p["id"]
+        assert c.post(f"/projects/{pid}/diagrams/system_context/reattach").status_code == 409
+        assert c.post(f"/projects/{pid}/diagrams/system_context/reattach?wait=true").status_code == 409
+        assert c.post(f"/projects/{pid}/diagrams/system_context/revert", json={"version": 1}).status_code == 409
+        gate.open.set()
+        wait_job(c, p["job_id"])
+        assert c.post(f"/projects/{pid}/diagrams/system_context/revert", json={"version": 1}).status_code == 200  # idle again

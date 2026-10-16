@@ -234,7 +234,7 @@ def test_reattach_diagram_rerenders_and_clears_detached(client: TestClient, llm)
     assert proj["diagrams"]["container_services"]["detached"] is True
 
     # Reattach diagram
-    r_reattach = client.post(f"/projects/{pid}/diagrams/container_services/reattach")
+    r_reattach = client.post(f"/projects/{pid}/diagrams/container_services/reattach?wait=true")
     assert r_reattach.status_code == 200
     assert r_reattach.json()["state"]["detached"] is False
     assert r_reattach.json()["state"]["current_version"] == 3

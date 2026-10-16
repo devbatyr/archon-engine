@@ -278,6 +278,10 @@ class RefineProjectRequest(BaseModel):
 
 
 
+class ReattachRequest(BaseModel):
+    callback_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://", description="webhook for events of the job")
+
+
 class RevertRequest(BaseModel):
     version: int = Field(ge=1)
 
@@ -293,6 +297,7 @@ class JobKind(str, Enum):
     refine_project = "refine_project"
     refine_diagram = "refine_diagram"
     revert_entities = "revert_entities"
+    reattach = "reattach"
 
 
 class JobStatus(str, Enum):
