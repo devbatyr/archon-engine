@@ -9,6 +9,9 @@ services:
     build: ./renderer
     user: *user
     init: true  # PID 1 reaps the orphaned chromium/crashpad processes of mmdc (otherwise they pile up as zombies)
+    environment:
+      MAX_PNG_WIDTH: ${MAX_PNG_WIDTH:-2400}
+      MAX_PNG_HEIGHT: ${MAX_PNG_HEIGHT:-4800}
     volumes:
       - ./data:/data
     expose:
