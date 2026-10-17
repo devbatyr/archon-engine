@@ -118,7 +118,7 @@
   - 3 связи, описание `"Отправка заказов и просмотр каталога"` → подпись `"HTTPS / Отправка заказов и…"`;
   - `protocol="gRPC/REST, gRPC"` → `"gRPC/REST"`;
   - описание `"Публикация события; Повтор при сбое"` при ≤ 8 связях → `"… / Публикация события"`;
-  - старый тест на `"This is a very long edge description ..."` переписать под новое правило.
+  - старый тест `test_container_services_sanitizes_tech_labels_and_truncates_edge_descriptions` (проверка `"This is a very long edge description ..."`) переписать под новое правило.
 - **Не делать:** не менять направление `flowchart TB`; не менять `entities_check.py` и извлечение; не трогать другие диаграммы.
 
 ### 7.4 Перенос сообщений в sequence
