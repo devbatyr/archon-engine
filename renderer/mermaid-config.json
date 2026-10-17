@@ -1,5 +1,5 @@
 {
   "flowchart": { "useMaxWidth": false },
-  "sequence": { "useMaxWidth": false },
+  "sequence": { "useMaxWidth": false, "wrap": true, "width": 180 },
   "er": { "useMaxWidth": false }
 }

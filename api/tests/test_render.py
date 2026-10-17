@@ -765,3 +765,25 @@ def test_interaction_is_never_in_edge_label():
 def test_empty_label_gives_plain_arrow():
     code = render_container_services(_chain(2, protocol="", description="", interaction=""))
     assert code.count("comp_S0 --> comp_S1") == 1 and _edge_labels(code) == []
+
+
+@pytest.mark.render
+@pytest.mark.anyio
+async def test_real_renderer_wraps_long_sequence_message():
+    """Phase 7.4: a 200-char message between two participants wraps instead of stretching the diagram to ~2300 px."""
+    client = RendererClient(Settings(data_dir=Path("/data"), renderer_url="http://renderer:8081"))
+    d = Path("/data") / "tmp_test_wrap"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        msg = " ".join(["word"] * 40)  # 199 chars, words separated by spaces
+        (d / "seq.mmd").write_text(f"sequenceDiagram\n  participant A\n  participant B\n  A->>B: {msg}\n", encoding="utf-8")
+        res = await client.render("tmp_test_wrap/seq.mmd", "tmp_test_wrap/seq.png")
+        assert res.ok, res.error
+        w, h = _png_size(d / "seq.png")
+        print(f"sequence message width: {w}x{h}")
+        assert w < 1600, (w, h)
+    finally:
+        import shutil
+
+        shutil.rmtree(d, ignore_errors=True)
+        await client.aclose()
