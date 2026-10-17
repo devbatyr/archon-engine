@@ -58,6 +58,23 @@ def to_ascii_id(name: str, prefix: str = "") -> str:
     return slug
 
 
+def short_protocol(p: str) -> str:
+    """First item of a protocol list: "gRPC/REST, gRPC" -> "gRPC/REST"."""
+    return (p or "").split(",")[0].strip()
+
+
+def short_text(s: str, limit: int = 24) -> str:
+    """First sentence of a description (descriptions of merged relations are joined with "; "), at most `limit`
+    chars: cut at the last word boundary and marked with an ellipsis, never mid-word with "..."."""
+    first = (s or "").split("; ")[0].strip()
+    if len(first) <= limit:
+        return first
+    cut = first[:limit]
+    if " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    return cut.rstrip(",.;:/- ") + "…"
+
+
 def escape_label(text: str, is_sequence: bool = False) -> str:
     """Escape text for Mermaid node and relation labels.
 

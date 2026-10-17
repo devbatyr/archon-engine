@@ -307,9 +307,10 @@ def test_container_services_sanitizes_tech_labels_and_truncates_edge_description
     # Non-matching real tech should be preserved
     assert "Order Service<br/>(Go 1.22)" in code
 
-    # Long description truncated to ~40 chars with ellipsis
+    # Phase 7.3: protocol and a short description (<= 24 chars, cut at a word, "…"); never "..." in labels
     assert "This is a very long edge description that definitely exceeds forty characters in total length" not in code
-    assert "This is a very long edge description ..." in code
+    assert "AMQP / This is a very long…" in code
+    assert "..." not in code
 
 
 def test_render_data_flow_sequence(sample_entities):
@@ -707,3 +708,60 @@ async def test_real_renderer_draws_wide_flowchart_at_natural_width():
 
         shutil.rmtree(d, ignore_errors=True)
         await client.aclose()
+
+
+# ---------------------------------------------------------------- phase 7.3: short edge labels in container_services
+def _edge_labels(code: str) -> list[str]:
+    return re.findall(r'\|"([^"]*)"\|', code)
+
+
+def test_short_text_and_short_protocol_rules():
+    from app.render.utils import short_protocol, short_text
+
+    assert short_protocol("gRPC/REST, gRPC") == "gRPC/REST"
+    assert short_protocol("HTTPS") == "HTTPS" and short_protocol("") == ""
+    assert short_text("Отправка заказов и просмотр каталога") == "Отправка заказов и…"
+    assert short_text("Публикация события; Повтор при сбое") == "Публикация события"
+    assert short_text("Abc, def, ghi, jkl, mno, pqr", 12) == "Abc, def…"  # trailing punctuation dropped before "…"
+    assert short_text("Короткое описание") == "Короткое описание"  # within the limit: as is
+    assert short_text("") == ""
+    assert all(len(short_text(t)) <= 25 and not short_text(t).endswith("...") for t in ["x " * 40, "слово " * 30])
+
+
+def _chain(n: int, protocol: str, description: str, interaction: str = "calls") -> Entities:
+    comps = [Component(name=f"S{i}", kind="service", tech="") for i in range(n + 1)]
+    rels = [
+        Relation(source=f"S{i}", target=f"S{i + 1}", protocol=protocol, description=description, is_async=False, interaction=interaction)
+        for i in range(n)
+    ]
+    return Entities(system_name="Shop", components=comps, relations=rels)
+
+
+def test_nine_relations_get_no_description_in_labels():
+    labels = _edge_labels(render_container_services(_chain(9, protocol="HTTP", description="Отправка заказов и просмотр каталога")))
+    assert len(labels) == 9 and all(" / " not in lbl for lbl in labels) and all(lbl == "HTTP" for lbl in labels)
+
+
+def test_few_relations_show_protocol_and_short_description():
+    labels = _edge_labels(render_container_services(_chain(3, protocol="HTTPS", description="Отправка заказов и просмотр каталога")))
+    assert labels == ["HTTPS / Отправка заказов и…"] * 3
+
+
+def test_protocol_list_is_shortened_to_its_first_item():
+    labels = _edge_labels(render_container_services(_chain(2, protocol="gRPC/REST, gRPC", description="")))
+    assert labels == ["gRPC/REST"] * 2
+
+
+def test_multi_sentence_description_uses_first_sentence_few_relations():
+    ent = _chain(2, protocol="AMQP", description="Публикация события; Повтор при сбое")
+    assert _edge_labels(render_container_services(ent)) == ["AMQP / Публикация события"] * 2
+
+
+def test_interaction_is_never_in_edge_label():
+    labels = _edge_labels(render_container_services(_chain(2, protocol="HTTPS", description="", interaction="webhook")))
+    assert labels == ["HTTPS"] * 2
+
+
+def test_empty_label_gives_plain_arrow():
+    code = render_container_services(_chain(2, protocol="", description="", interaction=""))
+    assert code.count("comp_S0 --> comp_S1") == 1 and _edge_labels(code) == []

@@ -1,7 +1,7 @@
 import re
 
 from ..models import Component, Entities
-from .utils import EntityIdMap, build_entity_id_map, escape_label
+from .utils import EntityIdMap, build_entity_id_map, escape_label, short_protocol, short_text
 
 KIND_TO_LAYER: dict[str, str] = {
     "frontend": "Ingress",
@@ -108,22 +108,20 @@ def render_container_services(entities: Entities, id_map: EntityIdMap | None = N
         lines.append("    end")
 
     # Render relations
+    short_relations = len(entities.relations) <= 8
     for r in entities.relations:
         src_id = id_map.entities.get(r.source)
         tgt_id = id_map.entities.get(r.target)
         if not src_id or not tgt_id:
             continue
 
+        # Phase 7.3: a short label. The description is shown only while the diagram is small (<= 8 relations);
+        # interaction is never shown (the arrow style already says async).
         lbl_parts = []
-        if r.protocol:
-            lbl_parts.append(r.protocol)
-        if r.description:
-            desc = r.description.strip()
-            if len(desc) > 40:
-                desc = desc[:37] + "..."
-            lbl_parts.append(desc)
-        elif r.interaction:
-            lbl_parts.append(r.interaction)
+        if short_protocol(r.protocol):
+            lbl_parts.append(short_protocol(r.protocol))
+        if r.description and short_relations:
+            lbl_parts.append(short_text(r.description))
         lbl_str = escape_label(" / ".join(lbl_parts))
 
         if r.is_async:

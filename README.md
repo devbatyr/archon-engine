@@ -97,7 +97,7 @@ flowchart TB
 | Диаграмма | Mermaid | Как строится |
 |---|---|---|
 | `system_context` | `flowchart LR` | акторы → один узел системы → внешние системы; внутренние компоненты схлопнуты в систему; протокол на стрелке, async пунктиром |
-| `container_services` | `flowchart TB` | subgraph по слоям из `kind` (Ingress / Services / Workers / Messaging / Data) + «Внешние системы»; БД `[( )]`, брокер `[[ ]]`; все связи, подписи рёбер ≤ 40 символов |
+| `container_services` | `flowchart TB` | subgraph по слоям из `kind` (Ingress / Services / Workers / Messaging / Data) + «Внешние системы»; БД `[( )]`, брокер `[[ ]]`; все связи; подпись ребра — первый протокол, а при ≤ 8 связях ещё первая фраза описания (≤ 24 символа, обрезка по слову и «…»), без `interaction` |
 | `data_flow_sequence` | `sequenceDiagram` | самый длинный сценарий; `actor` для акторов; `sync ->>`, `reply -->>`, `async -)` |
 | `data_model_erd` | `erDiagram` | таблицы `UPPER_SNAKE_CASE`, нормализованные типы, `PK/FK/UK`, кардинальность из FK-связей |
 | `deployment_runtime` | `flowchart TB` | хост → subgraph на каждую сеть → контейнеры (имя, образ, порты, env-имена); вторичная сеть — пунктирное ребро «в сети»; тома — цилиндры с рёбрами `mount <path>` |
