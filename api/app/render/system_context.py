@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 from ..models import Entities
-from .utils import EntityIdMap, build_entity_id_map, escape_label
+from .utils import EntityIdMap, build_entity_id_map, escape_label, short_protocol
+
+
+def _edge_label(labels: list[str]) -> str:
+    """Distinct labels of one edge (already unique, case-insensitively): the first two, then "+N" for the rest."""
+    head = ", ".join(labels[:2])
+    return f"{head} +{len(labels) - 2}" if len(labels) > 2 else head
 
 
 def render_system_context(entities: Entities, id_map: EntityIdMap | None = None) -> str:
@@ -65,20 +71,20 @@ def render_system_context(entities: Entities, id_map: EntityIdMap | None = None)
             continue
 
         key = (src_id, tgt_id, r.is_async)
-        label_parts = []
-        if r.protocol:
-            label_parts.append(r.protocol)
-        if r.interaction and r.interaction not in ("calls", "publishes", "consumes"):
+        proto = short_protocol(r.protocol)
+        label_parts = [proto] if proto else []
+        # interaction only when it says something the arrow does not (and is not just the protocol again)
+        if r.interaction and r.interaction not in ("calls", "publishes", "consumes") and r.interaction.lower() != proto.lower():
             label_parts.append(r.interaction)
         label_str = " / ".join(label_parts)
         if key not in rel_map:
             rel_map[key] = []
-        if label_str and label_str not in rel_map[key]:
+        if label_str and label_str.lower() not in {x.lower() for x in rel_map[key]}:
             rel_map[key].append(label_str)
 
     # Render edges
     for (src_id, tgt_id, is_async), labels in rel_map.items():
-        lbl = escape_label(", ".join(labels))
+        lbl = escape_label(_edge_label(labels))
         if is_async:
             if lbl:
                 lines.append(f'    {src_id} -.->|"{lbl}"| {tgt_id}')

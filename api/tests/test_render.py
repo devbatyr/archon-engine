@@ -787,3 +787,60 @@ async def test_real_renderer_wraps_long_sequence_message():
 
         shutil.rmtree(d, ignore_errors=True)
         await client.aclose()
+
+
+# ---------------------------------------------------------------- phase 7.5: no noise in labels
+def test_clean_tech_removes_parenthesised_notes():
+    from app.render.utils import clean_tech
+
+    assert clean_tech("Python (implied)") == "Python"
+    assert clean_tech("PostgreSQL 16 (Patroni, PgBouncer)") == "PostgreSQL 16"
+    assert clean_tech("(implied)") == ""
+    assert clean_tech("Node.js (LTS (v20))") == "Node.js"  # nested notes, removed in passes
+    assert clean_tech("Go   1.22") == "Go 1.22" and clean_tech("") == ""
+
+
+def test_container_node_tech_note_is_not_shown():
+    entities = Entities(
+        system_name="Shop",
+        components=[Component(name="Payment Worker", kind="worker", tech="Python (implied)")],
+        deployment=Deployment(containers=[Container(name="payment-worker", component="Payment Worker", image="x:1")]),
+    )
+    code = render_container_services(entities)
+    assert 'comp_Payment_Worker["Payment Worker<br/>(Python)"]' in code
+    assert "implied" not in code
+
+    entities.components[0].tech = "(implied)"
+    code = render_container_services(entities)
+    assert 'comp_Payment_Worker["Payment Worker"]' in code and "<br/>" not in code
+
+
+def test_system_context_protocol_equal_to_interaction_is_shown_once():
+    from app.models import Actor, ExternalSystem
+
+    entities = Entities(
+        system_name="Shop",
+        actors=[Actor(name="Merchant", description="")],
+        external_systems=[ExternalSystem(name="Partner", description="", protocol="")],
+        relations=[Relation(source="Merchant", target="Partner", protocol="Webhook", description="", is_async=False, interaction="webhook")],
+    )
+    code = render_system_context(entities)
+    assert '|"Webhook"|' in code
+    assert "Webhook / webhook" not in code
+
+
+def test_system_context_aggregated_protocols_are_unique_and_counted():
+    from app.models import Actor, ExternalSystem
+
+    protocols = ["FIX/FAST, FIX 4.4 over SSL/TLS", "HTTPS", "https", "gRPC", "AMQP"]
+    entities = Entities(
+        system_name="Shop",
+        actors=[Actor(name="Merchant", description="")],
+        external_systems=[ExternalSystem(name="Partner", description="", protocol="")],
+        relations=[Relation(source="Merchant", target="Partner", protocol=p, description="", is_async=False, interaction="calls") for p in protocols],
+    )
+    code = render_system_context(entities)
+    assert '|"FIX/FAST, HTTPS +2"|' in code
+    # a single protocol stays as it is, two stay without a counter
+    entities.relations = entities.relations[:2]
+    assert '|"FIX/FAST, HTTPS"|' in render_system_context(entities)

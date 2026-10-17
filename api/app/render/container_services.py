@@ -1,7 +1,7 @@
 import re
 
 from ..models import Component, Entities
-from .utils import EntityIdMap, build_entity_id_map, escape_label, short_protocol, short_text
+from .utils import EntityIdMap, build_entity_id_map, clean_tech, escape_label, short_protocol, short_text
 
 KIND_TO_LAYER: dict[str, str] = {
     "frontend": "Ingress",
@@ -29,7 +29,7 @@ LAYER_TITLES: dict[str, str] = {
 def render_node(comp: Component, id_map: EntityIdMap) -> str:
     c_id = id_map.entities[comp.name]
     name_escaped = escape_label(comp.name)
-    tech = (comp.tech or "").strip()
+    tech = clean_tech(comp.tech or "")  # "Python (implied)" -> "Python": notes are not shown in the node
     tech_clean = tech
     if tech_clean:
         norm_tech = re.sub(r"[^a-z0-9а-яё]", "", tech_clean.lower())

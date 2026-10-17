@@ -63,6 +63,14 @@ def short_protocol(p: str) -> str:
     return (p or "").split(",")[0].strip()
 
 
+def clean_tech(t: str) -> str:
+    """Technology without parenthesised notes: "Python (implied)" -> "Python", "PostgreSQL 16 (Patroni, PgBouncer)" -> "PostgreSQL 16"."""
+    prev = None
+    while prev != t:
+        prev, t = t, re.sub(r"\s*\([^()]*\)", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def short_text(s: str, limit: int = 24) -> str:
     """First sentence of a description (descriptions of merged relations are joined with "; "), at most `limit`
     chars: cut at the last word boundary and marked with an ellipsis, never mid-word with "..."."""
