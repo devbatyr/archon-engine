@@ -168,3 +168,13 @@ def test_timeout_is_service_unavailable():
     with pytest.raises(ArchonError) as e:
         run(make(handler).events(OWNER, PID, after=0))
     assert e.value.user_message == "Сервис недоступен, попробуйте позже"
+
+
+def test_project_jobs_lists_jobs_of_the_project():
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert (req.method, req.url.path) == ("GET", f"/projects/{PID}/jobs")
+        check_headers(req)
+        return httpx.Response(200, json=[{"id": "j" * 12, "kind": "refine_project", "status": "running", "position": 0}])
+
+    jobs = run(make(handler).project_jobs(OWNER, PID))
+    assert jobs[0]["position"] == 0 and jobs[0]["status"] == "running"

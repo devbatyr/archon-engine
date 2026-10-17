@@ -8,12 +8,22 @@ from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware, Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import Command
+from aiogram.filters import Command, CommandObject
 from aiogram.types import BufferedInputFile, Message, TelegramObject
 
-from .api import ArchonClient
+from .api import ArchonClient, ArchonError
 from .config import Settings, is_allowed
-from .flows import create_project, validate_document
+from .flows import (
+    create_project,
+    history_text,
+    projects_text,
+    refine_flow,
+    resolve_current,
+    revert_flow,
+    status_text,
+    use_project,
+    validate_document,
+)
 
 log = logging.getLogger("archon_bot")
 
@@ -121,3 +131,100 @@ async def _create(app: App, msgr: TgMessenger, chat_id: int, name: str, content:
         return
     if pid:
         app.current[chat_id] = pid
+
+
+# ---------------------------------------------------------------- 8.5: commands on the current project
+def _timing(app: App) -> dict[str, Any]:
+    return {"interval": app.settings.poll_interval, "timeout": app.settings.job_timeout}
+
+
+async def _in_project(app: App, bot: Bot, chat_id: int, action: Callable[[TgMessenger, str], Awaitable[Any]]) -> None:
+    """Run an action on the chat's current project (or the newest one of the owner). Errors become chat messages."""
+    msgr = TgMessenger(bot, chat_id)
+    try:
+        pid = await resolve_current(app.api, app.owner(chat_id), app.current.get(chat_id))
+        if pid is None:
+            await msgr.send_text("Сначала пришлите документ .md")
+            return
+        app.current[chat_id] = pid
+        await action(msgr, pid)
+    except ArchonError as e:
+        await msgr.send_text(e.user_message)
+    except Exception:
+        log.exception("command failed for chat %s", chat_id)
+        await msgr.send_text("Не удалось выполнить команду, попробуйте позже")
+
+
+@router.message(Command("refine"))
+async def refine_cmd(message: Message, command: CommandObject, bot: Bot, app: App) -> None:
+    text = (command.args or "").strip()
+    if not text:
+        await message.answer("Использование: /refine <что изменить>")
+        return
+    chat = message.chat.id
+    app.spawn(_in_project(app, bot, chat, lambda m, pid: refine_flow(app.api, m, app.owner(chat), pid, text, **_timing(app))))
+
+
+@router.message(F.text, ~F.text.startswith("/"))
+async def refine_text(message: Message, bot: Bot, app: App) -> None:
+    text = message.text.strip()
+    chat = message.chat.id
+    app.spawn(_in_project(app, bot, chat, lambda m, pid: refine_flow(app.api, m, app.owner(chat), pid, text, **_timing(app))))
+
+
+@router.message(Command("revert"))
+async def revert_cmd(message: Message, command: CommandObject, bot: Bot, app: App) -> None:
+    chat = message.chat.id
+    arg = (command.args or "").strip()
+    app.spawn(_in_project(app, bot, chat, lambda m, pid: revert_flow(app.api, m, app.owner(chat), pid, arg, **_timing(app))))
+
+
+@router.message(Command("history"))
+async def history_cmd(message: Message, bot: Bot, app: App) -> None:
+    chat = message.chat.id
+
+    async def action(m: TgMessenger, pid: str) -> None:
+        await m.send_text(await history_text(app.api, app.owner(chat), pid))
+
+    app.spawn(_in_project(app, bot, chat, action))
+
+
+@router.message(Command("status"))
+async def status_cmd(message: Message, bot: Bot, app: App) -> None:
+    chat = message.chat.id
+
+    async def action(m: TgMessenger, pid: str) -> None:
+        await m.send_text(await status_text(app.api, app.owner(chat), pid))
+
+    app.spawn(_in_project(app, bot, chat, action))
+
+
+@router.message(Command("projects"))
+async def projects_cmd(message: Message, bot: Bot, app: App) -> None:
+    chat = message.chat.id
+    msgr = TgMessenger(bot, chat)
+
+    async def run() -> None:
+        try:
+            await msgr.send_text(await projects_text(app.api, app.owner(chat), app.current.get(chat)))
+        except ArchonError as e:
+            await msgr.send_text(e.user_message)
+
+    app.spawn(run())
+
+
+@router.message(Command("use"))
+async def use_cmd(message: Message, command: CommandObject, bot: Bot, app: App) -> None:
+    chat = message.chat.id
+    pid = (command.args or "").strip()
+    if not pid:
+        await message.answer("Использование: /use <id проекта>")
+        return
+    msgr = TgMessenger(bot, chat)
+
+    async def run() -> None:
+        chosen = await use_project(app.api, msgr, app.owner(chat), pid)
+        if chosen:
+            app.current[chat] = chosen
+
+    app.spawn(run())

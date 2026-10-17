@@ -101,5 +101,8 @@ class ArchonClient:
         r = await self._request("POST", f"/projects/{pid}/entities/revert", owner, json={"version": version})
         return r.json()["job_id"]
 
+    async def project_jobs(self, owner: str, pid: str) -> list[dict[str, Any]]:
+        return (await self._request("GET", f"/projects/{pid}/jobs", owner)).json()
+
     async def history(self, owner: str, pid: str) -> list[dict[str, Any]]:
         return (await self._request("GET", f"/projects/{pid}/entities/history", owner)).json()

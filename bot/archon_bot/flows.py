@@ -143,3 +143,117 @@ async def create_project(
         return pid
     await deliver_diagrams(api, msgr, owner, pid, await api.get_project(owner, pid))
     return pid
+
+
+# ---------------------------------------------------------------- 8.5: refine, revert, history, projects, status
+REASONS = {"detached": "диаграмма отсоединена от правок", "failed": "ошибка сборки"}
+
+
+def short_instruction(text: str) -> str:
+    return text if len(text) <= 60 else text[:59] + "…"
+
+
+async def _send_rendered(api: Any, msgr: Messenger, owner: str, pid: str, rendered: list[str]) -> None:
+    for dtype in DIAGRAMS:
+        if dtype in rendered:
+            await msgr.send_document(await api.png(owner, pid, dtype), f"{dtype}.png", caption=TITLES[dtype])
+
+
+async def deliver_result(api: Any, msgr: Messenger, owner: str, pid: str, result: dict[str, Any]) -> None:
+    """After a refine or revert job: summary, the PNGs that were redrawn, and what was not."""
+    if result.get("changed") is False:
+        await msgr.send_text(f"Изменений нет: {result.get('summary', '')}".rstrip())
+        return
+    if result.get("summary"):
+        await msgr.send_text(result["summary"])
+    await _send_rendered(api, msgr, owner, pid, result.get("rendered_diagrams") or [])
+    unrendered = result.get("unrendered_diagrams") or []
+    if unrendered:
+        parts = []
+        for u in unrendered:
+            reason = REASONS.get(u.get("reason", ""), u.get("reason") or "")
+            if u.get("error"):
+                reason = f"{reason}: {u['error'].splitlines()[0]}" if reason else u["error"].splitlines()[0]
+            parts.append(f"{TITLES.get(u['diagram'], u['diagram'])} ({reason})")
+        await msgr.send_text("Не перерисованы: " + ", ".join(parts))
+
+
+async def _follow(api: Any, msgr: Messenger, owner: str, pid: str, job_id: str, first: str, **kw: Any) -> dict[str, Any] | None:
+    progress = await msgr.send_text(first)
+    job = await wait_job(api, msgr, owner, pid, job_id, progress, **kw)
+    if job is None:
+        return None
+    if job.get("status") == "failed":
+        await msgr.send_text(job.get("error") or "Задача завершилась с ошибкой")
+        return None
+    return job
+
+
+async def refine_flow(api: Any, msgr: Messenger, owner: str, pid: str, instruction: str, **kw: Any) -> None:
+    try:
+        job_id = await api.refine(owner, pid, instruction)
+    except ArchonError as e:
+        await msgr.send_text(e.user_message)
+        return
+    job = await _follow(api, msgr, owner, pid, job_id, "Правлю проект…", **kw)
+    if job:
+        await deliver_result(api, msgr, owner, pid, job.get("result") or {})
+
+
+async def revert_flow(api: Any, msgr: Messenger, owner: str, pid: str, version_text: str, **kw: Any) -> None:
+    try:
+        version = int(version_text.strip())
+    except ValueError:
+        await msgr.send_text("Использование: /revert <номер версии>")
+        return
+    try:
+        job_id = await api.revert(owner, pid, version)
+    except ArchonError as e:
+        await msgr.send_text(e.user_message)
+        return
+    job = await _follow(api, msgr, owner, pid, job_id, "Откатываю…", **kw)
+    if job:
+        result = job.get("result") or {}
+        await msgr.send_text(f"Откат к версии {result.get('reverted_to', version)}")
+        await deliver_result(api, msgr, owner, pid, result)
+
+
+async def history_text(api: Any, owner: str, pid: str) -> str:
+    rows = sorted(await api.history(owner, pid), key=lambda r: r["version"], reverse=True)[:10]
+    lines = [f"v{r['version']} — {short_instruction(r['instruction']) if r.get('instruction') else 'исходная'}" for r in rows]
+    return "\n".join(lines) or "Версий пока нет"
+
+
+async def projects_text(api: Any, owner: str, current: str | None) -> str:
+    projects = (await api.list_projects(owner))[:10]
+    if not projects:
+        return "Проектов пока нет. Сначала пришлите документ .md"
+    return "\n".join(f"{'• ' if p['id'] == current else '  '}{p['id']} — {p['name']} — {p['status']}" for p in projects)
+
+
+async def use_project(api: Any, msgr: Messenger, owner: str, pid: str) -> str | None:
+    try:
+        p = await api.get_project(owner, pid)
+    except ArchonError as e:
+        await msgr.send_text(e.user_message)
+        return None
+    await msgr.send_text(f"Текущий проект: {p['name']} ({pid})")
+    return pid
+
+
+async def status_text(api: Any, owner: str, pid: str) -> str:
+    p = await api.get_project(owner, pid)
+    lines = [f"Проект {p['name']} ({pid}): {p['status']}"]
+    lines += [f"{TITLES[d]}: {p['diagrams'][d]['status']}" for d in DIAGRAMS]
+    active = [j for j in await api.project_jobs(owner, pid) if j.get("status") in ("queued", "running")]
+    if active:
+        lines.append(f"Активная задача: {active[0]['kind']}, позиция {active[0].get('position')}")
+    return "\n".join(lines)
+
+
+async def resolve_current(api: Any, owner: str, current: str | None) -> str | None:
+    """The chat's current project; without one, the newest project of the owner (the API lists newest first)."""
+    if current:
+        return current
+    projects = await api.list_projects(owner)
+    return projects[0]["id"] if projects else None
