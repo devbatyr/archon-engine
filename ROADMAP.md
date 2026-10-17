@@ -523,3 +523,15 @@ bot-1  | 2026-10-17 19:29:20,495 INFO aiogram.dispatcher: Run polling for bot @b
 - `8c57790` phase 8.5: refine (command and plain text), revert, history, projects, use, status on the current project; ArchonClient.project_jobs for status
 - `1f98c9a` phase 8.6: README section Telegram-bot (run, variables, commands, limits); /start and /help texts list the commands
 - `docs(phase 8): report` — этот отчёт
+
+**REVIEW: фаза 8 принята по коду; AC 8 ждёт живой прогон пользователя.**
+
+Ревьюер проверил сам:
+- `bot-tests`: 50 passed.
+- Бот запущен; в логе `Run polling for bot @batyrarchonlabbot`, ошибок нет.
+- Токена нет ни в истории git, ни в выводе; в `.env.example` переменные пустые.
+- Allowlist сделан как outer middleware, поэтому отказ получает любое сообщение, а не только команды.
+- Владелец `tg:<chat_id>`, долгие сценарии запускаются через `create_task` и не блокируют хендлер.
+- PNG отправляются через `send_document`; `api/` не тронут.
+
+На заметку, не блокер: `wait_job` начинает с `after=0` и при каждой правке перечитывает весь `events.jsonl` проекта. Это корректно, чужие job отфильтрованы. При ротации events (бэклог) стоит начинать с текущего `last`.
