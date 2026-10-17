@@ -321,4 +321,33 @@
 
 ## Журнал
 
-_(пусто — отчёт по фазе 6 пишется сюда)_
+### Отчёт: фаза 6 — Деплой и README
+
+**Итог:** 6.2 и 6.3 выполнены и закоммичены. 6.1 выполнена, кроме одного пункта приёмки: `cli list` отвечает 401 (причина ниже, не обходилась).
+
+**Сделано**
+- **6.1 (без коммита):** в `.env` добавлен `ARCHON_API_TOKEN` (64 hex, сгенерирован `secrets.token_hex(32)`; значение нигде не выведено). `OLLAMA_MODEL=gemma4:12b` уже стоял. Выполнено `docker compose up -d --build renderer api`.
+- **6.2 (`aa095ab`):** в сервис `renderer` в `docker-compose.yml` добавлен `environment:` с `MAX_PNG_WIDTH`/`MAX_PNG_HEIGHT` (дефолты 2400/4800), в `.env.example` — две строки с комментарием.
+- **6.3 (`6edeff1`):** в README исправлен путь результата `verify_phase3_live.py` (`phase3b_live_verification.json`, переопределяется `VERIFY_OUT`), добавлена строка про `data/test_tmp/` в раздел «Хранилище», у `MAX_PNG_*` дописано «(сервис `renderer`)». Перед записью проверено: сервисный код не упоминает `test_tmp`, каталог под `data/*` в `.gitignore`, дефолт `VERIFY_OUT` в `verify_phase3_live.py` — `phase3b_live_verification.json`.
+
+**Команды приёмки 6.1 — фактический вывод (финальное состояние, после 6.2)**
+- `curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8088/health` → `200` ✓
+- `curl -s 127.0.0.1:8088/health` → `{"status":"ok","ollama":{"ok":true,"detail":"ok"},"renderer":{"ok":true,"detail":"ok"}}` ✓
+- `docker compose exec api printenv OLLAMA_MODEL` → `gemma4:12b` ✓
+- `curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8088/projects` → `401` ✓; с `Authorization: Bearer <token>` → `200` ✓; с неверным токеном → `401` ✓
+- `docker compose --profile tools run --rm cli list` → **`HTTP 401: {"detail":"invalid or missing API token"}`, exit 1 ✗** (ожидалось: список без 401)
+
+**Состояние до деплоя** (для сравнения): `/health` → `{"status":"degraded","ollama":{"ok":false,"detail":"model qwen3.5:9b not found on server"},...}`; `/projects` без токена → `200` (авторизация была выключена, в `.env` токена не было). Запущенный api стоял со старым окружением (`OLLAMA_MODEL=qwen3.5:9b`), на сервере Ollama такой модели нет; `gemma4:12b` там есть.
+
+**Отклонение: `cli list` даёт 401. Причина установлена, не исправлена.** Образ `archon-engine-cli:latest` собран 7 дней назад (`docker images`), до того, как в `api/app/cli.py` появилась отправка заголовка `Authorization` (фаза 4.2). В этом образе `cli.py` не содержит `ARCHON_API_TOKEN` (проверено `docker run --rm --entrypoint sh archon-engine-cli -c 'grep ...'`), а в `api/app/cli.py` на диске он есть. Переменная до контейнера `cli` доходит (длина 64, как в api). Команда `docker compose up -d --build renderer api` образ `cli` не пересобирает, а правило 6.1 и `CLAUDE.md` пересборку `cli` не перечисляют. По инструкции обходным путём не чинил. Предлагаемое исправление одной командой, на решение ревьюера: `docker compose --profile tools build cli`, после чего `cli list` должен пройти. Также стоит добавить `cli` в список пересборки в `CLAUDE.md`.
+
+**Известные проблемы**
+- Образ `cli` отстаёт от кода при `up --build renderer api` (см. выше).
+- `.env` содержит токен; `.env` в `.gitignore`, в git не попадает. Токен не менялся после генерации.
+- Тесты: 265 passed перед каждым коммитом (`aa095ab`, `6edeff1`).
+
+**Коммиты**
+- `aa095ab` phase 6.2: pass MAX_PNG_WIDTH/MAX_PNG_HEIGHT to the renderer service
+- `6edeff1` phase 6.3: README matches the code (phase3b live result path, data/test_tmp, renderer PNG limits)
+- `docs(phase 6): report` — этот отчёт (коммит ниже)
+
