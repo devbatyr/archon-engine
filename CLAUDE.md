@@ -16,7 +16,7 @@
 - Только в Docker: `docker compose build && docker compose --profile tools run --rm tests` (около 4.5 мин, 265+ тестов). Перед каждым коммитом — зелёные.
 - Новая логика без тестов не принимается. Тест на баг сначала должен падать на старом коде.
 - Render-тесты используют настоящий renderer: при странных `ConnectionClosedError`/`render timed out` сделать `docker compose restart renderer` и повторить.
-- После изменений в `api/` для живой проверки: `docker compose up -d --build api` (и `renderer`, если менялся он).
+- После изменений в `api/` для живой проверки: `docker compose up -d --build api` (и `renderer`, если менялся он). Образ CLI собирается отдельно: `docker compose --profile tools build cli` — иначе он отстаёт от кода.
 
 ## Eval (настоящая Ollama, `gemma4:12b`)
 - `docker compose --profile tools run --rm eval [--case lavka] [--repeat 3] --output /srv/evals/results/<имя>.json`.

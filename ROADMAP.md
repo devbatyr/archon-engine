@@ -351,3 +351,8 @@
 - `6edeff1` phase 6.3: README matches the code (phase3b live result path, data/test_tmp, renderer PNG limits)
 - `docs(phase 6): report` — этот отчёт (коммит ниже)
 
+
+### REVIEW: фаза 6 (2026-10-17) — фаза 6 принята
+
+Проверено ревьюером: `/health` → `ok` (Ollama и renderer), `/projects` без токена → 401, `renderer` получает `MAX_PNG_WIDTH=2400`/`MAX_PNG_HEIGHT=4800`, README-правки соответствуют коду. Коммиты `aa095ab`, `6edeff1`, `9ef61a2` приняты.
+- Отклонение по `cli list` (401) — пробел плана, а не исполнителя: правило 6.1 не включало пересборку образа `cli`. Ревьюер выполнил `docker compose --profile tools build cli`, после чего `cli list` проходит (`5c0f4aff6ff0 ready Лавка`). В `CLAUDE.md` добавлена строка о пересборке CLI. Отказ чинить обходным путём и точная диагностика — правильное поведение.
