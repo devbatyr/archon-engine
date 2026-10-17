@@ -47,6 +47,22 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Telegram bot (long polling, no port): docker compose --profile bot up -d --build bot
+  bot:
+    build: ./bot
+    profiles: ["bot"]
+    user: *user
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_CHATS: ${TELEGRAM_ALLOWED_CHATS:-}
+      ARCHON_URL: http://api:8000
+      ARCHON_API_TOKEN: ${ARCHON_API_TOKEN:-}
+      BOT_POLL_INTERVAL: ${BOT_POLL_INTERVAL:-3}
+      BOT_JOB_TIMEOUT: ${BOT_JOB_TIMEOUT:-1800}
+    depends_on:
+      - api
+    restart: unless-stopped
+
   # --- tooling (docker compose --profile tools ...) ---
   cli:
     build: ./api
@@ -100,3 +116,13 @@ services:
       - ./api/tests:/srv/tests
       - ./api/pytest.ini:/srv/pytest.ini
     command: ["pytest", "-q"]
+
+  bot-tests:
+    build: ./bot
+    profiles: ["tools"]
+    user: *user
+    volumes:
+      - ./bot/archon_bot:/srv/archon_bot
+      - ./bot/tests:/srv/tests
+      - ./bot/pytest.ini:/srv/pytest.ini
+    command: ["python", "-m", "pytest", "-q"]

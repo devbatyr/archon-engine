@@ -309,6 +309,11 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 | `ARCHON_API_TOKEN` | пусто | Bearer-токен API; пусто — авторизация выключена. CLI читает тот же env |
 | `ARCHON_OWNER` | пусто | только для CLI: заголовок `X-Archon-Owner` |
 | `MAX_JOBS_PER_OWNER` | `2` | активных job'ов на владельца (с заголовком `X-Archon-Owner`) |
+| `TELEGRAM_BOT_TOKEN` | пусто | токен бота от @BotFather (сервис `bot`, profile `bot`); без него бот не стартует |
+| `TELEGRAM_ALLOWED_CHATS` | пусто | chat id через запятую, кому разрешено пользоваться ботом; пусто — доступ закрыт всем |
+| `BOT_POLL_INTERVAL` | `3` | как часто бот опрашивает события job'а, с |
+| `BOT_JOB_TIMEOUT` | `1800` | сколько бот ждёт job, с, прежде чем предложить `/status` |
+| `ARCHON_URL` | `http://api:8000` | адрес API для бота (внутри compose-сети) |
 | `MAX_PNG_WIDTH` / `MAX_PNG_HEIGHT` | `2400` / `4800` | предел размера PNG (сервис `renderer`), px |
 | `MAX_RESEARCH_CHARS` | `20000` | размер чанка: документ не длиннее идёт одним вызовом на стадию, длиннее — делится на чанки |
 | `MAX_REPAIR_ATTEMPTS` | `2` | попыток починки (стадии извлечения, патч, LLM-fallback) |
