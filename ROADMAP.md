@@ -443,3 +443,22 @@
 - `8b38cc5` phase 7.4: wrap long sequence messages (wrap true, width 180); 200-char message 2375 px -> 1020 px
 - `cbcf8b5` phase 7.5: no noise in diagram labels
 - итоговый коммит `docs(phase 7): report` — этот отчёт
+
+**REVIEW: фаза 7 принята.**
+
+Ревьюер проверил сам:
+- `render_review.py` перезапущен на `cbcf8b5`: таблица построчно совпадает с `evals/render_review/AFTER.md`, ниже 0.5 — 1 из 40.
+- AC 7 выполнен:
+  - короткие кейсы: 0 из 30 ниже 0.5;
+  - длинные: 1 из 10 ниже 0.5 (`long_logistics/deployment_runtime` 0.42 ≥ 0.4);
+  - 40 из 40 схем валидны, максимальный PNG 2377×3973.
+- `grep -l "implied\|Webhook / webhook"` по `.mmd` — пусто; `...` в подписях `container_services` — 0.
+- Тесты: 278 passed (6:55).
+- Три PNG из отчёта открыты, текст читается.
+- Диф кода соответствует правилам 7.2–7.5; запрещённые файлы (`extract.py`, `entities_check.py`, `chunking.py`, промпты) не тронуты.
+
+Отклонения приняты: копии таблиц в `evals/render_review/`, колонка viewBox. PNG «до» не нужны: цифр из `BEFORE.md` достаточно.
+
+На заметку, не блокер:
+- Время тестов выросло до ~7 мин из-за новых тестов с настоящим renderer. Строку «около 4.5 мин» в `CLAUDE.md` стоит обновить при следующей правке документов.
+- На `long_document/container_services` акторы без связей висят отдельно. Это вопрос извлечения (фаза 9), а не рендера.

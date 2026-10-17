@@ -13,7 +13,7 @@
 - Не пушить, не сквошить, не переписывать историю.
 
 ## Тесты и проверка
-- Только в Docker: `docker compose build && docker compose --profile tools run --rm tests` (около 4.5 мин, 265+ тестов). Перед каждым коммитом — зелёные.
+- Только в Docker: `docker compose build && docker compose --profile tools run --rm tests` (около 7 мин, 278+ тестов). Перед каждым коммитом — зелёные.
 - Новая логика без тестов не принимается. Тест на баг сначала должен падать на старом коде.
 - Render-тесты используют настоящий renderer: при странных `ConnectionClosedError`/`render timed out` сделать `docker compose restart renderer` и повторить.
 - После изменений в `api/` для живой проверки: `docker compose up -d --build api` (и `renderer`, если менялся он). Образ CLI собирается отдельно: `docker compose --profile tools build cli` — иначе он отстаёт от кода.
