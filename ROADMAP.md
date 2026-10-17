@@ -462,3 +462,64 @@
 На заметку, не блокер:
 - Время тестов выросло до ~7 мин из-за новых тестов с настоящим renderer. Строку «около 4.5 мин» в `CLAUDE.md` стоит обновить при следующей правке документов.
 - На `long_document/container_services` акторы без связей висят отдельно. Это вопрос извлечения (фаза 9), а не рендера.
+
+
+### Отчёт: фаза 8 — Telegram-бот
+
+**Итог:** задачи 8.1–8.6 выполнены, по одному коммиту на задачу. Бот запущен и polling стартовал. **Живой чек-лист в Telegram не проходил: ожидает пользователя.** Сообщений в Telegram не отправлялось.
+
+**Версии и дата релиза.** `aiogram==3.31.0`. Дата взята из PyPI JSON (`https://pypi.org/pypi/aiogram/json`, поле `upload_time`): версия выпущена **2026-08-26**. Это последний стабильный релиз 3.x, вышедший не позже 2026-10-03 (правило: не менее 2 недель на момент 8.1); на сегодня он же последний на PyPI. Также закреплены `httpx==0.28.1` и `pytest==8.4.2` — те же версии, что в образе api.
+
+**Сделано**
+- **8.1 (`790a040`):** `bot/` (Dockerfile, requirements, config, точка входа), `AllowlistMiddleware`, `/start` и `/help`. Compose: сервис `bot` (profile `bot`, без портов) и `bot-tests` (profile `tools`). Без токена бот выходит с кодом 2 и текстом «TELEGRAM_BOT_TOKEN is not set…».
+- **8.2 (`3585036`):** `ArchonClient` (`api.py`) — все методы из правила, заголовки `Authorization` и `X-Archon-Owner`, таблица ошибок `ArchonError(status, user_message)`; сетевые ошибки и таймауты → «Сервис недоступен…» (status 0).
+- **8.3 (`767c024`):** `wait_job` (`flows.py`) — поллинг событий с `after`, чужие `job_id` игнорируются, сообщение правится только при смене текста, таймаут с фейковыми часами.
+- **8.4 (`1805bdb`):** `create_project` — документ `.md`/`.txt` ≤ 1 000 000 байт, подпись или дефолтный prompt, сообщение «Принято, проект … В очереди: N», 5 PNG документами (не photo), одно сообщение «Не построены: …»; `Messenger` на aiogram в `tg.py`; задача через `asyncio.create_task`.
+- **8.5 (`8c57790`):** `/refine` и текст без `/`, `/history`, `/revert`, `/projects`, `/use`, `/status`; текущий проект — в памяти (`App.current`).
+- **8.6 (`1f98c9a`):** раздел README «Telegram-бот», строка статуса, тексты `/start` и `/help`. Бот поднят командой из правила.
+- Отчёт — коммит `docs(phase 8): report` (ниже).
+
+**Тесты.** `bot-tests`: 50 passed (10 + 18 + 6 + 6 + 10). Тесты api: 278 passed (без изменений). Перед коммитами 8.1 и 8.6 — оба набора; перед остальными — бот (api и compose не менялись).
+
+**Живой запуск (8.6)** — вывод `docker compose logs bot` (без токена; числовой id бота в строке замазан):
+```
+bot-1  | 2026-10-17 19:29:16,414 INFO archon_bot: polling started; allowed chats: 1
+bot-1  | 2026-10-17 19:29:16,415 INFO aiogram.dispatcher: Start polling
+bot-1  | 2026-10-17 19:29:20,495 INFO aiogram.dispatcher: Run polling for bot @batyrarchonlabbot id=<redacted> - 'ArchonLAB'
+```
+Ошибок и трейсбеков в логе нет; в логе нет строки с токеном. `curl 127.0.0.1:8088/health` → 200.
+
+**Живой чек-лист (ожидает пользователя)**
+1. `/start`
+2. отправить `samples/research.md`
+3. получить 5 PNG
+4. «Замени RabbitMQ на Kafka»
+5. `/history`
+6. `/revert 1`
+7. `/projects`
+8. написать из чата вне allowlist — ответ «Доступ закрыт. Ваш chat_id: N»
+
+**Отклонения и решения, которые я принял сам**
+- **`ArchonClient.project_jobs`** — добавлен метод `GET /projects/{id}/jobs`, в перечне 8.2 его не было. Нужен для `/status` (активная задача и позиция). В `api/` ничего не менялось.
+- **Порядок `/history`:** новые версии сверху (в правиле не указано).
+- **«Не построены: <тип>»** — показываю русское название диаграммы (как в подписях PNG), а не её код.
+- **Неизвестные команды** игнорируются молча; `/refine` без текста отвечает подсказкой по использованию (правило этого не задаёт).
+- **`.env.example`**: добавлены только пустые `TELEGRAM_BOT_TOKEN` и `TELEGRAM_ALLOWED_CHATS` (по правилу «только пустые переменные»). Значения `BOT_POLL_INTERVAL`, `BOT_JOB_TIMEOUT`, `ARCHON_URL` заданы по умолчанию в `docker-compose.yml` и описаны в README.
+- **`TgMessenger.edit_text`** глотает `TelegramBadRequest` (косметическая правка прогресса не должна ронять задачу).
+- Ошибки фоновой задачи логируются и приходят в чат текстом «Не удалось обработать документ, попробуйте позже».
+
+**Побочные эффекты и известные проблемы**
+- **Пересоздание api.** `docker compose --profile bot up -d --build bot` пересоздал контейнер `api` (его аптайм на момент проверки 30 секунд), хотя код api не менялся. Health после этого 200. Причину не выяснял.
+- **Секрет в scratch-файле.** Один раз я выполнил `docker compose config` без маскировки, и вывод с токеном попал во временный файл в scratchpad. Файл удалён сразу, в git он не попадал. Токена в отчёте и коммитах нет. Рекомендую ротировать токен, если эта сессия считается небезопасной.
+- **Текущий проект** сбрасывается к самому новому проекту владельца после рестарта бота (по правилу, так и задумано).
+- **Не проверено живьём:** реальные ответы Telegram на `send_document`, `edit_text`, `download` и полный сценарий. Проверены только старт polling и логика на фейках.
+- Бот по умолчанию работает с `ARCHON_URL=http://api:8000`; без api он отвечает «Сервис недоступен, попробуйте позже».
+
+**Коммиты**
+- `790a040` phase 8.1: bot skeleton (aiogram==3.31.0 released 2026-08-26), allowlist middleware, /start and /help stubs, compose services bot and bot-tests
+- `3585036` phase 8.2: ArchonClient (every Archon call the bot needs, owner and API token headers, user-facing error table)
+- `767c024` phase 8.3: wait for a job by polling project events (stage texts, foreign jobs ignored, timeout with /status hint)
+- `1805bdb` phase 8.4: create a project from a .md/.txt document, follow the job, send ready diagrams as documents; aiogram Messenger and handler
+- `8c57790` phase 8.5: refine (command and plain text), revert, history, projects, use, status on the current project; ArchonClient.project_jobs for status
+- `1f98c9a` phase 8.6: README section Telegram-bot (run, variables, commands, limits); /start and /help texts list the commands
+- `docs(phase 8): report` — этот отчёт
