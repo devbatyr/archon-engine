@@ -2,27 +2,13 @@ data/*
 out/*
 !data/.gitkeep
 !out/.gitkeep
-evals/results/*
-!evals/results/.gitkeep
-!evals/results/baseline_phase0.json
-!evals/results/baseline_v2.json
-!evals/results/baseline_v3.json
-!evals/results/phase3_live_verification.json
-!evals/results/baseline_v4.json
-!evals/results/baseline_v5.*
-!evals/results/baseline_v6*
-!evals/results/v6_parts*/
-!evals/results/v6_exp_relrule/
-!evals/results/phase53_*
-!evals/results/baseline_v7*
-!evals/results/v7_parts/
-!evals/results/phase53b_*
-!evals/results/phase5_long_probe.*
-!evals/results/phase3b_live_verification.json
-!evals/results/phase3b_review_*
-!evals/results/review3b_*
-!evals/results/phase4_smoke*
-!evals/results/exp3b6/
+# evals/results: в git — именованные результаты (baseline_*, phase*, review*, их части и диагностика).
+# Не в git — прогоны без --output (имя по времени: 20261010_152442.json) и локальные наброски.
+evals/results/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_*
+evals/results/scratch/
+# старые локальные результаты, не попавшие в git до фазы 6
+evals/results/bakeoff/
+evals/results/phase3b_fix_translations.log
 .env
 __pycache__/
 
