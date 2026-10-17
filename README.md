@@ -255,6 +255,8 @@ data/projects/<id>/
 └── diagrams/<type>/v0001.mmd, v0001.png, v0001.svg (по запросу), ...
 ```
 
+`data/test_tmp/` — ручная песочница (скрипты ревью рендера и т. п.), код сервиса её не читает, в git не попадает; можно очистить.
+
 Запись атомарная (временный файл + `os.replace`), у каждой диаграммы свой asyncio-lock. При старте `recover()` переводит прерванные `running/pending` в `ready`/`failed`, а очередь возвращает `queued` job'ы в работу. Старые проекты без `entities/` читаются: версия 1 = `entities.json`.
 
 ---
@@ -290,7 +292,7 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 - **Метрики:** recall/precision по акторам, внешним системам, компонентам и их `kind`, связям (направленным и без направления), таблицам, FK-связям, контейнерам, плюс `label_language_match`.
 - **Baseline** — `evals/results/baseline_v6.json` (все кейсы; длинные ×3, короткие ×1) и `evals/results/baseline_v7_long.json` (длинные кейсы после фильтра связей, ×3); предыдущие — `baseline_v5.json`, `baseline_v4.json`, `baseline_v3.json`. Описание и сравнение — в `evals/BASELINE.md` (§6 регрессия 2.6, §7 чанкование, §8 дубли между чанками, §9 фильтр связей). Длинные `long_document` / `long_logistics` по v7: связи R 0.81 / 0.97, P 0.82 / 0.91; компоненты R 1.00 / 1.00; контейнеры P 0.95 / 0.92. Короткий кейс занимает примерно 60–95 с, `long_document` около 5 минут.
 
-`api/tests/verify_phase3_live.py` — ручная живая проверка refine проекта на gemma (не входит в pytest), результат в `evals/results/phase3_live_verification.json`.
+`api/tests/verify_phase3_live.py` — ручная живая проверка refine проекта на gemma (не входит в pytest), результат в `evals/results/phase3b_live_verification.json` (по умолчанию, переопределяется `VERIFY_OUT`).
 
 ---
 
@@ -307,7 +309,7 @@ OLLAMA_MODEL=qwen3.5:9b docker compose --profile tools run --rm eval --case lavk
 | `ARCHON_API_TOKEN` | пусто | Bearer-токен API; пусто — авторизация выключена. CLI читает тот же env |
 | `ARCHON_OWNER` | пусто | только для CLI: заголовок `X-Archon-Owner` |
 | `MAX_JOBS_PER_OWNER` | `2` | активных job'ов на владельца (с заголовком `X-Archon-Owner`) |
-| `MAX_PNG_WIDTH` / `MAX_PNG_HEIGHT` | `2400` / `4800` | предел размера PNG в renderer, px |
+| `MAX_PNG_WIDTH` / `MAX_PNG_HEIGHT` | `2400` / `4800` | предел размера PNG (сервис `renderer`), px |
 | `MAX_RESEARCH_CHARS` | `20000` | размер чанка: документ не длиннее идёт одним вызовом на стадию, длиннее — делится на чанки |
 | `MAX_REPAIR_ATTEMPTS` | `2` | попыток починки (стадии извлечения, патч, LLM-fallback) |
 | `RENDERER_URL` / `RENDERER_TIMEOUT` | `http://renderer:8081` / `120` | сайдкар mmdc |
