@@ -356,3 +356,90 @@
 
 Проверено ревьюером: `/health` → `ok` (Ollama и renderer), `/projects` без токена → 401, `renderer` получает `MAX_PNG_WIDTH=2400`/`MAX_PNG_HEIGHT=4800`, README-правки соответствуют коду. Коммиты `aa095ab`, `6edeff1`, `9ef61a2` приняты.
 - Отклонение по `cli list` (401) — пробел плана, а не исполнителя: правило 6.1 не включало пересборку образа `cli`. Ревьюер выполнил `docker compose --profile tools build cli`, после чего `cli list` проходит (`5c0f4aff6ff0 ready Лавка`). В `CLAUDE.md` добавлена строка о пересборке CLI. Отказ чинить обходным путём и точная диагностика — правильное поведение.
+
+
+### Отчёт: фаза 7 — Читаемость схем
+
+**Итог:** все пять задач (7.1–7.5) выполнены и закоммичены, AC 7 выполнен по файлу `evals/render_review/AFTER.md`. Тесты: 278 passed перед последним коммитом (было 265; добавлено 13 тестов). Ollama не запускалась, `api/app/extract.py`, `entities_check.py`, `chunking.py`, промпты, `-w` и `LR` не трогал, `data/projects/*` не трогал.
+
+**Сделано**
+- **7.1 (`f361bda`):** `evals/render_review/render_review.py` + `README.md`. Рендерит 40 схем через HTTP renderer, считает масштаб, `--compare now|7.2|7.3|7.4` сверяет с `BEFORE.md`. Воспроизводит `BEFORE.md`: размеры PNG совпали во всех 40 схемах (`evals/render_review/REPRODUCTION_7.1.md`), расхождений масштаба больше ±0.03 нет, «ниже 0.5: 16 из 40».
+- **7.2 (`f18affe`):** `renderer/mermaid-config.json` (`useMaxWidth: false` для flowchart, sequence, er), `COPY` в Dockerfile, флаг `-c` в `server.js` для png и svg; лимит 2400×4800 не менялся. Тест `test_real_renderer_draws_wide_flowchart_at_natural_width`: до правки 1568 px (падал), после — больше 1600 и ≤ 2400. Масштаб 40 из 40 совпал с колонкой «Ожидаемо после 7.2» (±0.05; `AFTER_7.2.md`).
+- **7.3 (`286f020`):** `short_protocol`, `short_text` (в `utils.py`), подписи рёбер `container_services`: первый протокол, при ≤ 8 связях — первая фраза описания ≤ 24 символа, обрезка по слову с «…», `interaction` не выводится. Тесты написаны до реализации (падали на старом коде); старый тест на «...» переписан. В подписях `container_services` `...` — 0 (`grep`). Масштаб `container_services` совпал с «Ожидаемо после 7.2 + 7.3» (`AFTER_7.3.md`, 0 расхождений).
+- **7.4 (`8b38cc5`):** в `renderer/mermaid-config.json` для sequence `wrap: true, width: 180`. Тест `test_real_renderer_wraps_long_sequence_message` (200-символьное сообщение): **без переноса 2375 px** (после лимита; натуральная больше 2300, падал), **с переносом 1020 px**. Порог 1600 выполнен, середину не подбирал, конфиг не менял. Масштаб `data_flow_sequence` совпал с «Ожидаемо после 7.2 + 7.4» (`AFTER_7.4.md`, 0 расхождений).
+- **7.5 (`cbcf8b5`):** `clean_tech` (в `utils.py`) применяется к `comp.tech` в `render_node` до проверок; на рёбрах `system_context` interaction добавляется только если не в (`calls`, `publishes`, `consumes`) и не равен протоколу без регистра; агрегированные подписи уникальны без учёта регистра, первые две через «, », остальные — «+N». Тесты: 4, падали на старом коде. `grep implied` и `grep "Webhook / webhook"` по всем `.mmd` — пусто.
+
+**Сравнение с BEFORE** (`evals/render_review/AFTER.md`, `BEFORE.md`):
+- **Схем ниже 0.5: до 16 из 40, после 1 из 40.** Единственная — `long_logistics/deployment_runtime` 0.42 (ожидаемо по ROADMAP).
+- AC 7 по `AFTER.md`: на 6 коротких кейсах 0 из 30 ниже 0.5 ✓; на длинных 1 из 10 ниже 0.5, минимум 0.42 (не ниже 0.4) ✓; 40 из 40 валидны ✓; максимальный PNG 2377×3973, все в пределах 2400×4800 ✓.
+
+| Кейс | Диаграмма | PNG до, px | PNG после, px | Масштаб до | Масштаб после |
+|---|---|---|---|---|---|
+| hr_booking | container_services | 1568×2918 | 1734×3360 | 0.76 | 1.00 |
+| hr_booking | data_flow_sequence | 1568×324 | 2377×890 | 0.25 ⚠ | 0.56 |
+| hr_booking | data_model_erd | 1032×2546 | 1032×2546 | 1.00 | 1.00 |
+| hr_booking | deployment_runtime | 1568×1092 | 2376×1653 | 0.56 | 0.84 |
+| hr_booking | system_context | 1568×448 | 1822×520 | 0.86 | 1.00 |
+| iot_streaming | container_services | 1568×1334 | 2377×2853 | 0.41 ⚠ | 0.92 |
+| iot_streaming | data_flow_sequence | 1568×398 | 2376×996 | 0.43 ⚠ | 0.98 |
+| iot_streaming | data_model_erd | 1568×888 | 2376×1345 | 0.62 | 0.94 |
+| iot_streaming | deployment_runtime | 1568×906 | 2376×1372 | 0.46 ⚠ | 0.69 |
+| iot_streaming | system_context | 1568×658 | 1922×808 | 0.82 | 1.00 |
+| lavka | container_services | 1568×2476 | 2058×3432 | 0.67 | 1.00 |
+| lavka | data_flow_sequence | 1568×446 | 2376×1026 | 0.34 ⚠ | 0.71 |
+| lavka | data_model_erd | 1264×1868 | 1264×1868 | 1.00 | 1.00 |
+| lavka | deployment_runtime | 1568×1186 | 2377×1796 | 0.61 | 0.92 |
+| lavka | system_context | 1568×394 | 1938×516 | 0.76 | 1.00 |
+| long_document | container_services | 1568×1038 | 2376×1918 | 0.27 ⚠ | 0.56 |
+| long_document | data_flow_sequence | 1568×424 | 2377×976 | 0.28 ⚠ | 0.56 |
+| long_document | data_model_erd | 1568×2624 | 2376×3973 | 0.53 | 0.80 |
+| long_document | deployment_runtime | 1568×1414 | 2376×2139 | 0.35 ⚠ | 0.54 |
+| long_document | system_context | 1568×1440 | 1454×1392 | 1.00 | 1.00 |
+| long_logistics | container_services | 1568×1406 | 2377×3275 | 0.31 ⚠ | 0.84 |
+| long_logistics | data_flow_sequence | 1568×400 | 2377×826 | 0.31 ⚠ | 0.56 |
+| long_logistics | data_model_erd | 1184×2626 | 1184×2626 | 1.00 | 1.00 |
+| long_logistics | deployment_runtime | 1568×554 | 2377×839 | 0.27 ⚠ | 0.42 ⚠ |
+| long_logistics | system_context | 1568×682 | 2080×938 | 0.72 | 1.00 |
+| media_streaming | container_services | 1568×2212 | 2076×3546 | 0.55 | 1.00 |
+| media_streaming | data_flow_sequence | 1568×392 | 2376×926 | 0.30 ⚠ | 0.63 |
+| media_streaming | data_model_erd | 1334×1868 | 1334×1868 | 1.00 | 1.00 |
+| media_streaming | deployment_runtime | 1568×1102 | 2376×1668 | 0.53 | 0.80 |
+| media_streaming | system_context | 1568×440 | 1778×498 | 0.88 | 1.00 |
+| monolith_db | container_services | 1568×1432 | 1860×2182 | 0.57 | 1.00 |
+| monolith_db | data_flow_sequence | 1568×366 | 2375×944 | 0.33 ⚠ | 0.72 |
+| monolith_db | data_model_erd | 1034×2186 | 1034×2186 | 1.00 | 1.00 |
+| monolith_db | deployment_runtime | 1568×986 | 2200×1384 | 0.71 | 1.00 |
+| monolith_db | system_context | 1568×614 | 1654×646 | 0.95 | 1.00 |
+| saas_multitenant | container_services | 1568×2090 | 2376×3664 | 0.49 ⚠ | 0.98 |
+| saas_multitenant | data_flow_sequence | 1568×316 | 2376×912 | 0.26 ⚠ | 0.63 |
+| saas_multitenant | data_model_erd | 1568×1794 | 1772×2026 | 0.88 | 1.00 |
+| saas_multitenant | deployment_runtime | 1568×952 | 2377×1443 | 0.46 ⚠ | 0.70 |
+| saas_multitenant | system_context | 1568×624 | 2038×844 | 0.74 | 1.00 |
+
+Ниже 0.5: до 16 из 40, после 1 из 40.
+
+**Три PNG для глазной проверки** (файлы последнего прогона, `AFTER.md`-состояние):
+- `data/test_tmp/review_render/lavka/container_services.png`
+- `data/test_tmp/review_render/long_document/container_services.png`
+- `data/test_tmp/review_render/lavka/data_flow_sequence.png`
+
+«До»-версии этих картинок не сохранены: замер 7.1 перезаписал файлы в `data/test_tmp`. Сравнение «до» — только размеры и масштаб из `BEFORE.md` (таблица выше). Если нужна картинка «до», её можно пересобрать из коммита `4ca3b81` отдельным шагом; предлагаю решить это ревьюеру.
+
+**Отклонения от ROADMAP**
+- Инструмент пишет таблицу в `data/test_tmp/review_render/sizes.md` (контейнер не пишет в `evals/`), копии сохранены вручную в `evals/render_review/*.md`.
+- В таблице замера колонка «viewBox» (ширина×высота), а не «Естеств. размер» из `BEFORE.md`. Сравнение делается по PNG и масштабу, как того требует приёмка 7.1.
+- 7.3: тест `test_empty_label_gives_plain_arrow` проходит и на старом коде; это страховка поведения, а не тест на баг.
+- 7.5: после очистки подписей **размеры `container_services` не изменились** (`AFTER_7.4.md` → `AFTER.md`, построчно совпадают); изменились только ширины `system_context` (например, `lavka` 2058 → 1938 px) при масштабе 1.00.
+
+**Известные проблемы**
+- `long_logistics/deployment_runtime` — масштаб 0.42, ниже порога 0.5. По ROADMAP это ожидаемо, на 7.x не исправлялось.
+- Полный прогон тестов стал долгим: 6.9–7.3 мин против 4.5 до фазы 7. Причину не выяснял; тесты проходят.
+- Замер занимает около 3 минут и требует запущенного renderer.
+
+**Коммиты**
+- `f361bda` phase 7.1: reproducible text-scale measurement (render_review.py) reproduces BEFORE.md
+- `f18affe` phase 7.2: render mermaid at natural size (no 800 px window: useMaxWidth false for flowchart, sequence, er); PNG still capped at 2400x4800
+- `286f020` phase 7.3: short edge labels in container_services
+- `8b38cc5` phase 7.4: wrap long sequence messages (wrap true, width 180); 200-char message 2375 px -> 1020 px
+- `cbcf8b5` phase 7.5: no noise in diagram labels
+- итоговый коммит `docs(phase 7): report` — этот отчёт
