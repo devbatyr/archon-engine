@@ -186,7 +186,7 @@ archon delete <id>
 | `GET` | `/projects/{id}/diagrams/{type}` | состояние диаграммы и текущий код |
 | `GET` | `/projects/{id}/diagrams/{type}/history` | версии диаграммы (`kind`, `source`, `entities_version`, `attempts`) |
 | `GET` | `/projects/{id}/diagrams/{type}/mmd[?version=N]` | код Mermaid |
-| `GET` | `/projects/{id}/diagrams/{type}/png[?version=N]` | PNG (новые версии не шире 2400 и не выше 4800 px) |
+| `GET` | `/projects/{id}/diagrams/{type}/png[?version=N]` | PNG в естественном размере схемы; лимит: не шире 2400 и не выше 4800 px |
 | `GET` | `/projects/{id}/diagrams/{type}/svg[?version=N]` | SVG; рендерится при первом запросе и кэшируется рядом с `.mmd` |
 | `POST` | `/projects/{id}/diagrams/{type}/refine` | ручная правка диаграммы `{"instruction", "callback_url?"}` → `detached`; **202 `{job_id, …}`**, `?wait=true` — старый ответ |
 | `POST` | `/projects/{id}/diagrams/{type}/revert` | `{"version": N}`; синхронный (копия файла, без LLM), при активном job'е проекта — `409` |

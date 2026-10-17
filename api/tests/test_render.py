@@ -682,3 +682,28 @@ async def test_real_renderer_caps_png_size_and_renders_svg():
 
         shutil.rmtree(d, ignore_errors=True)
         await client.aclose()
+
+
+@pytest.mark.render
+@pytest.mark.anyio
+async def test_real_renderer_draws_wide_flowchart_at_natural_width():
+    """Phase 7.2: mermaid is not squeezed into an 800 px window; an 8-node LR chain keeps its natural width."""
+    client = RendererClient(Settings(data_dir=Path("/data"), renderer_url="http://renderer:8081"))
+    d = Path("/data") / "tmp_test_natural"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        nodes = "\n".join(f'  N{i}["Service number {i} with a long label"]' for i in range(8))
+        chain = "  " + " --> ".join(f"N{i}" for i in range(8))
+        (d / "lr.mmd").write_text(f"flowchart LR\n{nodes}\n{chain}\n", encoding="utf-8")
+        res = await client.render("tmp_test_natural/lr.mmd", "tmp_test_natural/lr.png")
+        assert res.ok, res.error
+        w, h = _png_size(d / "lr.png")
+        assert 1600 < w <= 2400, (w, h)
+        res = await client.render("tmp_test_natural/lr.mmd", "tmp_test_natural/lr.svg")
+        assert res.ok, res.error
+        assert 'width="100%"' not in (d / "lr.svg").read_text(encoding="utf-8")
+    finally:
+        import shutil
+
+        shutil.rmtree(d, ignore_errors=True)
+        await client.aclose()

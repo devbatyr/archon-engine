@@ -10,6 +10,8 @@ const { execFile } = require('child_process');
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const MMDC = process.env.MMDC || '/home/mermaidcli/node_modules/.bin/mmdc';
 const PUPPETEER_CFG = process.env.PUPPETEER_CONFIG || '/puppeteer-config.json';
+// Mermaid layout config: no 800 px window (useMaxWidth false), so wide diagrams keep their natural size.
+const MERMAID_CFG = process.env.MERMAID_CONFIG || '/mermaid-config.json';
 const TIMEOUT_MS = parseInt(process.env.RENDER_TIMEOUT_MS || '60000', 10);
 const MAX_W = parseInt(process.env.MAX_PNG_WIDTH || '2400', 10);
 const MAX_H = parseInt(process.env.MAX_PNG_HEIGHT || '4800', 10);
@@ -48,7 +50,7 @@ function enqueue(fn) {
 
 function mmdc(input, output, scale) {
   return new Promise((resolve) => {
-    const args = ['-i', input, '-o', output, '-b', 'white', '-s', String(scale), '-p', PUPPETEER_CFG];
+    const args = ['-i', input, '-o', output, '-b', 'white', '-s', String(scale), '-c', MERMAID_CFG, '-p', PUPPETEER_CFG];
     execFile(MMDC, args, { timeout: TIMEOUT_MS, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         const msg = cleanError((stderr || '') + '\n' + (err.killed ? 'render timed out' : '')) || String(err.message);
