@@ -413,3 +413,16 @@ Precision связей (0.49 / 0.67) я разобрал по тексту са�
 - `1c62572` fix(review 5.3): add the five relations that long_logistics research.md states directly to expected.json (with quotes in NOTES.md)
 - `7555b01` fix(review 5.3): drop relations that no paragraph, list item or table row supports, only for documents read in several chunks
 - итоговый коммит `docs(review 5.3): …`: baseline v7, `BASELINE.md` §9, пересчёт, отчёт
+
+### REVIEW: итог фазы 5 (2026-10-16) — фаза 5 принята, ROADMAP выполнен
+
+Проверено: 265 passed в Docker (повтор ревьюера). `baseline_v7_long.json` пересчитан: по 3 прогона на кейс. Связи R/P: `long_document` 0.81 / 0.82, `long_logistics` 0.97 / 0.91. `label_language_match` 1.00, `clipped=false`. AC по связям выполнен. Пять добавленных в эталон связей сверены с `research.md` (стр. 80–85): все названы прямо. Фильтр работает только для документа из нескольких чанков, путь одного чанка закреплён тестом. Эффект эталона и фильтра разделён пересчётом v6, это хорошая практика.
+
+Принятые ограничения (записаны в отчёте, не блокируют): recall связей `long_document` 0.81 — на границе порога, цена лексического фильтра; precision таблиц и FK на `long_document` (0.73 / 0.55) не разбиралась; два длинных кейса, один синтетический.
+
+**Все фазы ROADMAP (3b, 4, 5) приняты.** Открытый бэклог для следующего плана:
+- подключение Telegram-бота по контракту из README;
+- HMAC-подпись вебхука и allowlist хостов для `callback_url`;
+- ротация `events.jsonl`/`jobs/`, выгрузка завершённых job'ов из памяти;
+- читаемость PNG широких диаграмм (`-w` у mmdc);
+- precision таблиц и FK на длинных документах; recall связей длинных документов (фильтр по синонимам и алиасам вместо лексического).
